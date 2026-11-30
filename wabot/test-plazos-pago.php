@@ -165,7 +165,23 @@ caso('por el dominio: le llega el aviso de baja', $rb === 'ok' && count($sb) ===
 caso('una sola vez', wabot_bajas_avisar_cliente(['dominio' => 'panaderiasol.com.ar', 'telefono' => ''], $enviar) === '' && count($de('servicio_dado_de_baja')) === 1);
 $GLOBALS['WABOT_TEST_VENCIDOS']['clientes:AAA']['avisado_baja'] = 0; $envios = [];
 caso('también por el teléfono', wabot_bajas_avisar_cliente(['dominio' => '', 'telefono' => '+54 9 11 4444-5555'], $enviar) === 'ok');
+
+echo "
+=== 30-nov: el aviso de baja sale con cualquier baja ===
+";
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+$GLOBALS['WABOT_TEST_WEBS'] = [['id' => 'clientes:BBB', 'dominio' => 'florcita.com.ar', 'tel' => '5491177778888', 'persona' => 'Marta', 'negocio' => 'florcita']];
 $envios = [];
-caso('una baja por otro motivo (no venció ningún plazo) no le avisa nada', wabot_bajas_avisar_cliente(['dominio' => 'otra.com.ar', 'telefono' => '1199998888'], $enviar) === '' && !$envios);
+$rb = wabot_bajas_avisar_cliente(['web' => 'Florería Florcita', 'dominio' => 'florcita.com.ar', 'telefono' => '', 'fecha' => '2026-11-30'], $enviar);
+$sb = $de('servicio_dado_de_baja');
+caso('sin plazo vencido, por el dominio de la lista de webs', $rb === 'ok' && count($sb) === 1 && $sb[0][2] === ['nombre' => 'Marta', 'negocio' => 'Florería Florcita'], json_encode($envios, JSON_UNESCAPED_UNICODE));
+$envios = [];
+$rb = wabot_bajas_avisar_cliente(['web' => 'Otra', 'dominio' => 'otra.com.ar', 'telefono' => '1199998888', 'cliente' => 'Roberto Gómez', 'fecha' => '2026-11-30'], $enviar);
+$sb = $de('servicio_dado_de_baja');
+caso('sin web en la lista, con el teléfono anotado en la baja', $rb === 'ok' && count($sb) === 1 && $sb[0][2] === ['nombre' => 'Roberto', 'negocio' => 'Otra'], json_encode($envios, JSON_UNESCAPED_UNICODE));
+$envios = [];
+caso('sin teléfono por ningún lado no manda nada', wabot_bajas_avisar_cliente(['web' => 'X', 'dominio' => 'x.com.ar', 'telefono' => ''], $enviar) === '' && !$envios);
+$p2 = wabot_config_load()['plantillas']['servicio_dado_de_baja'];
+caso('la plantilla nueva dice que se reactiva con el pago', $p2['nombre'] === 'web_dada_de_baja_reactivar' && strpos($p2['texto'], 'reactivarla cuando quieras haciendo el pago') !== false);
 
 todo_ok();

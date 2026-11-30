@@ -717,16 +717,18 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
             'params' => ['nombre', 'negocio', 'monto'],
             'texto' => 'Hola {nombre}, todavía no registramos el pago del plan mensual de la web de {negocio} ({monto}). Tenés 48 hs para pagarlo por transferencia al alias gokywebs y mandarnos el comprobante por este chat; si no, se da de baja el servicio. Si ya pagaste, avisanos por acá.',
         ],
-        // Utilidad (23-nov): el servicio quedó dado de baja por falta de pago. Sale al anotar la
-        // web en Bajas (webs-bajas.php agregar) si el cliente venció el plazo de 48 h. Id 1682628993246595.
+        // Utilidad: el servicio quedó dado de baja. Sale al anotar la web en Bajas (webs-bajas.php
+        // agregar), con cualquier baja (30-nov, Pablo: «aclarando que la web se puede reactivar cuando
+        // desee haciendo el pago»). Id 1851941805928358. La del 23-nov (servicio_dado_de_baja, «como no
+        // registramos el pago…», id 1682628993246595) quedó sin usar.
         'servicio_dado_de_baja' => [
-            'nombre' => 'servicio_dado_de_baja',
+            'nombre' => 'web_dada_de_baja_reactivar',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio'],
-            'texto' => 'Hola {nombre}, como no registramos el pago del plan mensual, el servicio de la web de {negocio} quedó dado de baja. Si querés reactivarlo, escribinos por este chat y lo vemos.',
+            'texto' => 'Hola {nombre}, te avisamos que el servicio de la web de {negocio} quedó dado de baja y la web dejó de estar en línea. Podés reactivarla cuando quieras haciendo el pago del plan: escribinos por este chat y te pasamos los datos.',
         ],
         // Utilidad (23-nov): el cliente dio de baja la suscripción de MP: ¿seguir por otro medio
         // o dar de baja el servicio?, con hasta cuándo está activo (cobros-rechazados.php). Id 1604971081317123:

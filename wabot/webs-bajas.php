@@ -12,8 +12,10 @@
  *   php wabot/webs-bajas.php quitar dominio=xbrake.ar       (si se cargó por error)
  *   php wabot/webs-bajas.php listar
  *
- * 23-nov: al agregar, si el cliente se había quedado sin pagar después del aviso de 48 h
- * (pagos-vencidos.json), le llega la plantilla servicio_dado_de_baja. avisar=no la evita.
+ * Al agregar, al cliente le llega la plantilla servicio_dado_de_baja (la web quedó dada de baja y se
+ * reactiva cuando quiera haciendo el pago; 30-nov: con cualquier baja, antes solo a los que no pagaron
+ * después del aviso de 48 h). avisar=no la evita. Para mandarla después (si falló, o una baja vieja):
+ *   php wabot/webs-bajas.php avisar dominio=xbrake.ar
  *
  * El admin la muestra en Mantenimiento → Bajas (wabot/admin.php accion=webs_bajas). webs.php no
  * monitorea los dominios dados de baja (si no, la página de mantenimiento cuenta como caída y al
@@ -93,27 +95,39 @@ function wabot_bajas_agregar(array $d) {
 }
 
 /**
- * El aviso de baja al cliente (23-nov, Pablo: «sí, un aviso de baja»): solo si el cliente está en
- * pagos-vencidos.json (se le venció el plazo de 48 h para pagar) y todavía no lo recibió. Se lo
- * busca por teléfono o por el dominio de la lista de webs. Devuelve el resultado o '' si no corresponde.
+ * El aviso de baja al cliente, con cualquier baja (30-nov, Pablo: «cuando una web se da de baja el
+ * wabot debería mandarle un mensaje por plantilla avisándole, y aclarando que la web se puede
+ * reactivar cuando desee haciendo el pago»). Antes (23-nov) salía solo si el cliente estaba en
+ * pagos-vencidos.json; ese registro se sigue marcando para no repetirlo.
+ *
+ * El cliente se busca: 1) en pagos-vencidos (por teléfono o por el dominio de webs.json); 2) en la
+ * lista de webs (webs.json) por el dominio; 3) con el teléfono y el nombre anotados en la baja.
+ * Una vez por baja (marca 'web_baja:<dominio>:<fecha>' en el chat). Devuelve el resultado
+ * ('ok', 'ya', 'sin_chat'…) o '' si no hay ningún teléfono.
  */
 function wabot_bajas_avisar_cliente(array $fila, $enviar = null) {
     require_once __DIR__ . '/renovacion.php';
-    $vencidos = wabot_pagos_vencidos_leer();
-    if (!$vencidos) return '';
+    $webs = $GLOBALS['WABOT_TEST_WEBS'] ?? (array)(json_decode((string)@file_get_contents(WABOT_DATA . '/webs.json'), true)['lista'] ?? []);
+    $web = null;
     $idsDominio = [];
     if (($fila['dominio'] ?? '') !== '') {
-        $webs = $GLOBALS['WABOT_TEST_WEBS'] ?? (array)(json_decode((string)@file_get_contents(WABOT_DATA . '/webs.json'), true)['lista'] ?? []);
         foreach ($webs as $w) {
-            if (is_array($w) && wabot_bajas_dominio($w['dominio'] ?? '') === $fila['dominio']) $idsDominio[(string)($w['id'] ?? '')] = true;
+            if (!is_array($w) || wabot_bajas_dominio($w['dominio'] ?? '') !== $fila['dominio']) continue;
+            $idsDominio[(string)($w['id'] ?? '')] = true;
+            if ($web === null) $web = $w;
         }
     }
     $t8 = wabot_pagos_tel8($fila['telefono'] ?? '');
+    $marcaBaja = 'web_baja:' . (($fila['dominio'] ?? '') !== '' ? $fila['dominio'] : mb_strtolower((string)($fila['web'] ?? ''))) . ':' . ($fila['fecha'] ?? '');
+
+    // 1) Se le venció el plazo de 48 h para pagar.
+    $vencidos = wabot_pagos_vencidos_leer();
     foreach ($vencidos as $id => $v) {
-        if (!is_array($v) || !empty($v['avisado_baja'])) continue;
+        if (!is_array($v)) continue;
         $porTel = strlen($t8) === 8 && wabot_pagos_tel8($v['tel'] ?? '') === $t8;
         if (!$porTel && !isset($idsDominio[(string)$id])) continue;
-        $r = wabot_pagos_plantilla_cliente($v, 'servicio_dado_de_baja', wabot_pagos_nombre_negocio($v), wabot_config_load(), 'servicio_baja:' . $id, $enviar);
+        if (!empty($v['avisado_baja'])) return '';
+        $r = wabot_pagos_plantilla_cliente($v, 'servicio_dado_de_baja', wabot_pagos_nombre_negocio($v), wabot_config_load(), $marcaBaja, $enviar);
         if (wabot_pagos_resultado_final($r)) {
             $vencidos[$id]['avisado_baja'] = time();
             $vencidos[$id]['avisado_res'] = $r;
@@ -122,7 +136,19 @@ function wabot_bajas_avisar_cliente(array $fila, $enviar = null) {
         wabot_log('servicio_baja_cliente', ['id' => $id, 'tel' => $v['tel'] ?? '', 'dominio' => $fila['dominio'] ?? '', 'resultado' => $r]);
         return $r;
     }
-    return '';
+
+    // 2) La web de la lista con ese dominio; 3) lo anotado en la baja.
+    $c = null;
+    if ($web !== null && trim((string)($web['tel'] ?? '')) !== '') {
+        $c = ['tel' => (string)$web['tel'], 'persona' => (string)($web['persona'] ?? ''), 'negocio' => (string)($web['negocio'] ?? '')];
+        if (trim((string)($fila['web'] ?? '')) !== '') $c['negocio'] = (string)$fila['web'];
+    } elseif (strlen($t8) === 8) {
+        $c = ['tel' => (string)$fila['telefono'], 'persona' => (string)($fila['cliente'] ?? ''), 'negocio' => (string)($fila['web'] ?? '')];
+    }
+    if ($c === null) return '';
+    $r = wabot_pagos_plantilla_cliente($c, 'servicio_dado_de_baja', wabot_pagos_nombre_negocio($c), wabot_config_load(), $marcaBaja, $enviar);
+    wabot_log('servicio_baja_cliente', ['tel' => $c['tel'], 'dominio' => $fila['dominio'] ?? '', 'resultado' => $r]);
+    return $r;
 }
 
 /** Marca reactivada (queda en la lista como historia) o la quita. Devuelve si la encontró. */
@@ -152,6 +178,16 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     try {
         if ($accion === 'agregar') {
             echo json_encode(wabot_bajas_agregar($args), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), "\n";
+        } elseif ($accion === 'avisar') {
+            $q = wabot_bajas_dominio($args['dominio'] ?? '') ?: mb_strtolower(trim((string)($args['web'] ?? ($args['dominio'] ?? ''))));
+            $fila = null;
+            foreach (wabot_bajas_leer() as $b) {
+                if (empty($b['reactivada']) && (($b['dominio'] ?? '') === $q || mb_strtolower($b['web'] ?? '') === $q)) { $fila = $b; break; }
+            }
+            if ($fila === null) { echo "No está en la lista (o está reactivada).\n"; exit(1); }
+            $r = wabot_bajas_avisar_cliente($fila);
+            echo $r !== '' ? wabot_pagos_resultado_texto($r) . "\n" : "Sin teléfono: no se encontró el cliente (cargá telefono= en la baja).\n";
+            exit(in_array($r, ['ok', 'ya'], true) ? 0 : 1);
         } elseif ($accion === 'reactivar' || $accion === 'quitar') {
             $ok = wabot_bajas_cerrar($args['dominio'] ?? ($args['web'] ?? ''), $accion === 'quitar', $args['fecha'] ?? '');
             echo $ok ? "OK\n" : "No está en la lista.\n";
