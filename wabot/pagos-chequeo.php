@@ -9,8 +9,10 @@
  * (WABOT_PAGOS_PLANTILLAS_DE_COBRO). Mira los pagos aprobados de la cuenta desde 3 días antes del
  * cobro y decide:
  *   'pago'    ya pagó: MP cobró su suscripción, o entró un pago de ese monto (o 2-3 meses juntos)
- *             de alguien que sabemos que es él (el titular de alguna de sus suscripciones, por
- *             id de usuario de MP, email o CUIT). No se le manda nada; a Pablo le llega el renglón.
+ *             de alguien que es él: mismo email o CUIT que sus suscripciones o que pagos ya
+ *             confirmados, o el email de MP trae un apellido o una palabra del negocio que es
+ *             solo de él (vanesalinas1365@… → Vanesa Salinas, titular de la suscripción de Mundo
+ *             de colores). No se le manda nada; a Pablo le llega el renglón.
  *   'dudoso'  entró un pago de ese monto y no se sabe de quién es (transferencia bancaria al CVU,
  *             que no trae quién la mandó, o de una cuenta de MP que no conocemos) y no lo explica
  *             otro cliente que Pablo ya marcó «Pagó» esos días. Se frena hasta
@@ -34,8 +36,9 @@ function wabot_chequeo_pagos($desdeTs) {
         return array_values(array_filter((array)$GLOBALS['WABOT_TEST_MP_PAGOS'], function ($p) use ($desdeTs) { return (int)$p['ts'] >= (int)$desdeTs; }));
     }
     static $cache = [];
-    // Se pide siempre desde 40 días atrás y se filtra: un solo pedido por corrida.
-    $base = (int)(floor((time() - 40 * 86400) / 86400) * 86400);
+    // Se pide siempre desde 120 días atrás y se filtra: un solo pedido por corrida (los emails y CUITs de
+    // las suscripciones salen de sus cobros, que son mensuales).
+    $base = (int)(floor((time() - 120 * 86400) / 86400) * 86400);
     if (!isset($cache[$base])) {
         $yo = wabot_pagos_mp_yo('wabot_pagos_mp');
         $todos = wabot_pagos_buscar('wabot_pagos_mp', $yo, $base);
@@ -90,9 +93,74 @@ function wabot_chequeo_identidades(array $pagos, array $clientes) {
                 if (($x['cuit'] ?? '') !== '') $cu[$x['cuit']] = true;
             }
         }
-        $out[$id] = ['emails' => array_keys($em), 'cuits' => array_keys($cu)];
+        $nombres = [(string)($f['persona'] ?? ''), (string)($f['negocio'] ?? '')];
+        foreach (wabot_chequeo_pres_de($id) as $pre) $nombres[] = (string)(wabot_chequeo_titulares()[$pre] ?? '');
+        $out[$id] = ['emails' => array_keys($em), 'cuits' => array_keys($cu), 'palabras' => wabot_chequeo_palabras_nombre($nombres)];
     }
     return $out;
+}
+
+/** El titular de cada suscripción de MP (nombre y apellido): [pre => nombre]. Caché por corrida. */
+function wabot_chequeo_titulares() {
+    if (isset($GLOBALS['WABOT_TEST_TITULARES'])) return (array)$GLOBALS['WABOT_TEST_TITULARES'];
+    static $t = null;
+    if ($t !== null) return $t;
+    $t = [];
+    try {
+        require_once __DIR__ . '/auditar-vinculos.php';
+        foreach (wabot_audvinc_suscripciones('wabot_pagos_mp') as $pre => $s) $t[$pre] = (string)$s['nombre_mp'];
+    } catch (Throwable $e) {
+        wabot_log('error', ['donde' => 'chequeo_titulares', 'msg' => mb_substr($e->getMessage(), 0, 200)]);
+    }
+    return $t;
+}
+
+/**
+ * Las palabras que identifican a un cliente en un email: apellidos (todo menos el primer nombre de la
+ * persona o del titular de MP) y palabras del negocio, de 5 letras o más, sin las de rubro ni nombres comunes.
+ */
+function wabot_chequeo_palabras_nombre(array $nombres) {
+    static $comunes = ['tienda', 'store', 'shop', 'online', 'estudio', 'servicio', 'servicios', 'construcciones', 'construciones', 'construccion',
+        'gestoria', 'libreria', 'mueble', 'muebles', 'muebleria', 'estetica', 'beauty', 'center', 'centro', 'turismo', 'viajes', 'consultora',
+        'consulting', 'carpinteria', 'herreria', 'metalica', 'premium', 'market', 'mayorista', 'distribuciones', 'distribuidora', 'bazar',
+        'perfumes', 'accesorios', 'indumentaria', 'deportes', 'sabores', 'dulce', 'todos', 'arg', 'argentina', 'oficial', 'grupo', 'group',
+        'profesional', 'coach', 'asociacion', 'cooperativa', 'limitada', 'mutual', 'personal', 'transporte', 'trasporte', 'fletes',
+        'mensajeria', 'games', 'plus', 'service', 'hermanos', 'hnos', 'pinturas', 'marmoleria', 'cabeza', 'rifas', 'super', 'mundo',
+        'colores', 'espacio', 'universo', 'resiliente', 'psico', 'iglesia', 'inmobiliaria', 'propiedades', 'maria', 'mariana', 'mariela',
+        'natalia', 'daniela', 'gabriela', 'carolina', 'florencia', 'agustina', 'jorge', 'carlos', 'gustavo', 'marcelo', 'sebastian',
+        'martin', 'pablo', 'diego', 'javier', 'alejandro', 'alejandra', 'andrea', 'silvana', 'claudia', 'patricia', 'laura', 'romina',
+        'cecilia', 'andres', 'fernanda', 'fernando', 'roberto', 'ricardo', 'gonzalo', 'nicolas', 'cristina', 'veronica', 'valeria',
+        'victoria', 'eugenia', 'soledad', 'luciana', 'lorena', 'vanesa', 'vanina', 'karina', 'marina', 'paola', 'sandra', 'susana'];
+    $out = [];
+    foreach ($nombres as $i => $n) {
+        $palabras = preg_split('/[^a-z]+/', strtr(mb_strtolower((string)$n, 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n'])) ?: [];
+        $palabras = array_values(array_filter($palabras, 'strlen'));
+        foreach ($palabras as $k => $w) {
+            if (strlen($w) < 5 || in_array($w, $comunes, true)) continue;
+            $out[$w] = true;
+        }
+    }
+    return array_keys($out);
+}
+
+/**
+ * De quién es un pago: el id de la ficha si es de un solo cliente (email o CUIT conocido; si no, una
+ * palabra del nombre que está en el email y es de un solo cliente), o '' si no se sabe.
+ */
+function wabot_chequeo_dueno(array $p, array $ident) {
+    $porDato = [];
+    foreach ($ident as $id => $i) {
+        if (($p['email'] !== '' && in_array($p['email'], $i['emails'], true)) || ($p['cuit'] !== '' && in_array($p['cuit'], $i['cuits'], true))) $porDato[$id] = true;
+    }
+    if (count($porDato) === 1) return (string)array_key_first($porDato);
+    if (count($porDato) > 1) return '';
+    $local = preg_replace('/[^a-z]+/', '', strtolower((string)strtok($p['email'], '@')));
+    if (strlen($local) < 5) return '';
+    $porNombre = [];
+    foreach ($ident as $id => $i) {
+        foreach ((array)($i['palabras'] ?? []) as $w) if (strpos($local, $w) !== false) { $porNombre[$id] = true; break; }
+    }
+    return count($porNombre) === 1 ? (string)array_key_first($porNombre) : '';
 }
 
 /** Todos los clientes que pagan (por afuera y por suscripción), para saber de quién es cada pago. */
@@ -112,10 +180,6 @@ function wabot_chequeo_monto_ok($pago, $monto) {
     if ($monto <= 0) return false;
     foreach ([1, 2, 3] as $k) if ((int)$pago === $monto * $k) return true;
     return false;
-}
-
-function wabot_chequeo_es_de(array $p, array $ident) {
-    return ($p['email'] !== '' && in_array($p['email'], $ident['emails'], true)) || ($p['cuit'] !== '' && in_array($p['cuit'], $ident['cuits'], true));
 }
 
 function wabot_chequeo_estado() {
@@ -157,8 +221,7 @@ function wabot_pagos_chequeo_mp(array $f, $desde, $monto, $avisar = null) {
     $id = (string)($f['id'] ?? '');
     $clientes = wabot_chequeo_clientes();
     if ($id !== '' && !isset($clientes[$id])) $clientes[$id] = $f;
-    $ident = wabot_chequeo_identidades(wabot_chequeo_pagos($ahora - 40 * 86400), $clientes);
-    $mio = $ident[$id] ?? ['emails' => [], 'cuits' => []];
+    $ident = wabot_chequeo_identidades(wabot_chequeo_pagos($ahora - 120 * 86400), $clientes);
     $misPres = array_flip(array_merge(wabot_chequeo_pres_de($id), (string)($f['pre'] ?? '') !== '' ? [(string)$f['pre']] : []));
 
     // 1) Suyo seguro: su suscripción cobró, o pagó alguien que sabemos que es él.
@@ -166,7 +229,7 @@ function wabot_pagos_chequeo_mp(array $f, $desde, $monto, $avisar = null) {
         if ($p['tipo'] === 'suscripcion' && isset($misPres[$p['suscripcion']])) {
             return ['estado' => 'pago', 'detalle' => 'Mercado Pago cobró su suscripción el ' . wabot_chequeo_fecha($p['ts']) . ' (' . wabot_moneda($p['monto']) . ')'];
         }
-        if (in_array($p['tipo'], ['transferencia_mp', 'checkout'], true) && wabot_chequeo_es_de($p, $mio) && wabot_chequeo_monto_ok($p['monto'], $monto)) {
+        if (in_array($p['tipo'], ['transferencia_mp', 'checkout'], true) && $id !== '' && wabot_chequeo_dueno($p, $ident) === $id && wabot_chequeo_monto_ok($p['monto'], $monto)) {
             return ['estado' => 'pago', 'detalle' => 'en Mercado Pago entró ' . wabot_moneda($p['monto']) . ' el ' . wabot_chequeo_fecha($p['ts']) . ' por ' . wabot_chequeo_medio($p)];
         }
     }
@@ -174,8 +237,8 @@ function wabot_pagos_chequeo_mp(array $f, $desde, $monto, $avisar = null) {
     // 2) Pagos de ese monto que no son de nadie conocido.
     $deOtro = function (array $p) use ($ident, $id) {
         if ($p['tipo'] === 'suscripcion') return true;
-        foreach ($ident as $otro => $i) if ($otro !== $id && wabot_chequeo_es_de($p, $i)) return true;
-        return false;
+        $d = wabot_chequeo_dueno($p, $ident);
+        return $d !== '' && $d !== $id;
     };
     // Los que Pablo ya marcó «Pagó» esos días con el mismo monto se llevan un pago cada uno.
     $marcados = [];
@@ -201,7 +264,15 @@ function wabot_pagos_chequeo_mp(array $f, $desde, $monto, $avisar = null) {
         if (!$e) {
             $esperan = [];
             foreach ($clientes as $c) {
-                if (wabot_chequeo_monto_ok($p['monto'], $c['monto'] ?? 0) && (string)($c['pagado'] ?? '') < gmdate('Y-m-d', $p['ts'] - 25 * 86400)) $esperan[] = trim((string)($c['negocio'] ?? '')) ?: ('ficha ' . ($c['id'] ?? ''));
+                if (!wabot_chequeo_monto_ok($p['monto'], $c['monto'] ?? 0) || empty($c['dia'])) continue;
+                // Su cobro de ese mes (o del anterior/siguiente) a 7 días o menos del pago, y sin marcar «Pagó».
+                $cerca = false;
+                foreach ([-1, 0, 1] as $dm) {
+                    $ref = strtotime(gmdate('Y-m-15', $p['ts']) . ' 12:00 UTC ' . ($dm >= 0 ? '+' : '') . $dm . ' month');
+                    $cobro = wabot_renovacion_dia_del_mes((int)$c['dia'], $ref + 3 * 3600);
+                    if (abs((strtotime($cobro . ' 15:00 UTC') ?: 0) - $p['ts']) <= 7 * 86400 && (string)($c['pagado'] ?? '') < $cobro) $cerca = true;
+                }
+                if ($cerca) $esperan[] = trim((string)($c['negocio'] ?? '')) ?: ('ficha ' . ($c['id'] ?? ''));
             }
             $esperan = array_values(array_unique(array_filter($esperan)));
             $ok = $avisar('💵 Entró un pago y no sé de quién es', [

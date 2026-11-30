@@ -216,10 +216,12 @@ $GLOBALS['WABOT_TEST_CHEQUEO_ESTADO'] = ['pagos' => []];
 $GLOBALS['WABOT_TEST_PAGOS_MP'] = ['pagos' => []];
 $GLOBALS['WABOT_TEST_COBROS_ESTADO'] = ['lista' => [], 'conocidos' => ['S9viejaa' => ['id' => 'clientes:AAA', 'pre' => 'S9viejaa']]];
 $GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'] = [
-    'clientes:AAA' => ['id' => 'clientes:AAA', 'tel' => '1144445555', 'negocio' => 'Panadería Sol', 'monto' => 20000, 'pagado' => ''],
-    'clientes:BBB' => ['id' => 'clientes:BBB', 'tel' => '1155556666', 'negocio' => 'Florería', 'monto' => 20000, 'pagado' => '2026-11-27'],
-    'clientes:CCC' => ['id' => 'clientes:CCC', 'tel' => '1166667777', 'negocio' => 'Kiosco', 'monto' => 20000, 'pagado' => ''],
+    'clientes:AAA' => ['id' => 'clientes:AAA', 'tel' => '1144445555', 'persona' => 'Juan', 'negocio' => 'Panadería Sol', 'monto' => 20000, 'dia' => 25, 'pagado' => ''],
+    'clientes:BBB' => ['id' => 'clientes:BBB', 'tel' => '1155556666', 'persona' => 'Ana', 'negocio' => 'Florería', 'monto' => 20000, 'dia' => 27, 'pagado' => '2026-11-27'],
+    'clientes:CCC' => ['id' => 'clientes:CCC', 'tel' => '1166667777', 'persona' => 'Rita', 'negocio' => 'Kiosco Gutiérrez', 'monto' => 20000, 'dia' => 26, 'pagado' => ''],
+    'clientes:DDD' => ['id' => 'clientes:DDD', 'tel' => '1177778888', 'persona' => 'Luis', 'negocio' => 'Bar', 'monto' => 20000, 'dia' => 5, 'pagado' => ''],
 ];
+$GLOBALS['WABOT_TEST_TITULARES'] = ['S9viejaa' => 'Juan Carlos Pereyra'];
 $pago = function ($id, $monto, $cuando, $tipo, $email = '', $cuit = '', $sus = '') use ($ar) {
     return ['id' => $id, 'monto' => $monto, 'ts' => $ar($cuando), 'tipo' => $tipo, 'email' => $email, 'cuit' => $cuit, 'suscripcion' => $sus, 'cuota' => 0, 'referencia' => ''];
 };
@@ -253,6 +255,18 @@ caso('pasadas las 24 h sin que Pablo marque nada, sale', wabot_pagos_chequeo_mp(
 $GLOBALS['WABOT_TEST_AHORA'] = $ar('2026-11-30 11:00:00');
 $GLOBALS['WABOT_TEST_MP_PAGOS'] = [$pago('p7', 30000, '2026-11-28 12:00:00', 'transferencia')];
 caso('otro monto no cuenta', wabot_pagos_chequeo_mp($fA, '2026-11-25', 20000, $avisar)['estado'] === 'no');
+$GLOBALS['WABOT_TEST_CHEQUEO_ESTADO'] = ['pagos' => []]; $avisos = [];
+$GLOBALS['WABOT_TEST_MP_PAGOS'] = [$pago('p8', 20000, '2026-11-28 12:00:00', 'transferencia_mp', 'jcpereyra77@gmail.com', '27999')];
+$c = wabot_pagos_chequeo_mp($fA, '2026-11-25', 20000, $avisar);
+caso('el apellido del titular de su suscripción está en el email: ya pagó', $c['estado'] === 'pago' && !$avisos, json_encode($c, JSON_UNESCAPED_UNICODE));
+caso('…y para otro cliente ese pago no es dudoso', wabot_pagos_chequeo_mp(['id' => 'clientes:CCC', 'tel' => '1166667777', 'negocio' => 'Kiosco Gutiérrez', 'monto' => 20000], '2026-11-26', 20000, $avisar)['estado'] === 'no');
+$GLOBALS['WABOT_TEST_MP_PAGOS'] = [$pago('p9', 20000, '2026-11-28 12:00:00', 'transferencia_mp', 'kioscogutierrez@gmail.com', '27888')];
+caso('una palabra del negocio en el email también', wabot_pagos_chequeo_mp(['id' => 'clientes:CCC', 'tel' => '1166667777', 'negocio' => 'Kiosco Gutiérrez', 'monto' => 20000], '2026-11-26', 20000, $avisar)['estado'] === 'pago');
+$GLOBALS['WABOT_TEST_MP_PAGOS'] = [$pago('p10', 20000, '2026-11-22 12:00:00', 'transferencia_mp', 'mariana1990@gmail.com', '27777')];
+$c = wabot_pagos_chequeo_mp($fA, '2026-11-25', 20000, $avisar);
+caso('un nombre común no alcanza: queda dudoso', $c['estado'] === 'dudoso');
+caso('en «pagan ese monto» solo los que tienen el cobro cerca y sin marcar', strpos($avisos[0][1], 'Panadería Sol') !== false && strpos($avisos[0][1], 'Kiosco') !== false
+    && strpos($avisos[0][1], 'Bar') === false && strpos($avisos[0][1], 'Florería') === false, json_encode($avisos, JSON_UNESCAPED_UNICODE));
 // Dentro de la plantilla: ya pagó → 'pago_mp' (final, no sale); dudoso → no final.
 $GLOBALS['WABOT_TEST_MP_PAGOS'] = [$pago('p1', 20000, '2026-10-26 10:00:00', 'suscripcion', 'juan@x.com', '20111', 'S9viejaa'),
     $pago('p2', 20000, '2026-11-27 15:00:00', 'transferencia_mp', 'juan@x.com', '20111')];
@@ -262,6 +276,6 @@ caso('la plantilla no sale si MP dice que pagó', $r === 'pago_mp' && !$envios &
 $r = wabot_pagos_plantilla_cliente($fA, 'pago_recibido', ['nombre' => 'Juan', 'monto' => '$20.000', 'negocio' => 'Panadería Sol', 'fecha' => '27/12/2026'], $cfg, '', $enviar);
 caso('lo que no pide plata (pago recibido) no pasa por el chequeo', $r === 'ok');
 caso('dudoso no es final', !wabot_pagos_resultado_final('dudoso') && !wabot_pagos_resultado_final('error_mp'));
-unset($GLOBALS['WABOT_TEST_MP_PAGOS'], $GLOBALS['WABOT_TEST_AHORA'], $GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'], $GLOBALS['WABOT_TEST_COBROS_ESTADO'], $GLOBALS['WABOT_TEST_PAGOS_MP']);
+unset($GLOBALS['WABOT_TEST_MP_PAGOS'], $GLOBALS['WABOT_TEST_AHORA'], $GLOBALS['WABOT_TEST_TITULARES'], $GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'], $GLOBALS['WABOT_TEST_COBROS_ESTADO'], $GLOBALS['WABOT_TEST_PAGOS_MP']);
 
 todo_ok();
