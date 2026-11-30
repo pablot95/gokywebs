@@ -1,0 +1,35 @@
+Política de privacidad
+
+Última actualización: {fecha}
+
+1. Quién es el responsable de tus datos
+{negocio} es responsable de los datos personales que nos dejás a través de este sitio ({dominio}). Para cualquier consulta sobre tus datos podés escribirnos {contacto}.
+
+2. Qué datos recolectamos
+Los que vos nos das cuando nos escribís por WhatsApp, por email o por el formulario del sitio: tu nombre, teléfono, email y lo que nos cuentes en tu consulta. Darlos es voluntario, pero sin un dato de contacto no podemos responderte.
+El sitio no tiene registro de usuarios ni guarda datos de tarjetas.
+
+3. Para qué los usamos
+Para responder tus consultas, prepararte presupuestos, coordinar y prestar el servicio que contrates, emitir facturas y cumplir con nuestras obligaciones legales. No vendemos ni alquilamos tus datos y no los usamos para otra cosa sin tu permiso.
+
+4. Con quién los compartimos
+Solo con quienes los necesitan para atenderte: las plataformas con las que nos comunicamos (WhatsApp, el correo electrónico), el alojamiento del sitio y, si pagás por medios electrónicos, la plataforma de pago. Algunos de estos servicios tienen sus servidores fuera de la Argentina. También a las autoridades, solo si una ley u orden judicial nos lo exige.
+
+5. Cuánto tiempo los guardamos
+Mientras dure la consulta o el servicio, y después el tiempo que exijan las obligaciones contables, impositivas o de garantía.
+
+6. Tus derechos
+Podés pedirnos en cualquier momento ver qué datos tuyos tenemos, corregirlos, actualizarlos o que los borremos. Escribinos {contacto}.
+El acceso es gratis cada seis meses, salvo que acredites un interés legítimo para pedirlo antes, y te respondemos dentro de los 10 días corridos. Las correcciones o la eliminación las hacemos dentro de los 5 días hábiles (artículos 14 y 16 de la Ley 25.326).
+
+7. Seguridad
+Cuidamos tus datos con medidas razonables para que no se pierdan, no se usen mal y no los vea nadie sin autorización. El sitio funciona con conexión cifrada (https).
+
+8. Estadísticas y cookies
+El sitio puede usar herramientas de estadísticas para saber cuántas personas lo visitan y desde dónde, sin identificarte. Podés bloquear o borrar las cookies desde la configuración de tu navegador; el sitio sigue funcionando igual.
+
+9. Cambios en esta política
+Podemos actualizar esta política. La versión vigente es siempre la publicada en esta página, con su fecha de actualización.
+
+10. Órgano de control
+LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.

@@ -1,0 +1,46 @@
+Política de privacidad
+
+Última actualización: {fecha}
+
+1. Quién es el responsable de tus datos
+{negocio} es responsable de los datos personales que se cargan en este sitio ({dominio}). Para cualquier consulta sobre tus datos podés escribirnos {contacto}.
+
+2. Qué datos recolectamos
+- Cuando hacés una compra: tu nombre, email, teléfono, dirección de entrega y, si hace falta para la factura, tu DNI o CUIT.
+- Cuando nos escribís o usás el botón de arrepentimiento: los datos que cargás en el formulario.
+- Si te suscribís a las novedades: tu email.
+No recolectamos los datos de tu tarjeta: los carga y guarda Mercado Pago.
+Darnos tus datos es voluntario, pero sin los datos de contacto y de entrega no podemos procesar ni enviarte un pedido.
+
+3. Para qué los usamos
+Para procesar y entregar tus pedidos, emitir la factura, responder tus consultas y reclamos, y cumplir con nuestras obligaciones legales. El email de suscripción lo usamos solo para mandarte novedades y promociones, y podés darte de baja cuando quieras desde el link que viene en cada mail.
+No vendemos ni alquilamos tus datos.
+
+4. Con quién los compartimos
+Solo con quienes los necesitan para prestarte el servicio:
+- Mercado Pago, para procesar el pago.
+- La empresa de envíos o el correo, para entregarte el pedido.
+- Nuestros proveedores tecnológicos: el alojamiento del sitio y Google Firebase, donde se guardan los pedidos. Algunos de estos servidores están fuera de la Argentina; los usamos porque cumplen estándares de seguridad adecuados.
+- Las autoridades, solo si una ley u orden judicial nos lo exige.
+
+5. Cuánto tiempo los guardamos
+Los datos de tus pedidos, mientras sean necesarios para la garantía, los reclamos y las obligaciones contables e impositivas. El email de suscripción, hasta que te des de baja.
+
+6. Tus derechos
+Podés pedirnos en cualquier momento ver qué datos tuyos tenemos, corregirlos, actualizarlos o que los borremos, y retirar tu consentimiento para recibir novedades. Escribinos {contacto}.
+El acceso es gratis cada seis meses, salvo que acredites un interés legítimo para pedirlo antes, y te respondemos dentro de los 10 días corridos. Las correcciones o la eliminación las hacemos dentro de los 5 días hábiles (artículos 14 y 16 de la Ley 25.326). Algunos datos de compras los tenemos que conservar por obligación legal aunque pidas borrarlos.
+
+7. Seguridad
+Guardamos tus datos con medidas técnicas y de organización razonables para evitar que se pierdan, se usen mal o los vea alguien sin autorización. El sitio funciona con conexión cifrada (https).
+
+8. Datos guardados en tu navegador
+El sitio guarda en tu navegador tu carrito y tus preferencias para que no se pierdan entre visitas. Podés borrarlos desde la configuración de tu navegador.
+
+9. Menores de edad
+La tienda está pensada para mayores de 18 años. Si sos menor, comprá con la ayuda de una persona adulta responsable.
+
+10. Cambios en esta política
+Podemos actualizar esta política. La versión vigente es siempre la publicada en esta página, con su fecha de actualización.
+
+11. Órgano de control
+LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.
