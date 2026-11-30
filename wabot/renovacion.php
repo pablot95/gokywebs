@@ -42,7 +42,7 @@ const WABOT_PLAZO_DIAS_POR_FUERA = 5;
 /* Las plantillas que le piden plata al cliente (las que se frenan y, desde el 30-nov, pasan antes por el chequeo en MP). */
 const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo'];
 /* El freno de emergencia del 30-nov (los pedidos de pago no salen: 'frenado'). Apagado desde que está el chequeo en MP. */
-const WABOT_PAGOS_COBRO_FRENADO = true;
+const WABOT_PAGOS_COBRO_FRENADO = false;
 /* Días desde el último intento de MP (con la plantilla de pagar por transferencia) hasta el
  * aviso de 48 h (Pablo, 30-nov: «a los 2 días dar aviso de 48hs»). */
 const WABOT_PLAZO_DIAS_ULTIMO_INTENTO = 2;

@@ -261,6 +261,10 @@ $c = wabot_pagos_chequeo_mp($fA, '2026-11-25', 20000, $avisar);
 caso('el apellido del titular de su suscripción está en el email: ya pagó', $c['estado'] === 'pago' && !$avisos, json_encode($c, JSON_UNESCAPED_UNICODE));
 caso('…y para otro cliente ese pago no es dudoso', wabot_pagos_chequeo_mp(['id' => 'clientes:CCC', 'tel' => '1166667777', 'negocio' => 'Kiosco Gutiérrez', 'monto' => 20000], '2026-11-26', 20000, $avisar)['estado'] === 'no');
 $GLOBALS['WABOT_TEST_MP_PAGOS'] = [$pago('p9', 20000, '2026-11-28 12:00:00', 'transferencia_mp', 'kioscogutierrez@gmail.com', '27888')];
+$GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES']['clientes:EEE'] = ['id' => 'clientes:EEE', 'tel' => '1188889999', 'persona' => 'Ema', 'negocio' => 'Kiosk Gutie', 'monto' => 20000, 'dia' => 26, 'pagado' => ''];
+caso('si dos clientes coinciden, gana la palabra más larga', wabot_chequeo_dueno(['email' => 'kioscogutierrez@gmail.com', 'cuit' => ''],
+    wabot_chequeo_identidades([], $GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'])) === 'clientes:CCC');
+unset($GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES']['clientes:EEE']);
 caso('una palabra del negocio en el email también', wabot_pagos_chequeo_mp(['id' => 'clientes:CCC', 'tel' => '1166667777', 'negocio' => 'Kiosco Gutiérrez', 'monto' => 20000], '2026-11-26', 20000, $avisar)['estado'] === 'pago');
 $GLOBALS['WABOT_TEST_MP_PAGOS'] = [$pago('p10', 20000, '2026-11-22 12:00:00', 'transferencia_mp', 'mariana1990@gmail.com', '27777')];
 $c = wabot_pagos_chequeo_mp($fA, '2026-11-25', 20000, $avisar);

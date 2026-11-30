@@ -156,11 +156,15 @@ function wabot_chequeo_dueno(array $p, array $ident) {
     if (count($porDato) > 1) return '';
     $local = preg_replace('/[^a-z]+/', '', strtolower((string)strtok($p['email'], '@')));
     if (strlen($local) < 5) return '';
+    // Si la palabra está en el email de más de un cliente, gana la más larga (jchavarriachaves: «chavarri», no «chava»).
     $porNombre = [];
     foreach ($ident as $id => $i) {
-        foreach ((array)($i['palabras'] ?? []) as $w) if (strpos($local, $w) !== false) { $porNombre[$id] = true; break; }
+        foreach ((array)($i['palabras'] ?? []) as $w) if (strpos($local, $w) !== false) $porNombre[$id] = max($porNombre[$id] ?? 0, strlen($w));
     }
-    return count($porNombre) === 1 ? (string)array_key_first($porNombre) : '';
+    if (!$porNombre) return '';
+    arsort($porNombre);
+    $largos = array_values($porNombre);
+    return count($largos) === 1 || $largos[0] > $largos[1] ? (string)array_key_first($porNombre) : '';
 }
 
 /** Todos los clientes que pagan (por afuera y por suscripción), para saber de quién es cada pago. */
