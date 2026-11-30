@@ -1,0 +1,250 @@
+{
+ "provistas": "Zip de ChatGPT (9 fotos ilustrativas + mock up), recortadas 4:3 para fichas",
+ "extra": [
+  {
+   "archivo": "casa-villa-belgrano-3.webp",
+   "fuente": "Pexels",
+   "id": "7746476",
+   "url": "https://www.pexels.com/photo/7746476/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-villa-belgrano-4.webp",
+   "fuente": "Pexels",
+   "id": "14196385",
+   "url": "https://www.pexels.com/photo/14196385/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-villa-belgrano-5.webp",
+   "fuente": "Pexels",
+   "id": "27638174",
+   "url": "https://www.pexels.com/photo/27638174/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-villa-belgrano-6.webp",
+   "fuente": "Pexels",
+   "id": "29887333",
+   "url": "https://www.pexels.com/photo/29887333/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "duplex-general-paz-2.webp",
+   "fuente": "Pexels",
+   "id": "19889112",
+   "url": "https://www.pexels.com/photo/19889112/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "duplex-general-paz-3.webp",
+   "fuente": "Pexels",
+   "id": "29252561",
+   "url": "https://www.pexels.com/photo/29252561/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "duplex-general-paz-4.webp",
+   "fuente": "Pexels",
+   "id": "6817184",
+   "url": "https://www.pexels.com/photo/6817184/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-nueva-cordoba-2.webp",
+   "fuente": "Pexels",
+   "id": "7166932",
+   "url": "https://www.pexels.com/photo/7166932/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-nueva-cordoba-3.webp",
+   "fuente": "Pexels",
+   "id": "34538304",
+   "url": "https://www.pexels.com/photo/34538304/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-2.webp",
+   "fuente": "Pexels",
+   "id": "7060826",
+   "url": "https://www.pexels.com/photo/7060826/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-3.webp",
+   "fuente": "Pexels",
+   "id": "6890406",
+   "url": "https://www.pexels.com/photo/6890406/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-cerro-2.webp",
+   "fuente": "Pexels",
+   "id": "8288962",
+   "url": "https://www.pexels.com/photo/8288962/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-cerro-3.webp",
+   "fuente": "Pexels",
+   "id": "5071175",
+   "url": "https://www.pexels.com/photo/5071175/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "oficina-centro-2.webp",
+   "fuente": "Pexels",
+   "id": "260689",
+   "url": "https://www.pexels.com/photo/260689/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "local-cofico-2.webp",
+   "fuente": "Pexels",
+   "id": "32367382",
+   "url": "https://www.pexels.com/photo/32367382/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "lote-mendiolaza-2.webp",
+   "fuente": "Pexels",
+   "id": "33154908",
+   "url": "https://www.pexels.com/photo/33154908/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "monoambiente-nueva-cordoba-1.webp",
+   "fuente": "Pexels",
+   "id": "6782426",
+   "url": "https://www.pexels.com/photo/6782426/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "monoambiente-nueva-cordoba-2.webp",
+   "fuente": "Pexels",
+   "id": "8142976",
+   "url": "https://www.pexels.com/photo/8142976/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-valle-escondido-1.webp",
+   "fuente": "Pexels",
+   "id": "7031581",
+   "url": "https://www.pexels.com/photo/7031581/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-valle-escondido-2.webp",
+   "fuente": "Pexels",
+   "id": "5570229",
+   "url": "https://www.pexels.com/photo/5570229/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-valle-escondido-3.webp",
+   "fuente": "Pexels",
+   "id": "5556177",
+   "url": "https://www.pexels.com/photo/5556177/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-centro-1.webp",
+   "fuente": "Pexels",
+   "id": "9877451",
+   "url": "https://www.pexels.com/photo/9877451/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-centro-2.webp",
+   "fuente": "Pexels",
+   "id": "19846366",
+   "url": "https://www.pexels.com/photo/19846366/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-centro-3.webp",
+   "fuente": "Pexels",
+   "id": "7534282",
+   "url": "https://www.pexels.com/photo/7534282/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "ph-alta-cordoba-1.webp",
+   "fuente": "Pexels",
+   "id": "7587819",
+   "url": "https://www.pexels.com/photo/7587819/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "ph-alta-cordoba-2.webp",
+   "fuente": "Pexels",
+   "id": "6447384",
+   "url": "https://www.pexels.com/photo/6447384/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "chalet-villa-allende-1.webp",
+   "fuente": "Pexels",
+   "id": "7061676",
+   "url": "https://www.pexels.com/photo/7061676/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "chalet-villa-allende-2.webp",
+   "fuente": "Pexels",
+   "id": "9890644",
+   "url": "https://www.pexels.com/photo/9890644/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "chalet-villa-allende-3.webp",
+   "fuente": "Pexels",
+   "id": "14465273",
+   "url": "https://www.pexels.com/photo/14465273/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-general-paz-1.webp",
+   "fuente": "Pexels",
+   "id": "8146330",
+   "url": "https://www.pexels.com/photo/8146330/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-general-paz-2.webp",
+   "fuente": "Pexels",
+   "id": "8146337",
+   "url": "https://www.pexels.com/photo/8146337/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-general-paz-3.webp",
+   "fuente": "Pexels",
+   "id": "8146158",
+   "url": "https://www.pexels.com/photo/8146158/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-arguello-1.webp",
+   "fuente": "Pexels",
+   "id": "23880098",
+   "url": "https://www.pexels.com/photo/23880098/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-arguello-2.webp",
+   "fuente": "Pexels",
+   "id": "10628391",
+   "url": "https://www.pexels.com/photo/10628391/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-arguello-3.webp",
+   "fuente": "Pexels",
+   "id": "35493915",
+   "url": "https://www.pexels.com/photo/35493915/",
+   "licencia": "Pexels License"
+  }
+ ]
+}
