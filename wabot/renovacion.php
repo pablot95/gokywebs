@@ -35,6 +35,12 @@ const WABOT_RENOVACION_ARCHIVO = WABOT_DATA . '/renovaciones.json';
 const WABOT_RENOVACION_HORA = 10;
 // Desde este día (Argentina) salen las plantillas de pagos al cliente (23-nov: los de ese día ya los había atendido Pablo).
 const WABOT_PAGOS_CLIENTE_DESDE = '2026-11-24';
+/* Días desde el recordatorio del cobro (paga por afuera) hasta el aviso de 48 h: 7 hasta el
+ * 30-nov, 5 desde entonces (Pablo). */
+const WABOT_PLAZO_DIAS_POR_FUERA = 5;
+/* Días desde el último intento de MP (con la plantilla de pagar por transferencia) hasta el
+ * aviso de 48 h (Pablo, 30-nov: «a los 2 días dar aviso de 48hs»). */
+const WABOT_PLAZO_DIAS_ULTIMO_INTENTO = 2;
 // Una lista que el admin no actualiza hace más de esto puede tener bajas que el bot no sabe.
 const WABOT_RENOVACION_LISTA_VIEJA = 35 * 86400;
 // Cuánto se guarda cada aviso enviado (el del mes no se repite; los viejos se podan).
@@ -441,7 +447,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
                 $env['cliente'] = $cliente;
                 if ($cliente === 'ok') {
                     $res['clientes']++;
-                    // Desde el recordatorio corren los 7 días para el aviso de 48 h (23-nov).
+                    // Desde el recordatorio corren los días (WABOT_PLAZO_DIAS_POR_FUERA) hasta el aviso de 48 h.
                     $estado['plazos'][$f['id']] = ['cobro' => $hoy, 'aviso_ts' => $ahora];
                 }
                 wabot_log('renovacion_cliente', ['id' => $f['id'], 'tel' => $f['tel'], 'resultado' => $cliente]);
@@ -466,8 +472,10 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
     foreach ($estado['lista'] as $f) $porId[$f['id']] = $f;
 
     /* El plazo (Pablo, 23-nov: «si pagan por afuera, y a los 7 días de darle el aviso de que
-     * tiene que pagar, se le da un aviso de 48 hs; si no paga, se da de baja»). Corre solo
-     * desde un recordatorio que le llegó; marcar «Pagó» ese cobro lo corta. */
+     * tiene que pagar, se le da un aviso de 48 hs; si no paga, se da de baja»; 30-nov: «a los 5
+     * días si no contesta mandar mensaje para que se acuerde y dar aviso de 48hs, a las 48hs
+     * mandarme mensaje a mi whatsapp»). Corre solo desde un recordatorio que le llegó; marcar
+     * «Pagó» ese cobro lo corta. */
     $estado += ['plazos' => []];
     foreach ((array)$estado['plazos'] as $id => $p) {
         $f = $porId[$id] ?? null;
@@ -480,7 +488,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         if (!empty($p['vencido_ts'])) continue;
         $motivo = 'no pagó el cobro del ' . wabot_renovacion_fecha_texto($cobro) . ' (paga por afuera)';
         if (empty($p['a48_ts'])) {
-            if ($ahora < (int)$p['aviso_ts'] + 7 * 86400) continue;
+            if ($ahora < (int)$p['aviso_ts'] + WABOT_PLAZO_DIAS_POR_FUERA * 86400) continue;
             $r = wabot_pagos_plantilla_cliente($f, 'aviso_pago_48h', wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto'])],
                 $cfg, 'a48:' . $id . ':' . $cobro, $enviar);
             if (!wabot_pagos_resultado_final($r)) continue;

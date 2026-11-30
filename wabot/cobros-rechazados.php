@@ -30,7 +30,8 @@
  * 23-nov (Pablo: «quiero que el wabot vuelva a mandar plantilla de pagos»):
  * además, al cliente (solo renovaciones, no el primer pago de la suscripción):
  *   - cobro_rechazado:        el primer intento rechazado (si se detecta a 2 días o menos)
- *   - cobro_rechazado_ultimo: el último intento de MP (el 4.º)
+ *   - cobro_rechazado_ultimo: el último intento de MP (el 4.º): pagar por transferencia
+ *     (30-nov: sin plazo; a los 2 días sin pago, el aviso de 48 h; a las 48 h, a Pablo)
  *   - suscripcion_cancelada:  se dio de baja: ¿seguir por otro medio o dar de baja?, activo hasta X
  *   - pago_recibido:          MP cobró la renovación
  * Solo a los vinculados seguro (por ID o por nombre) y que no pagan por afuera.
@@ -365,7 +366,10 @@ function wabot_cobro_rech_pago_desde(array $estado, array $e, $desde, array $est
  * Los plazos de 48 h de las suscripciones (Pablo, 23-nov): «si vencen todos los intentos, dar
  * opción de pagar con transferencia; si en 48 hs no paga, se da de baja el servicio. Si canceló,
  * y llegó la fecha de renovación, y todavía no paga, se da aviso de 48 hs».
- *  - ultimo:{cobro}: el aviso del último intento ya ofrece la transferencia y las 48 h; a las 48 h sin pago, vencido.
+ *  - ultimo:{cobro}: el aviso del último intento ofrece pagar por transferencia. Desde el 30-nov (Pablo: «cuando
+ *    se hace el último intento de cobro mandar aviso de pagar por afuera y a los 2 días dar aviso de 48hs»,
+ *    `paso` = 'transferencia'): a los 2 días sin pago, el aviso de 48 h; a las 48 h, vencido. Los de antes
+ *    (la plantilla ya decía «48 hs»): a las 48 h sin pago, vencido.
  *  - baja:{pre}: el día que se termina lo pago (`hasta`) sin pago, el aviso de 48 h; a las 48 h, vencido.
  * Vencido = «dar de baja» a Pablo + pagos-vencidos.json (el aviso de baja al cliente sale al anotarla en Bajas).
  */
@@ -393,8 +397,10 @@ function wabot_cobro_rech_plazos(array &$estado, array $porPre, array $estadosSu
             continue;
         }
 
+        $conAviso48 = $tipo === 'baja' || ($e['paso'] ?? '') === 'transferencia';
         if ($tipo === 'ultimo') {
-            if ($ahora < (int)$e['ts'] + 48 * 3600) continue;
+            if (!$conAviso48 && $ahora < (int)$e['ts'] + 48 * 3600) continue;
+            if ($conAviso48 && empty($e['a48_ts']) && $ahora < (int)$e['ts'] + WABOT_PLAZO_DIAS_ULTIMO_INTENTO * 86400) continue;
             $desde = (string)($e['desde'] ?? '');
             $motivo = 'Mercado Pago no pudo cobrar la cuota' . ($desde !== '' ? ' del ' . wabot_renovacion_fecha_texto($desde) : '') . ' y no pagó por transferencia';
         } else {
@@ -408,21 +414,21 @@ function wabot_cobro_rech_plazos(array &$estado, array $porPre, array $estadosSu
             continue;
         }
 
-        if ($tipo === 'baja' && empty($e['a48_ts'])) {
+        if ($conAviso48 && empty($e['a48_ts'])) {
             // Ahora paga por afuera: el plazo lo lleva la lista de renovaciones.
             if (isset($porFuera[(string)$f['id']])) { $estado['clientes'][$marca]['cerrado'] = $ahora; continue; }
             $r = wabot_pagos_plantilla_cliente($f, 'aviso_pago_48h', wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($monto)],
-                $cfg, 'a48:' . $pre, $enviar);
+                $cfg, $tipo === 'baja' ? 'a48:' . $pre : 'a48:' . $marca, $enviar);
             if (!wabot_pagos_resultado_final($r)) continue;
             $estado['clientes'][$marca]['a48_ts'] = $ahora;
             $estado['clientes'][$marca]['a48_res'] = $r;
             [$t, $l, $c] = wabot_pagos_aviso_48h($f, $motivo, $r);
             $avisar($t, $l, $c);
             $res['clientes'][] = ['marca' => $marca, 'aviso_48h' => $r];
-            wabot_log('aviso_48h_cliente', ['id' => $f['id'], 'pre' => $pre, 'resultado' => $r, 'via' => 'baja_suscripcion']);
+            wabot_log('aviso_48h_cliente', ['id' => $f['id'], 'pre' => $pre, 'resultado' => $r, 'via' => $tipo === 'baja' ? 'baja_suscripcion' : 'ultimo_intento']);
             continue;
         }
-        if ($tipo === 'baja' && (($e['a48_res'] ?? '') !== 'ok' || $ahora < (int)$e['a48_ts'] + 48 * 3600)) continue;
+        if ($conAviso48 && (($e['a48_res'] ?? '') !== 'ok' || $ahora < (int)$e['a48_ts'] + 48 * 3600)) continue;
 
         [$t, $l, $c] = wabot_pagos_aviso_vencido($f, $motivo);
         if (!$avisar($t, $l, $c)) continue;
@@ -623,7 +629,7 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
             if ((int)$cobro['intento'] >= 4) {
                 if ($dias($cobro['ultimo_dia'] ?? '', $hoy) <= 2) {
                     $clienteRes = wabot_cobro_rech_cliente_enviar($estado, $f, 'cobro_rechazado_ultimo', $valores, 'ultimo:' . $cobro['cobro'], $cfg, $enviar, $ahora, $porFuera,
-                        ['id' => (string)($f['id'] ?? ''), 'desde' => $cobro['primer_intento'], 'monto' => (float)$cobro['monto']], $mp);
+                        ['id' => (string)($f['id'] ?? ''), 'desde' => $cobro['primer_intento'], 'monto' => (float)$cobro['monto'], 'paso' => 'transferencia'], $mp);
                 }
                 $ultimosAvisados[$cobro['pre']] = true;
             } elseif ($dias($cobro['primer_intento'], $hoy) <= 2) {

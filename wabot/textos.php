@@ -696,14 +696,17 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         // cobro de MP (el 4.º) de una renovación (cobros-rechazados.php). Creada por la API el
         // 23-nov (id 1122244223773229). Quedaron sin usar cobro_rechazado_ultimo_intento («hizo
         // hoy») y cobro_rechazado_ultimo_aviso (sin el plazo de 48 h).
+        // 30-nov (Pablo: «cuando se hace el último intento de cobro mandar aviso de pagar por afuera y a
+        // los 2 días dar aviso de 48hs»): cobro_rechazado_pagar_transferencia, sin el plazo (id
+        // 1131035096482550); el de 48 h sale aparte (aviso_pago_48h). cobro_rechazado_final_48h quedó sin usar.
         'cobro_rechazado_ultimo' => [
-            'nombre' => 'cobro_rechazado_final_48h',
+            'nombre' => 'cobro_rechazado_pagar_transferencia',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => 'Hola {nombre}, Mercado Pago hizo el último intento de cobrar la cuota mensual de la web de {negocio} ({monto}) y no pudo. Para seguir con el servicio, podés pagar por transferencia al alias gokywebs y mandarnos el comprobante por este chat en las próximas 48 hs; si no, se da de baja el servicio. Cualquier duda, escribinos por acá.',
+            'texto' => 'Hola {nombre}, Mercado Pago hizo el último intento de cobrar la cuota mensual de la web de {negocio} ({monto}) y no pudo, así que no lo va a volver a intentar. Para seguir con el servicio, podés pagarla por transferencia al alias gokywebs y mandarnos el comprobante por este chat. Cualquier duda, escribinos por acá.',
         ],
         // Utilidad (23-nov): el aviso de 48 h para pagar. Pagan por afuera: 7 días después del
         // recordatorio sin pago (renovacion.php). Cancelaron la suscripción: el día que se termina
@@ -724,7 +727,7 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         'servicio_dado_de_baja' => [
             'nombre' => 'web_dada_de_baja_reactivar',
             'idioma' => 'es_AR',
-            'categoria' => 'UTILITY',
+            'categoria' => 'MARKETING',   // Meta la aprobó como Marketing (30-nov)
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio'],

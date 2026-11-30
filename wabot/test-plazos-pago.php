@@ -27,12 +27,12 @@ $titulos = function () use (&$avisos) { return array_column($avisos, 0); };
 
 echo "=== Las plantillas ===\n";
 $p = wabot_config_load()['plantillas'];
-caso('último intento: la de las 48 h con transferencia', ($p['cobro_rechazado_ultimo']['nombre'] ?? '') === 'cobro_rechazado_final_48h'
-    && strpos($p['cobro_rechazado_ultimo']['texto'], '48 hs') !== false && strpos($p['cobro_rechazado_ultimo']['texto'], 'transferencia') !== false);
+caso('último intento: pagar por transferencia, sin el plazo (30-nov)', ($p['cobro_rechazado_ultimo']['nombre'] ?? '') === 'cobro_rechazado_pagar_transferencia'
+    && strpos($p['cobro_rechazado_ultimo']['texto'], '48 hs') === false && strpos($p['cobro_rechazado_ultimo']['texto'], 'transferencia') !== false);
 caso('aviso de 48 h: nombre, negocio, monto', ($p['aviso_pago_48h']['params'] ?? []) === ['nombre', 'negocio', 'monto'] && strpos($p['aviso_pago_48h']['texto'], 'se da de baja el servicio') !== false);
 caso('servicio dado de baja: nombre y negocio', ($p['servicio_dado_de_baja']['params'] ?? []) === ['nombre', 'negocio']);
 
-echo "\n=== Pagan por afuera: recordatorio → 7 días → 48 h → dar de baja ===\n";
+echo "\n=== Pagan por afuera: recordatorio → 5 días → 48 h → dar de baja ===\n";
 $fila = function ($pagado = '') {
     return wabot_renovacion_fila(['id' => 'clientes:AAA', 'tel' => '1144445555', 'persona' => 'Juan Pérez', 'negocio' => 'Panadería Sol',
         'monto' => 20000, 'dia' => 25, 'desde' => '2026-10-25', 'pagado' => $pagado]);
@@ -46,34 +46,34 @@ caso('el día del cobro: recordatorio y arranca el plazo', count($de('renovacion
 
 $e = $r['estado'];
 $envios = []; $avisos = [];
-$e['sync_ts'] = $ar('2026-12-01 10:00:00');
-$r = wabot_renovacion_correr($cfg, $ar('2026-12-01 11:00:00'), $e, $enviar, $avisar);
-caso('a los 6 días todavía nada', !$envios && !$avisos);
+$e['sync_ts'] = $ar('2026-11-29 10:00:00');
+$r = wabot_renovacion_correr($cfg, $ar('2026-11-29 11:00:00'), $e, $enviar, $avisar);
+caso('a los 4 días todavía nada', !$envios && !$avisos);
 
-$e = $r['estado']; $e['sync_ts'] = $ar('2026-12-02 10:00:00');
-$r = wabot_renovacion_correr($cfg, $ar('2026-12-02 11:00:00'), $e, $enviar, $avisar);
+$e = $r['estado']; $e['sync_ts'] = $ar('2026-11-30 10:00:00');
+$r = wabot_renovacion_correr($cfg, $ar('2026-11-30 11:00:00'), $e, $enviar, $avisar);
 $a48 = $de('aviso_pago_48h');
-caso('a los 7 días sin pagar: aviso de 48 h al cliente', count($a48) === 1 && $a48[0][2] === ['nombre' => 'Juan', 'negocio' => 'Panadería Sol', 'monto' => '$20.000'], json_encode($envios, JSON_UNESCAPED_UNICODE));
+caso('a los 5 días sin pagar: aviso de 48 h al cliente', count($a48) === 1 && $a48[0][2] === ['nombre' => 'Juan', 'negocio' => 'Panadería Sol', 'monto' => '$20.000'], json_encode($envios, JSON_UNESCAPED_UNICODE));
 caso('y a Pablo le avisa que salió', $titulos() === ['⏳ Aviso de 48 h para pagar'], json_encode($titulos(), JSON_UNESCAPED_UNICODE));
 
 $e = $r['estado']; $envios = []; $avisos = [];
-$e['sync_ts'] = $ar('2026-12-03 10:00:00');
-$r = wabot_renovacion_correr($cfg, $ar('2026-12-03 18:00:00'), $e, $enviar, $avisar);
+$e['sync_ts'] = $ar('2026-12-01 10:00:00');
+$r = wabot_renovacion_correr($cfg, $ar('2026-12-01 18:00:00'), $e, $enviar, $avisar);
 caso('a las 31 h no vence ni repite', !$envios && !$avisos);
 
-$e = $r['estado']; $e['sync_ts'] = $ar('2026-12-04 10:00:00');
-$r = wabot_renovacion_correr($cfg, $ar('2026-12-04 11:30:00'), $e, $enviar, $avisar);
+$e = $r['estado']; $e['sync_ts'] = $ar('2026-12-02 10:00:00');
+$r = wabot_renovacion_correr($cfg, $ar('2026-12-02 11:30:00'), $e, $enviar, $avisar);
 caso('a las 48 h sin pagar: «dar de baja» a Pablo', $titulos() === ['⛔ Venció el plazo de 48 h: dar de baja'] && strpos($avisos[0][1], 'Panadería Sol') !== false, json_encode($avisos, JSON_UNESCAPED_UNICODE));
 caso('queda en vencidos para el aviso de la baja', isset($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:AAA']));
 $avisos = [];
-$e = $r['estado']; $e['sync_ts'] = $ar('2026-12-05 10:00:00');
-wabot_renovacion_correr($cfg, $ar('2026-12-05 11:30:00'), $e, $enviar, $avisar);
+$e = $r['estado']; $e['sync_ts'] = $ar('2026-12-03 10:00:00');
+wabot_renovacion_correr($cfg, $ar('2026-12-03 11:30:00'), $e, $enviar, $avisar);
 caso('una sola vez', !$avisos);
 
 $envios = []; $avisos = [];
 $e = wabot_renovacion_correr($cfg, $d25, $estado($d25), $enviar, $avisar)['estado'];
-$e['lista'] = [$fila('2026-11-25')]; $e['sync_ts'] = $ar('2026-12-02 10:00:00'); $envios = []; $avisos = [];
-$r = wabot_renovacion_correr($cfg, $ar('2026-12-02 11:00:00'), $e, $enviar, $avisar);
+$e['lista'] = [$fila('2026-11-25')]; $e['sync_ts'] = $ar('2026-11-30 10:00:00'); $envios = []; $avisos = [];
+$r = wabot_renovacion_correr($cfg, $ar('2026-11-30 11:00:00'), $e, $enviar, $avisar);
 caso('si Pablo marcó «Pagó» ese cobro, el plazo se corta', !$de('aviso_pago_48h') && !isset($r['estado']['plazos']['clientes:AAA']));
 
 $envios = [];
@@ -88,7 +88,7 @@ $GLOBALS['WABOT_TEST_BAJAS'] = [['telefono' => '1144445555', 'reactivada' => '20
 caso('reactivada: vuelve a salir', wabot_pagos_plantilla_cliente(['tel' => '1144445555'], 'renovacion_por_fuera', [], $cfg, '', $enviar) === 'ok');
 $GLOBALS['WABOT_TEST_BAJAS'] = [];
 
-echo "\n=== Suscripción: último intento → 48 h → dar de baja ===\n";
+echo "\n=== Suscripción, registros de antes del 30-nov: último intento (ya decía 48 h) → 48 h → dar de baja ===\n";
 $GLOBALS['WABOT_TEST_VENCIDOS'] = [];
 $f1 = wabot_cobro_rech_fila(['id' => 'clientes:AAA', 'pre' => 'S1aaaaaa', 'tel' => '1144445555', 'persona' => 'Juan Pérez', 'negocio' => 'Panadería Sol', 'seguro' => true]);
 $mp = function ($cobrado = false, $estadoSub = 'authorized', $extra = []) {
@@ -130,6 +130,32 @@ $nueva['lista'][] = wabot_cobro_rech_fila(['id' => 'clientes:AAA', 'pre' => 'S2n
 $avisos = [];
 $r = wabot_cobro_rech_correr($cfg, $ar('2026-11-22 12:00:00'), $nueva, $mp(false, 'cancelled', [['id' => 'S2nuevaa', 'collector_id' => 999, 'status' => 'authorized', 'date_created' => '2026-11-21T10:00:00.000-04:00']]), $enviar, $avisar);
 caso('si se volvió a suscribir, se cierra', !in_array('⛔ Venció el plazo de 48 h: dar de baja', $titulos(), true));
+
+
+echo "\n=== Suscripción desde el 30-nov: último intento (transferencia) → 2 días → aviso de 48 h → 48 h → dar de baja ===\n";
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+$baseT = function ($ts) use ($base) {
+    $b = $base($ts);
+    $b['clientes']['ultimo:7033861876']['paso'] = 'transferencia';
+    return $b;
+};
+$t0 = $ar('2026-11-20 11:00:00');
+$envios = []; $avisos = [];
+$r = wabot_cobro_rech_correr($cfg, $ar('2026-11-21 15:00:00'), $baseT($t0), $mp(), $enviar, $avisar);
+caso('al día siguiente nada', !$de('aviso_pago_48h') && !in_array('⛔ Venció el plazo de 48 h: dar de baja', $titulos(), true));
+$r = wabot_cobro_rech_correr($cfg, $ar('2026-11-22 12:00:00'), $baseT($t0), $mp(), $enviar, $avisar);
+$a = $de('aviso_pago_48h');
+caso('a los 2 días sin pagar: aviso de 48 h al cliente (no «dar de baja» todavía)', count($a) === 1 && $a[0][2]['monto'] === '$20.000'
+    && in_array('⏳ Aviso de 48 h para pagar', $titulos(), true) && !in_array('⛔ Venció el plazo de 48 h: dar de baja', $titulos(), true), json_encode([$envios, $titulos()], JSON_UNESCAPED_UNICODE));
+$e = $r['estado']; $envios = []; $avisos = [];
+$r = wabot_cobro_rech_correr($cfg, $ar('2026-11-23 15:00:00'), $e, $mp(), $enviar, $avisar);
+caso('a las 27 h del aviso, nada', !$envios && !in_array('⛔ Venció el plazo de 48 h: dar de baja', $titulos(), true));
+$r = wabot_cobro_rech_correr($cfg, $ar('2026-11-24 12:30:00'), $r['estado'], $mp(), $enviar, $avisar);
+caso('a las 48 h del aviso sin pagar: «dar de baja» a Pablo', in_array('⛔ Venció el plazo de 48 h: dar de baja', $titulos(), true)
+    && !empty($r['estado']['clientes']['ultimo:7033861876']['vencido_ts']) && isset($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:AAA']));
+$envios = []; $avisos = [];
+$r = wabot_cobro_rech_correr($cfg, $ar('2026-11-22 12:00:00'), $baseT($t0), $mp(true), $enviar, $avisar);
+caso('si MP lo terminó cobrando, ni aviso de 48 h', !$de('aviso_pago_48h') && !empty($r['estado']['clientes']['ultimo:7033861876']['cerrado']));
 
 echo "\n=== Canceló la suscripción: llega la fecha → 48 h → dar de baja ===\n";
 $GLOBALS['WABOT_TEST_VENCIDOS'] = [];
