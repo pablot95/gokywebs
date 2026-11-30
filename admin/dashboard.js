@@ -11515,7 +11515,8 @@ function _mantItems(filas, sinSusc, anual) {
         it.texto = [it.nombre, it.persona, c?.nombre, c?.proyecto, c?.email, m?.nombre, m?.email, r?.nombreMp, tel,
             _dominioMantenimiento(c, m)].join(" ").toLowerCase();
     }
-    return { items: out, fallidosListos };
+    // 30-nov: las webs dadas de baja no figuran (ni en Cobros fallidos ni como «sin pagar»): están en Bajas.
+    return { items: out.filter(it => !_esWebDeBaja(it.c, it.m, [it.nombre, it.c?.proyecto])), fallidosListos };
 }
 
 function _mantPasaFiltro(it, filtro) {
@@ -11795,6 +11796,28 @@ function renderMantResumen(items, fallidosListos) {
     }));
 }
 
+/* ── Webs dadas de baja (30-nov-2026) ──
+   Pablo: «las webs que dimos y daremos de baja, que salgan de la pestaña de falta pagar en admin».
+   Dada de baja = está en Mantenimiento → Bajas sin reactivar (por el dominio o por el nombre de la web).
+   La lista vive en el bot y se lee con su sesión: si no se pudo leer (sesión vencida), vale la marca
+   de la ficha (`estadoSuscripcion: "baja"`, que se pone al darla de baja), para que no vuelvan a aparecer. */
+const _normBaja = s => String(s || "").toLowerCase().normalize("NFD").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").replace(/[^a-z0-9.]/g, "");
+let _bajasIndiceDe = null, _bajasIndice = null;
+function _esWebDeBaja(c, m, nombres = []) {
+    if (!Array.isArray(websBajas)) return String(c?.estadoSuscripcion || "") === "baja";
+    if (_bajasIndiceDe !== websBajas) {
+        const activas = websBajas.filter(b => !b.reactivada);
+        _bajasIndice = {
+            dom: new Set(activas.map(b => _normBaja(b.dominio)).filter(Boolean)),
+            nom: new Set(activas.map(b => _normBaja(b.web).replace(/\./g, "")).filter(Boolean)),
+        };
+        _bajasIndiceDe = websBajas;
+    }
+    const dom = _normBaja(_dominioMantenimiento(c, m));
+    if (dom && _bajasIndice.dom.has(dom)) return true;
+    return nombres.some(n => { const x = _normBaja(n).replace(/\./g, ""); return x && _bajasIndice.nom.has(x); });
+}
+
 /* ── Mantenimiento → Este mes (28-nov-2026) ──
    Pablo: «un listado de clientes suscriptores que figure cantidad de este mes que ya pagaron y cuántos
    quedan pagar. Cuántos fue el primer pago, cuántos fue el segundo o más».
@@ -11826,16 +11849,8 @@ function _mantCobrosDelMes() {
     }
     const subPorId = new Map((ingresosMp.suscripciones || []).map(s => [String(s.id), s]));
     // 28-nov: Pablo «las webs que ya dimos de baja sacalas de vencidas o con problemas, que ni figuren».
-    // Las de la lista de Bajas (sin reactivar) no aparecen si no pagaron este mes; si pagaron, el cobro queda.
-    const normBaja = s => String(s || "").toLowerCase().normalize("NFD").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").replace(/[^a-z0-9.]/g, "");
-    const bajasWeb = (typeof websBajas !== "undefined" && websBajas || []).filter(b => !b.reactivada);
-    const domBaja = new Set(bajasWeb.map(b => normBaja(b.dominio)).filter(Boolean));
-    const nomBaja = new Set(bajasWeb.map(b => normBaja(b.web).replace(/\./g, "")).filter(Boolean));
-    const deBaja = k => {
-        const dom = normBaja(k.esCliente ? _dominioMantenimiento(k.ref) : _dominioMantenimiento(null, k.ref));
-        if (dom && domBaja.has(dom)) return true;
-        return [k.negocio, k.nombre].some(n => { const x = normBaja(n).replace(/\./g, ""); return x && nomBaja.has(x); });
-    };
+    // Las dadas de baja (_esWebDeBaja) no aparecen si no pagaron este mes; si pagaron, el cobro queda.
+    const deBaja = k => _esWebDeBaja(k.esCliente ? k.ref : null, k.esCliente ? null : k.ref, [k.negocio, k.nombre]);
 
     const filas = [];
     for (const k of _cruceMercadoPago()) {
@@ -12041,8 +12056,14 @@ async function cargarWebsBajas() {
         websBajasError = "No se pudo leer la lista (¿sesión del bot vencida? Abrí WhatsApp y volvé).";
     } finally {
         websBajasCargando = false;
-        renderWebsBajas((searchMantInput?.value || "").trim().toLowerCase());
-        try { renderMantMes((searchMantInput?.value || "").trim().toLowerCase()); } catch (err) { console.error("Este mes:", err); }
+        // Con la lista ya leída, la de Mantenimiento se rehace sin las dadas de baja (30-nov). Si falló, no:
+        // con la vista Bajas abierta, volver a dibujar la pediría otra vez sin fin.
+        if (Array.isArray(websBajas) && activeTab === "mantenimiento") {
+            try { renderMantenimiento(); } catch (err) { console.error("Mantenimiento:", err); }
+        } else {
+            renderWebsBajas((searchMantInput?.value || "").trim().toLowerCase());
+            try { renderMantMes((searchMantInput?.value || "").trim().toLowerCase()); } catch (err) { console.error("Este mes:", err); }
+        }
     }
 }
 function renderWebsBajas(term) {
