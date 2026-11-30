@@ -711,14 +711,17 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         // Utilidad (23-nov): el aviso de 48 h para pagar. Pagan por afuera: 7 días después del
         // recordatorio sin pago (renovacion.php). Cancelaron la suscripción: el día que se termina
         // lo pago (cobros-rechazados.php). Id 1858750275437889.
+        // 30-nov (Pablo: «"Tenés 48 hs para pagarlo…" es muy agresivo… que sea algo más amigable»):
+        // pago_pendiente_plan_mensual (id 1836377207599058), mismo plazo dicho como «en los próximos 2 días
+        // así la web sigue en línea» y con lugar para pedir más tiempo. aviso_pago_48h quedó sin usar.
         'aviso_pago_48h' => [
-            'nombre' => 'aviso_pago_48h',
+            'nombre' => 'pago_pendiente_plan_mensual',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => 'Hola {nombre}, todavía no registramos el pago del plan mensual de la web de {negocio} ({monto}). Tenés 48 hs para pagarlo por transferencia al alias gokywebs y mandarnos el comprobante por este chat; si no, se da de baja el servicio. Si ya pagaste, avisanos por acá.',
+            'texto' => 'Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir al alias gokywebs en los próximos 2 días así la web sigue en línea sin cortes. Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!',
         ],
         // Utilidad: el servicio quedó dado de baja. Sale al anotar la web en Bajas (webs-bajas.php
         // agregar), con cualquier baja (30-nov, Pablo: «aclarando que la web se puede reactivar cuando

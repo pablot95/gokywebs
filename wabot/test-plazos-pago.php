@@ -29,7 +29,11 @@ echo "=== Las plantillas ===\n";
 $p = wabot_config_load()['plantillas'];
 caso('último intento: pagar por transferencia, sin el plazo (30-nov)', ($p['cobro_rechazado_ultimo']['nombre'] ?? '') === 'cobro_rechazado_pagar_transferencia'
     && strpos($p['cobro_rechazado_ultimo']['texto'], '48 hs') === false && strpos($p['cobro_rechazado_ultimo']['texto'], 'transferencia') !== false);
-caso('aviso de 48 h: nombre, negocio, monto', ($p['aviso_pago_48h']['params'] ?? []) === ['nombre', 'negocio', 'monto'] && strpos($p['aviso_pago_48h']['texto'], 'se da de baja el servicio') !== false);
+caso('aviso de 48 h: nombre, negocio, monto', ($p['aviso_pago_48h']['params'] ?? []) === ['nombre', 'negocio', 'monto']);
+// 30-nov (Pablo: «es muy agresivo… que sea algo más amigable»): el plazo sigue, sin «Tenés 48 hs» ni «se da de baja».
+caso('aviso de 48 h amable: plantilla nueva, plazo de 2 días, sin amenaza', ($p['aviso_pago_48h']['nombre'] ?? '') === 'pago_pendiente_plan_mensual'
+    && strpos($p['aviso_pago_48h']['texto'], 'en los próximos 2 días') !== false && strpos($p['aviso_pago_48h']['texto'], 'Tenés 48 hs') === false
+    && strpos($p['aviso_pago_48h']['texto'], 'se da de baja') === false);
 caso('servicio dado de baja: nombre y negocio', ($p['servicio_dado_de_baja']['params'] ?? []) === ['nombre', 'negocio']);
 
 echo "\n=== Pagan por afuera: recordatorio → 5 días → 48 h → dar de baja ===\n";
