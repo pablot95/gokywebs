@@ -29,6 +29,7 @@
 
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/push.php';
+require_once __DIR__ . '/pagos-chequeo.php';   // antes de pedir plata, mirar MP (30-nov)
 
 const WABOT_RENOVACION_ARCHIVO = WABOT_DATA . '/renovaciones.json';
 // Desde esta hora de Argentina sale el aviso del día.
@@ -39,8 +40,9 @@ const WABOT_PAGOS_CLIENTE_DESDE = '2026-11-24';
  * 30-nov, 5 desde entonces (Pablo). */
 const WABOT_PLAZO_DIAS_POR_FUERA = 5;
 /* Las plantillas que le piden plata al cliente (las que se frenan y, desde el 30-nov, pasan antes por el chequeo en MP). */
-const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'suscripcion_cancelada'];
-const WABOT_PAGOS_COBRO_FRENADO = true;
+const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo'];
+/* El freno de emergencia del 30-nov (los pedidos de pago no salen: 'frenado'). Apagado desde que está el chequeo en MP. */
+const WABOT_PAGOS_COBRO_FRENADO = false;
 /* Días desde el último intento de MP (con la plantilla de pagar por transferencia) hasta el
  * aviso de 48 h (Pablo, 30-nov: «a los 2 días dar aviso de 48hs»). */
 const WABOT_PLAZO_DIAS_ULTIMO_INTENTO = 2;
@@ -161,6 +163,16 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
      * hay que revisar mercadopago»): mientras no esté el chequeo en MP, los pedidos de pago no salen.
      * 'frenado' no es final: se reintenta en cada pasada. */
     if (!$enviar && WABOT_PAGOS_COBRO_FRENADO && in_array($plantilla, WABOT_PAGOS_PLANTILLAS_DE_COBRO, true)) return 'frenado';
+    if (in_array($plantilla, WABOT_PAGOS_PLANTILLAS_DE_COBRO, true) && (!$enviar || isset($GLOBALS['WABOT_TEST_MP_PAGOS']))
+        && (string)($f['tel'] ?? '') !== '' && !wabot_pagos_en_baja((string)$f['tel'])) {
+        // El chequeo en MP (pagos-chequeo.php): el cobro desde el que se mira y lo que debe los pone el que llama.
+        $chk = wabot_pagos_chequeo_mp($f, (string)($f['_cobro'] ?? gmdate('Y-m-d', time() - 3 * 3600 - 5 * 86400)), (int)($f['_monto'] ?? ($f['monto'] ?? 0)));
+        $GLOBALS['WABOT_PAGOS_ULTIMO_CHEQUEO'] = $chk;
+        wabot_log('chequeo_mp', ['plantilla' => $plantilla, 'id' => $f['id'] ?? '', 'tel' => $f['tel'] ?? '', 'estado' => $chk['estado'], 'detalle' => $chk['detalle']]);
+        if ($chk['estado'] === 'pago') return 'pago_mp';
+        if ($chk['estado'] === 'dudoso') return 'dudoso';
+        if ($chk['estado'] === 'error') return 'error_mp';
+    }
     if (wabot_plantilla_config($plantilla, $cfg) === null) return 'inactiva';
     $tel = (string)($f['tel'] ?? '');
     if ($tel === '') return 'sin_chat';
@@ -256,6 +268,7 @@ function wabot_pagos_aviso_vencido(array $f, $motivo) {
 /** El aviso a Pablo de que salió (o no) el aviso de 48 h: [titulo, renglones, clave]. */
 function wabot_pagos_aviso_48h(array $f, $motivo, $r) {
     [, $l, $clave] = wabot_pagos_aviso_vencido($f, $motivo);
+    if ($r === 'pago_mp') return ['✅ Ya pagó según Mercado Pago', [$l[0], $l[1], 'Motivo del aviso: ' . $motivo, wabot_pagos_resultado_texto($r), 'No le mandé el aviso de 48 h ni corre el plazo.'], $clave];
     return ['⏳ Aviso de 48 h para pagar', [$l[0], $l[1], 'Motivo: ' . $motivo, wabot_pagos_resultado_texto($r),
         $r === 'ok' ? 'Si en 48 h no paga, te aviso para darla de baja.' : 'Como no le llegó, no corre el plazo: resolvelo vos.'], $clave];
 }
@@ -269,7 +282,7 @@ function wabot_pagos_nombre_negocio(array $f) {
 
 /** Un resultado final (no se reintenta) de una plantilla al cliente. 'cruzado' (el vínculo con MP contradice la charla, 23-nov) no lo es: corregido el vínculo, sale. */
 function wabot_pagos_resultado_final($r) {
-    return !in_array($r, ['error', 'ocupado', 'cruzado', 'frenado'], true);
+    return !in_array($r, ['error', 'ocupado', 'cruzado', 'frenado', 'dudoso', 'error_mp'], true);
 }
 
 /** El renglón para el aviso a Pablo con lo que pasó con la plantilla al cliente. */
@@ -279,6 +292,9 @@ function wabot_pagos_resultado_texto($r) {
           'ambiguo' => 'NO salió: el número coincide con dos chats', 'ocupado' => 'se reintenta en la próxima pasada',
           'error' => 'falló el envío, se reintenta en la próxima pasada',
           'frenado' => 'frenada hasta que esté el chequeo de pagos en Mercado Pago (se reintenta sola)',
+          'pago_mp' => 'no se manda: ya pagó según Mercado Pago (' . (string)($GLOBALS['WABOT_PAGOS_ULTIMO_CHEQUEO']['detalle'] ?? '') . '). Marcale «💵 Pagó» en el admin',
+          'dudoso' => 'frenada: ' . (string)($GLOBALS['WABOT_PAGOS_ULTIMO_CHEQUEO']['detalle'] ?? 'hay un pago sin dueño de ese monto') . '; se reintenta',
+          'error_mp' => 'no salió: Mercado Pago no contestó el chequeo de pago; se reintenta',
           'cruzado' => 'NO se manda: el vínculo con Mercado Pago está cruzado (sale sola cuando lo corrijas)'];
     return 'Plantilla al cliente: ' . ($t[$r] ?? $r);
 }
@@ -448,7 +464,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         $cliente = (string)($env['cliente_mes'] ?? '') === $mes ? (string)($env['cliente'] ?? '') : null;
         if ($cliente === null) {
             $cliente = (string)($f['pagado'] ?? '') >= $hoy ? 'pagado'
-                : wabot_pagos_plantilla_cliente($f, 'renovacion_por_fuera',
+                : wabot_pagos_plantilla_cliente($f + ['_cobro' => $hoy, '_monto' => (int)$f['monto']], 'renovacion_por_fuera',
                     wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto']) . ' por mes'], $cfg, 'renovacion:' . $mes, $enviar);
             if (wabot_pagos_resultado_final($cliente)) {
                 $env['cliente_mes'] = $mes;
@@ -497,7 +513,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         $motivo = 'no pagó el cobro del ' . wabot_renovacion_fecha_texto($cobro) . ' (paga por afuera)';
         if (empty($p['a48_ts'])) {
             if ($ahora < (int)$p['aviso_ts'] + WABOT_PLAZO_DIAS_POR_FUERA * 86400) continue;
-            $r = wabot_pagos_plantilla_cliente($f, 'aviso_pago_48h', wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto'])],
+            $r = wabot_pagos_plantilla_cliente($f + ['_cobro' => $cobro, '_monto' => (int)$f['monto']], 'aviso_pago_48h', wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto'])],
                 $cfg, 'a48:' . $id . ':' . $cobro, $enviar);
             if (!wabot_pagos_resultado_final($r)) continue;
             $estado['plazos'][$id]['a48_ts'] = $ahora;

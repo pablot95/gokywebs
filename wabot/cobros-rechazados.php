@@ -417,7 +417,7 @@ function wabot_cobro_rech_plazos(array &$estado, array $porPre, array $estadosSu
         if ($conAviso48 && empty($e['a48_ts'])) {
             // Ahora paga por afuera: el plazo lo lleva la lista de renovaciones.
             if (isset($porFuera[(string)$f['id']])) { $estado['clientes'][$marca]['cerrado'] = $ahora; continue; }
-            $r = wabot_pagos_plantilla_cliente($f, 'aviso_pago_48h', wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($monto)],
+            $r = wabot_pagos_plantilla_cliente($f + ['_cobro' => $desde, '_monto' => (int)$monto], 'aviso_pago_48h', wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($monto)],
                 $cfg, $tipo === 'baja' ? 'a48:' . $pre : 'a48:' . $marca, $enviar);
             if (!wabot_pagos_resultado_final($r)) continue;
             $estado['clientes'][$marca]['a48_ts'] = $ahora;
@@ -628,12 +628,12 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
             $valores = ['monto' => wabot_moneda($cobro['monto'])];
             if ((int)$cobro['intento'] >= 4) {
                 if ($dias($cobro['ultimo_dia'] ?? '', $hoy) <= 2) {
-                    $clienteRes = wabot_cobro_rech_cliente_enviar($estado, $f, 'cobro_rechazado_ultimo', $valores, 'ultimo:' . $cobro['cobro'], $cfg, $enviar, $ahora, $porFuera,
+                    $clienteRes = wabot_cobro_rech_cliente_enviar($estado, is_array($f) ? $f + ['_cobro' => $cobro['primer_intento'], '_monto' => (int)$cobro['monto']] : $f, 'cobro_rechazado_ultimo', $valores, 'ultimo:' . $cobro['cobro'], $cfg, $enviar, $ahora, $porFuera,
                         ['id' => (string)($f['id'] ?? ''), 'desde' => $cobro['primer_intento'], 'monto' => (float)$cobro['monto'], 'paso' => 'transferencia'], $mp);
                 }
                 $ultimosAvisados[$cobro['pre']] = true;
             } elseif ($dias($cobro['primer_intento'], $hoy) <= 2) {
-                $clienteRes = wabot_cobro_rech_cliente_enviar($estado, $f, 'cobro_rechazado', $valores, 'primero:' . $cobro['cobro'], $cfg, $enviar, $ahora, $porFuera, [], $mp);
+                $clienteRes = wabot_cobro_rech_cliente_enviar($estado, is_array($f) ? $f + ['_cobro' => $cobro['primer_intento'], '_monto' => (int)$cobro['monto']] : $f, 'cobro_rechazado', $valores, 'primero:' . $cobro['cobro'], $cfg, $enviar, $ahora, $porFuera, [], $mp);
             }
             if ($clienteRes !== null) {
                 $res['clientes'][] = ['cobro' => $cobro['cobro'], 'intento' => (int)$cobro['intento'], 'resultado' => $clienteRes];
