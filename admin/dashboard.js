@@ -220,7 +220,12 @@ document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
         }
         // 16-oct: Mantenimiento también cruza con Mercado Pago (quién paga por afuera, _mpVinculoHTML).
         if (activeTab === "mantenimiento") { renderMantenimiento(); cargarIngresosMp(); }
-        if (activeTab === "inversion") { abrirInversion(); renderInversionVista(); }
+        if (activeTab === "inversion") {
+            abrirInversion(); renderInversionVista();
+            // 30-nov: las de baja antes del tercer pago se cuentan con los cobros de MP y la lista de Bajas.
+            cargarIngresosMp();
+            if (!websBajas && !websBajasCargando) cargarWebsBajas();
+        }
         if (activeTab === "errores") cargarErrores();
         if (tabAnterior === "wabot" && activeTab !== "wabot") sincronizarNoLeidosWabot();
     });
@@ -1117,6 +1122,59 @@ function buscadorClienteDeContacto() {
     return buscar;
 }
 
+/* 30-nov: Pablo «las webs que dimos y que daremos de baja, que no hayan llegado al tercer pago, que se
+   borren de Inversión como suscriptor adquirido. Pero que la plata ingresada cuente como ingreso en el
+   cálculo. Considerá también el costo de la obtención».
+   Una web del plan mensual dada de baja (Mantenimiento → Bajas, o la ficha con la suscripción en "baja")
+   que pagó menos de PAGOS_PARA_SER_SUSCRIPTOR meses no suma ingreso mensual: lo que llegó a pagar se
+   resta del costo, como un pago único, y su semana sigue cargando el gasto y los $10.000 de su página.
+   Devuelve { pagos, cobrado } si es una de esas, o null si cuenta como suscriptor. */
+const PAGOS_PARA_SER_SUSCRIPTOR = 3;
+function _bajaSinTercerPago(doc) {
+    if (!doc || modalidadDe(doc) !== "mensual") return null;
+    const mant = mantenimientoDeCliente(doc);
+    if (doc.estadoSuscripcion !== "baja" && !_esWebDeBaja(doc, mant, [doc.proyecto, doc.nombre])) return null;
+    const p = _pagosHechosMensual(doc, mant);
+    if (!p) return null;   // todavía no se leyó Mercado Pago: sigue como estaba hasta saberlo
+    return p.pagos < PAGOS_PARA_SER_SUSCRIPTOR ? p : null;
+}
+/* Cuántos meses pagó un cliente del plan mensual y cuánta plata entró ({ pagos, cobrado }; null si
+   depende de Mercado Pago y todavía no se leyó).
+   - Con su suscripción de Mercado Pago (el ID): los meses distintos con un cobro aprobado, neto de devoluciones.
+   - Paga por afuera: el cobro del alta y, de ahí en adelante, cada mes marcado como pagado («💵 Pagó» →
+     `pagadoHasta`, o de antes de PF_PAGADOS_HASTA), lo mismo que Mantenimiento → Este mes.
+   - Sin ninguna de las dos: no se sabe, cero. */
+function _pagosHechosMensual(doc, mant) {
+    const porFuera = doc.pagaPorFuera === true || mant?.pagaPorFuera === true;
+    const pre = String(doc.preapprovalId || mant?.preapprovalId || "").trim();
+    if (pre && !porFuera) {
+        if (!ingresosMp) return null;
+        const meses = new Set();
+        let cobrado = 0;
+        for (const c of (ingresosMp.cobros || [])) {
+            const neto = (Number(c.monto) || 0) - (Number(c.devuelto) || 0);
+            if (!(neto > 0) || !c.dia || String(c.suscripcion || "") !== pre) continue;
+            meses.add(String(c.dia).slice(0, 7));
+            cobrado += neto;
+        }
+        return { pagos: meses.size, cobrado };
+    }
+    if (!porFuera) return { pagos: 0, cobrado: 0 };
+    const desde = mantToDate(doc.suscripcionDesde) || mantToDate(mant?.createdAt);
+    if (!desde) return { pagos: 0, cobrado: 0 };
+    const alta = _diaAlta(desde), hoy = _diaDe(new Date());
+    const hasta = [String(doc.pagadoHasta || ""), String(mant?.pagadoHasta || ""), PF_PAGADOS_HASTA].sort().pop();
+    const dia = Number(doc.diaCobro) || Number(mant?.diaCobro) || Number(alta.slice(8)) || 1;
+    const [y, m] = alta.split("-").map(Number);
+    let pagos = 0;
+    for (let i = 0; i < 60; i++) {
+        const ymd = i === 0 ? alta : _ymdDelMes(y, m - 1 + i, dia);
+        if (ymd > hoy || (i > 0 && ymd > hasta)) break;
+        pagos++;
+    }
+    return { pagos, cobrado: pagos * (_num(doc.montoMensual) || _num(mant?.monto)) };
+}
+
 /* Los números de costo de una semana (o de varias sumadas: ver calcRangoInversion). */
 function calcSemanaInversion(s, key) {
     // Cada ficha de la persona es una venta (y una página hecha), aunque el contacto sea uno.
@@ -1129,9 +1187,13 @@ function calcSemanaInversion(s, key) {
     // gasto antes de repartir el resto entre los que quedan suscriptos
     // (Pablo, 26-sep: "si hay clientes que hicieron pago único o anual,
     // que ese precio se descuente").
-    const suscriptores = convertidos.filter(c => modalidadDe(c._clienteDoc) === "mensual");
+    // 30-nov: los mensuales dados de baja antes del tercer pago no son suscriptores; lo que pagaron se resta igual.
+    for (const c of convertidos) c._bajaInv = _bajaSinTercerPago(c._clienteDoc);
+    const bajas = convertidos.filter(c => c._bajaInv);
+    const suscriptores = convertidos.filter(c => modalidadDe(c._clienteDoc) === "mensual" && !c._bajaInv);
     const pagoUnico = convertidos.filter(c => modalidadDe(c._clienteDoc) !== "mensual");
-    const sumaPagoUnico = pagoUnico.reduce((acc, c) => acc + pagoUnicoDe(c._clienteDoc).cobrado, 0);
+    const sumaBajas = bajas.reduce((acc, c) => acc + c._bajaInv.cobrado, 0);
+    const sumaPagoUnico = pagoUnico.reduce((acc, c) => acc + pagoUnicoDe(c._clienteDoc).cobrado, 0) + sumaBajas;
     const gastoSemana = gastoSemanaInversion(key);
     const gastoIngresado = gastoSemana.ingresado;
     const gasto = gastoSemana.total;   // el que cuenta en todas las cuentas
@@ -1148,10 +1210,10 @@ function calcSemanaInversion(s, key) {
     const costoPorSuscriptor = tramos > 0 ? costoNeto / tramos : null;
     // Lo mismo, pero restando el total de cada venta anual/única y no solo lo
     // cobrado hasta ahora (la seña); va al lado del cálculo de arriba (Pablo, 10-oct).
-    const sumaVentaTotal = pagoUnico.reduce((acc, c) => { const p = pagoUnicoDe(c._clienteDoc); return acc + Math.max(p.precio, p.cobrado); }, 0);
+    const sumaVentaTotal = pagoUnico.reduce((acc, c) => { const p = pagoUnicoDe(c._clienteDoc); return acc + Math.max(p.precio, p.cobrado); }, 0) + sumaBajas;
     const costoNetoTotal = Math.max(0, gastoTotal - sumaVentaTotal);
     const costoPorSuscriptorTotal = tramos > 0 ? costoNetoTotal / tramos : null;
-    return { convertidos, suscriptores, pagoUnico, sumaPagoUnico, gastoSemana, gastoIngresado, gasto, extraPaginas, gastoTotal, costoNeto, ingresoMensual, tramos, costoPorSuscriptor, sumaVentaTotal, costoNetoTotal, costoPorSuscriptorTotal };
+    return { convertidos, suscriptores, pagoUnico, bajas, sumaBajas, sumaPagoUnico, gastoSemana, gastoIngresado, gasto, extraPaginas, gastoTotal, costoNeto, ingresoMensual, tramos, costoPorSuscriptor, sumaVentaTotal, costoNetoTotal, costoPorSuscriptorTotal };
 }
 
 /* Promedio de un rango (Pablo, 22-oct): suma lo de cada semana entera que toca el
@@ -1161,14 +1223,15 @@ let inversionRango = { desde: "2026-10-04", hasta: "" };
 let inversionRangoAbierto = false;
 function calcRangoInversion(semanas, desde, hasta) {
     const k0 = semanaClave(new Date(desde + "T12:00:00").getTime() / 1000), k1 = semanaClave(new Date(hasta + "T12:00:00").getTime() / 1000);
-    const r = { semanas: 0, contactos: 0, clientes: 0, suscripciones: 0, anuales: 0, unicos: 0, gastoTotal: 0, sumaPagoUnico: 0, sumaVentaTotal: 0, costoNeto: 0, costoNetoTotal: 0, ingresoMensual: 0 };
+    const r = { semanas: 0, contactos: 0, clientes: 0, suscripciones: 0, bajas: 0, sumaBajas: 0, anuales: 0, unicos: 0, gastoTotal: 0, sumaPagoUnico: 0, sumaVentaTotal: 0, costoNeto: 0, costoNetoTotal: 0, ingresoMensual: 0 };
     for (const key of Array.from(semanas.keys()).sort()) {
         if (key < k0 || key > k1) continue;
         const s = semanas.get(key), c = calcSemanaInversion(s, key);
         r.semanas++; r.contactos += s.contactos.length; r.clientes += c.convertidos.length;
         for (const cv of c.convertidos) {
             const mod = modalidadDe(cv._clienteDoc);
-            if (mod === "mensual") r.suscripciones++; else if (mod === "unico") r.anuales++; else if (mod === "propia") r.unicos++;
+            if (cv._bajaInv) { r.bajas++; r.sumaBajas += cv._bajaInv.cobrado; }
+            else if (mod === "mensual") r.suscripciones++; else if (mod === "unico") r.anuales++; else if (mod === "propia") r.unicos++;
         }
         r.gastoTotal += c.gastoTotal; r.sumaPagoUnico += c.sumaPagoUnico; r.sumaVentaTotal += c.sumaVentaTotal;
         r.costoNeto += c.costoNeto; r.costoNetoTotal += c.costoNetoTotal; r.ingresoMensual += c.ingresoMensual;
@@ -1189,7 +1252,8 @@ function rangoInversionHtml(semanas) {
     // Cuántos de los que pasaron a Cliente en el rango eligió cada forma de pago (Pablo, 24-oct).
     const cantidades = tarjeta("Suscripciones", r.suscripciones, "plan mensual", "")
         + tarjeta("Pago anual", r.anuales, "plan anual", "")
-        + tarjeta("Pago único", r.unicos, "web propia", "");
+        + tarjeta("Pago único", r.unicos, "web propia", "")
+        + (r.bajas ? tarjeta("De baja", r.bajas, `antes del ${PAGOS_PARA_SER_SUSCRIPTOR}.er pago · pagaron ${fmtMoney(r.sumaBajas)}, se restan del costo`, "") : "");
     const divisor = r.tramos > 0 ? ` ÷ ${n(r.tramos)} (${fmtMoney(r.ingresoMensual)} de ingreso mensual ÷ ${fmtMoney(INGRESO_MENSUAL_BASE)})` : " · sin ingreso mensual todavía";
     const por = `Por cada ${fmtMoney(INGRESO_MENSUAL_BASE)} de ingreso mensual`;
     const tarjetas = r.gastoTotal > 0 ? tarjeta(`${por} · según lo cobrado (seña)`, r.tramos > 0 ? fmtMoney(r.porTramo) + enDolares(r.porTramo) : "—",
@@ -1199,7 +1263,7 @@ function rangoInversionHtml(semanas) {
     const rapidos = [["Desde el 04-oct", "2026-10-04"], ["Últimos 30 días", ymdAgregarDias(hoy, -29)]];
     // Arranca minimizado y se expande con un clic; queda como lo dejó al redibujar (Pablo, 24-oct).
     return `<details class="card2 inv-rango" data-inv-rango-panel${inversionRangoAbierto ? " open" : ""}>
-        <summary><strong>Promedio de un rango</strong> <span class="muted">· ${r.clientes} cliente${r.clientes === 1 ? "" : "s"}: ${r.suscripciones} suscripci${r.suscripciones === 1 ? "ón" : "ones"}, ${r.anuales} anual${r.anuales === 1 ? "" : "es"}, ${r.unicos} pago${r.unicos === 1 ? "" : "s"} único${r.unicos === 1 ? "" : "s"}</span></summary>
+        <summary><strong>Promedio de un rango</strong> <span class="muted">· ${r.clientes} cliente${r.clientes === 1 ? "" : "s"}: ${r.suscripciones} suscripci${r.suscripciones === 1 ? "ón" : "ones"}, ${r.anuales} anual${r.anuales === 1 ? "" : "es"}, ${r.unicos} pago${r.unicos === 1 ? "" : "s"} único${r.unicos === 1 ? "" : "s"}${r.bajas ? `, ${r.bajas} de baja` : ""}</span></summary>
         <p class="muted" style="margin:4px 0 10px">Suma todas las semanas (enteras, de domingo a sábado) que toca el rango: ${r.semanas} semana${r.semanas === 1 ? "" : "s"} · ${r.contactos} contactos · ${r.clientes} pasaron a Cliente.</p>
         <div class="anu-rango">
             <label class="muted">Desde <input type="date" data-inv-rango-desde value="${rg.desde}" max="${rg.hasta}"></label>
@@ -1275,7 +1339,7 @@ function renderInversion() {
     cont.innerHTML = gastoMetaEstadoHtml();
     for (const key of aMostrar) {
         const s = semanas.get(key);
-        const { convertidos, suscriptores, pagoUnico, sumaPagoUnico, gastoSemana, gastoIngresado, gasto, extraPaginas, gastoTotal, costoNeto, ingresoMensual, tramos, costoPorSuscriptor, sumaVentaTotal, costoNetoTotal, costoPorSuscriptorTotal } = calcSemanaInversion(s, key);
+        const { convertidos, suscriptores, pagoUnico, bajas, sumaBajas, sumaPagoUnico, gastoSemana, gastoIngresado, gasto, extraPaginas, gastoTotal, costoNeto, ingresoMensual, tramos, costoPorSuscriptor, sumaVentaTotal, costoNetoTotal, costoPorSuscriptorTotal } = calcSemanaInversion(s, key);
 
         // La columna Costo de cada cliente se sacó (Pablo, 11-oct): el costo queda en los cuadritos.
         const filas = convertidos.map(c => {
@@ -1283,10 +1347,13 @@ function renderInversion() {
             // El plan anual y el pago único muestran el total de la venta, no la seña (Pablo, 11-oct).
             const pu = pagoUnicoDe(c._clienteDoc);
             const ventaTotal = mod === "unico" || mod === "propia" ? Math.max(pu.precio, pu.cobrado) : 0;
-            const paga = mod === "mensual" ? _num(c._clienteDoc.montoMensual) : ventaTotal || pu.cobrado;
-            const pagaDetalle = ventaTotal && pu.cobrado < ventaTotal
+            const bj = c._bajaInv;
+            const paga = bj ? bj.cobrado : mod === "mensual" ? _num(c._clienteDoc.montoMensual) : ventaTotal || pu.cobrado;
+            const pagaDetalle = bj
+                ? `<div class="muted" style="font-size:11.5px">de baja · ${bj.pagos ? `pagó ${bj.pagos} mes${bj.pagos === 1 ? "" : "es"}, ${fmtMoney(bj.cobrado)}` : "no llegó a pagar"}; no suma ingreso mensual</div>`
+                : ventaTotal && pu.cobrado < ventaTotal
                 ? `<div class="muted" style="font-size:11.5px">${pu.cobrado ? `cobrado ${fmtMoney(pu.cobrado)}` : "sin cobrar todavía"}</div>` : "";
-            const modLabel = mod === "mensual" ? "Mensual" : mod === "propia" ? "Pago único" : mod === "unico" ? "Anual" : "—";
+            const modLabel = bj ? "Mensual · baja" : mod === "mensual" ? "Mensual" : mod === "propia" ? "Pago único" : mod === "unico" ? "Anual" : "—";
             return `
             <tr>
                 <td><strong>${escapeHtml(c.nombre || c.tel)}</strong></td>
@@ -1346,13 +1413,13 @@ function renderInversion() {
                 <div class="kpi">
                     <span class="kpi-label"><span class="kpi-dot meter-ok"></span>Pasaron a Cliente</span>
                     <span class="kpi-valor">${s.clientesN} <small>${nContactos ? `${pctConv} %` : ""}</small></span>
-                    <span class="kpi-sub">${convertidos.length ? `${suscriptores.length} mensual${suscriptores.length === 1 ? "" : "es"} · ${nAnual} anual${nAnual === 1 ? "" : "es"} · ${nUnico} único${nUnico === 1 ? "" : "s"}` : "Ninguno todavía"}</span>
+                    <span class="kpi-sub">${convertidos.length ? `${suscriptores.length} mensual${suscriptores.length === 1 ? "" : "es"} · ${nAnual} anual${nAnual === 1 ? "" : "es"} · ${nUnico} único${nUnico === 1 ? "" : "s"}${bajas.length ? ` · ${bajas.length} de baja` : ""}` : "Ninguno todavía"}</span>
                 </div>
                 <div class="kpi inv-kpi-costo">
                     <span class="kpi-label">Costo por cada ${fmtMoney(INGRESO_MENSUAL_BASE)} de ingreso mensual</span>
                     <span class="kpi-valor">${gastoTotal > 0 && tramos > 0 ? fmtMoney(costoPorSuscriptor) + enDolares(costoPorSuscriptor) : "—"}</span>
                     <span class="kpi-sub">${gastoTotal > 0
-                        ? `Según lo cobrado: ${sumaPagoUnico > 0 ? `se restan ${fmtMoney(sumaPagoUnico)} → ` : ""}costo neto ${fmtMoney(costoNeto)} ${divisor}${sumaVentaTotal > sumaPagoUnico && tramos > 0 ? `<br>Según el total de la venta: <strong>${fmtMoney(costoPorSuscriptorTotal)}</strong>` : ""}`
+                        ? `Según lo cobrado: ${sumaPagoUnico > 0 ? `se restan ${fmtMoney(sumaPagoUnico)}${sumaBajas > 0 ? ` (${fmtMoney(sumaBajas)} de las de baja)` : ""} → ` : ""}costo neto ${fmtMoney(costoNeto)} ${divisor}${sumaVentaTotal > sumaPagoUnico && tramos > 0 ? `<br>Según el total de la venta: <strong>${fmtMoney(costoPorSuscriptorTotal)}</strong>` : ""}`
                         : "Sin gasto cargado"}</span>
                 </div>
             </div>
@@ -1686,6 +1753,7 @@ async function cargarIngresosMp(forzar = false) {
         if (activeTab === "calendario") renderCal();
         if (activeTab === "finanzas") renderFinanzas();
         if (activeTab === "mantenimiento") renderMantenimiento();
+        if (activeTab === "inversion" && inversionContactos !== null) renderInversion();
     }
 }
 
@@ -12058,7 +12126,9 @@ async function cargarWebsBajas() {
         websBajasCargando = false;
         // Con la lista ya leída, la de Mantenimiento se rehace sin las dadas de baja (30-nov). Si falló, no:
         // con la vista Bajas abierta, volver a dibujar la pediría otra vez sin fin.
-        if (Array.isArray(websBajas) && activeTab === "mantenimiento") {
+        if (activeTab === "inversion") {
+            if (inversionContactos !== null) try { renderInversion(); } catch (err) { console.error("Inversión:", err); }
+        } else if (Array.isArray(websBajas) && activeTab === "mantenimiento") {
             try { renderMantenimiento(); } catch (err) { console.error("Mantenimiento:", err); }
         } else {
             renderWebsBajas((searchMantInput?.value || "").trim().toLowerCase());
