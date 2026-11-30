@@ -38,6 +38,9 @@ const WABOT_PAGOS_CLIENTE_DESDE = '2026-11-24';
 /* Días desde el recordatorio del cobro (paga por afuera) hasta el aviso de 48 h: 7 hasta el
  * 30-nov, 5 desde entonces (Pablo). */
 const WABOT_PLAZO_DIAS_POR_FUERA = 5;
+/* Las plantillas que le piden plata al cliente (las que se frenan y, desde el 30-nov, pasan antes por el chequeo en MP). */
+const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'suscripcion_cancelada'];
+const WABOT_PAGOS_COBRO_FRENADO = true;
 /* Días desde el último intento de MP (con la plantilla de pagar por transferencia) hasta el
  * aviso de 48 h (Pablo, 30-nov: «a los 2 días dar aviso de 48hs»). */
 const WABOT_PLAZO_DIAS_ULTIMO_INTENTO = 2;
@@ -154,6 +157,10 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
     /* Pablo (23-nov): «Esto que se haga a partir de mañana! Porque a los de hoy ya les mandé».
      * Lo de antes de esa fecha queda anotado como hecho ('antes') y no se manda nunca. */
     if (!$enviar && gmdate('Y-m-d', time() - 3 * 3600) < WABOT_PAGOS_CLIENTE_DESDE) return 'antes';
+    /* Freno (30-nov, Pablo: «siempre antes de mandar nada habría que revisar si efectivamente pagó o no…
+     * hay que revisar mercadopago»): mientras no esté el chequeo en MP, los pedidos de pago no salen.
+     * 'frenado' no es final: se reintenta en cada pasada. */
+    if (!$enviar && WABOT_PAGOS_COBRO_FRENADO && in_array($plantilla, WABOT_PAGOS_PLANTILLAS_DE_COBRO, true)) return 'frenado';
     if (wabot_plantilla_config($plantilla, $cfg) === null) return 'inactiva';
     $tel = (string)($f['tel'] ?? '');
     if ($tel === '') return 'sin_chat';
@@ -262,7 +269,7 @@ function wabot_pagos_nombre_negocio(array $f) {
 
 /** Un resultado final (no se reintenta) de una plantilla al cliente. 'cruzado' (el vínculo con MP contradice la charla, 23-nov) no lo es: corregido el vínculo, sale. */
 function wabot_pagos_resultado_final($r) {
-    return !in_array($r, ['error', 'ocupado', 'cruzado'], true);
+    return !in_array($r, ['error', 'ocupado', 'cruzado', 'frenado'], true);
 }
 
 /** El renglón para el aviso a Pablo con lo que pasó con la plantilla al cliente. */
@@ -271,6 +278,7 @@ function wabot_pagos_resultado_texto($r) {
           'sin_chat' => 'NO salió: sin teléfono en la ficha', 'telefono' => 'NO salió: el teléfono no parece de WhatsApp',
           'ambiguo' => 'NO salió: el número coincide con dos chats', 'ocupado' => 'se reintenta en la próxima pasada',
           'error' => 'falló el envío, se reintenta en la próxima pasada',
+          'frenado' => 'frenada hasta que esté el chequeo de pagos en Mercado Pago (se reintenta sola)',
           'cruzado' => 'NO se manda: el vínculo con Mercado Pago está cruzado (sale sola cuando lo corrijas)'];
     return 'Plantilla al cliente: ' . ($t[$r] ?? $r);
 }
