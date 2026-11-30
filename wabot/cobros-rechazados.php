@@ -31,7 +31,7 @@
  * además, al cliente (solo renovaciones, no el primer pago de la suscripción):
  *   - cobro_rechazado:        el primer intento rechazado (si se detecta a 2 días o menos)
  *   - cobro_rechazado_ultimo: el último intento de MP (el 4.º): pagar por transferencia
- *     (30-nov: sin plazo; a los 2 días sin pago, el aviso de 48 h; a las 48 h, a Pablo)
+ *     (30-nov: sin plazo; a los 2 días sin pago, el aviso de pago pendiente; a la semana, a Pablo)
  *   - suscripcion_cancelada:  se dio de baja: ¿seguir por otro medio o dar de baja?, activo hasta X
  *   - pago_recibido:          MP cobró la renovación
  * Solo a los vinculados seguro (por ID o por nombre) y que no pagan por afuera.
@@ -368,9 +368,10 @@ function wabot_cobro_rech_pago_desde(array $estado, array $e, $desde, array $est
  * y llegó la fecha de renovación, y todavía no paga, se da aviso de 48 hs».
  *  - ultimo:{cobro}: el aviso del último intento ofrece pagar por transferencia. Desde el 30-nov (Pablo: «cuando
  *    se hace el último intento de cobro mandar aviso de pagar por afuera y a los 2 días dar aviso de 48hs»,
- *    `paso` = 'transferencia'): a los 2 días sin pago, el aviso de 48 h; a las 48 h, vencido. Los de antes
- *    (la plantilla ya decía «48 hs»): a las 48 h sin pago, vencido.
- *  - baja:{pre}: el día que se termina lo pago (`hasta`) sin pago, el aviso de 48 h; a las 48 h, vencido.
+ *    `paso` = 'transferencia'): a los 2 días sin pago, el aviso de pago pendiente; vencido a la semana
+ *    (esa tarde, Pablo: «que no sean 48hs si no una semana más»; `plazo_h` en el registro lo cambia).
+ *    Los de antes (la plantilla ya decía «48 hs»): a las 48 h sin pago, vencido.
+ *  - baja:{pre}: el día que se termina lo pago (`hasta`) sin pago, el aviso de pago pendiente; a la semana, vencido.
  * Vencido = «dar de baja» a Pablo + pagos-vencidos.json (el aviso de baja al cliente sale al anotarla en Bajas).
  */
 function wabot_cobro_rech_plazos(array &$estado, array $porPre, array $estadosSub, $cfg, callable $mp, $enviar, callable $avisar, $ahora, $hoy, array $porFuera, array &$res) {
@@ -389,7 +390,7 @@ function wabot_cobro_rech_plazos(array &$estado, array $porPre, array $estadosSu
             if (empty($e['cruzado_ts'])) {
                 [$l, $c] = wabot_cobro_rech_cliente($f, '');
                 $l = array_merge($l, wabot_cobro_rech_cruzado_lineas($estado, $f, $mp, $ahora),
-                    ['Ya le había salido una plantilla de pago por esta suscripción. El plazo de 48 h quedó frenado.', 'Suscripción MP: ' . $pre]);
+                    ['Ya le había salido una plantilla de pago por esta suscripción. El plazo para pagar quedó frenado.', 'Suscripción MP: ' . $pre]);
                 if (!$avisar('⚠️ Vínculo cruzado: plazo de pago frenado', $l, $c)) continue;
                 $estado['clientes'][$marca]['cruzado_ts'] = $ahora;
                 wabot_log('plazo_frenado_cruzado', ['marca' => $marca, 'id' => $f['id'], 'pre' => $pre]);
@@ -422,13 +423,14 @@ function wabot_cobro_rech_plazos(array &$estado, array $porPre, array $estadosSu
             if (!wabot_pagos_resultado_final($r)) continue;
             $estado['clientes'][$marca]['a48_ts'] = $ahora;
             $estado['clientes'][$marca]['a48_res'] = $r;
-            [$t, $l, $c] = wabot_pagos_aviso_48h($f, $motivo, $r);
+            [$t, $l, $c] = wabot_pagos_aviso_48h($f, $motivo, $r, wabot_pagos_plazo_horas($e));
             $avisar($t, $l, $c);
             $res['clientes'][] = ['marca' => $marca, 'aviso_48h' => $r];
             wabot_log('aviso_48h_cliente', ['id' => $f['id'], 'pre' => $pre, 'resultado' => $r, 'via' => $tipo === 'baja' ? 'baja_suscripcion' : 'ultimo_intento']);
             continue;
         }
-        if ($conAviso48 && (($e['a48_res'] ?? '') !== 'ok' || $ahora < (int)$e['a48_ts'] + 48 * 3600)) continue;
+        // Desde el aviso de pago pendiente, una semana (30-nov; antes 48 h) o lo que diga el registro (`plazo_h`).
+        if ($conAviso48 && (($e['a48_res'] ?? '') !== 'ok' || $ahora < (int)$e['a48_ts'] + wabot_pagos_plazo_horas($e) * 3600)) continue;
 
         [$t, $l, $c] = wabot_pagos_aviso_vencido($f, $motivo);
         if (!$avisar($t, $l, $c)) continue;

@@ -714,14 +714,17 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         // 30-nov (Pablo: «"Tenés 48 hs para pagarlo…" es muy agresivo… que sea algo más amigable»):
         // pago_pendiente_plan_mensual (id 1836377207599058), mismo plazo dicho como «en los próximos 2 días
         // así la web sigue en línea» y con lugar para pedir más tiempo. aviso_pago_48h quedó sin usar.
+        // 30-nov, tarde (Pablo: «7 días y que no sean 48hs si no una semana más»): pago_pendiente_una_semana
+        // (id 4709080046079854), «en los próximos 7 días» (WABOT_PLAZO_AVISO_HORAS). pago_pendiente_plan_mensual
+        // (2 días) salió solo a Julieta Ledesma, que tiene 48 h por pedido de Pablo.
         'aviso_pago_48h' => [
-            'nombre' => 'pago_pendiente_plan_mensual',
+            'nombre' => 'pago_pendiente_una_semana',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => 'Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir al alias gokywebs en los próximos 2 días así la web sigue en línea sin cortes. Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!',
+            'texto' => 'Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir al alias gokywebs en los próximos 7 días así la web sigue en línea sin cortes. Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!',
         ],
         // Utilidad: el servicio quedó dado de baja. Sale al anotar la web en Bajas (webs-bajas.php
         // agregar), con cualquier baja (30-nov, Pablo: «aclarando que la web se puede reactivar cuando

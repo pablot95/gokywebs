@@ -36,9 +36,27 @@ const WABOT_RENOVACION_ARCHIVO = WABOT_DATA . '/renovaciones.json';
 const WABOT_RENOVACION_HORA = 10;
 // Desde este día (Argentina) salen las plantillas de pagos al cliente (23-nov: los de ese día ya los había atendido Pablo).
 const WABOT_PAGOS_CLIENTE_DESDE = '2026-11-24';
-/* Días desde el recordatorio del cobro (paga por afuera) hasta el aviso de 48 h: 7 hasta el
- * 30-nov, 5 desde entonces (Pablo). */
-const WABOT_PLAZO_DIAS_POR_FUERA = 5;
+/* Días desde el recordatorio del cobro (paga por afuera) hasta el aviso de pago pendiente: 7 hasta el
+ * 30-nov, 5 esa mañana y 7 otra vez desde esa tarde (Pablo: «7 días y que no sean 48hs si no una semana más»). */
+const WABOT_PLAZO_DIAS_POR_FUERA = 7;
+/* Desde el aviso de pago pendiente hasta que a Pablo le llega «dar de baja»: una semana (30-nov, antes 48 h).
+ * Vale para por afuera, último intento de MP y suscripción cancelada; un registro con `plazo_h` lo cambia
+ * (Julieta Ledesma, 30-nov: Pablo pidió 48 h para ella). */
+const WABOT_PLAZO_AVISO_HORAS = 7 * 24;
+
+/** Las horas que tiene para pagar desde el aviso de pago pendiente ese plazo (`plazo_h` o una semana). */
+function wabot_pagos_plazo_horas(array $p) {
+    $h = (int)($p['plazo_h'] ?? 0);
+    return $h > 0 ? $h : WABOT_PLAZO_AVISO_HORAS;
+}
+
+/** «una semana», «48 h»: el plazo en palabras para los avisos a Pablo. */
+function wabot_pagos_plazo_texto($horas) {
+    $horas = (int)$horas;
+    if ($horas % 24 === 0 && $horas / 24 === 7) return 'una semana';
+    if ($horas % 24 === 0 && $horas >= 72) return ($horas / 24) . ' días';
+    return $horas . ' h';
+}
 /* Las plantillas que le piden plata al cliente (las que se frenan y, desde el 30-nov, pasan antes por el chequeo en MP). */
 const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo'];
 /* El freno de emergencia del 30-nov (los pedidos de pago no salen: 'frenado'). Apagado desde que está el chequeo en MP. */
@@ -253,11 +271,11 @@ function wabot_pagos_vencido_anotar(array $f, $motivo, $ahora) {
     wabot_pagos_vencidos_guardar($v);
 }
 
-/** El aviso a Pablo de un plazo de 48 h vencido: [titulo, renglones, clave]. */
+/** El aviso a Pablo de un plazo para pagar vencido: [titulo, renglones, clave]. */
 function wabot_pagos_aviso_vencido(array $f, $motivo) {
     $clave = (string)($f['tel'] ?? '') !== '' ? (wabot_renovacion_clave($f['tel'], $m) ?? '') : '';
     $cliente = trim(($f['persona'] ?? '') . (($f['persona'] ?? '') !== '' && ($f['negocio'] ?? '') !== '' ? ' — ' : '') . ($f['negocio'] ?? ''));
-    return ['⛔ Venció el plazo de 48 h: dar de baja', [
+    return ['⛔ Venció el plazo para pagar: dar de baja', [
         'Cliente: ' . ($cliente !== '' ? $cliente : 'sin nombre en la ficha'),
         'WhatsApp: ' . ($clave !== '' ? '+' . $clave : 'sin teléfono de WhatsApp'),
         'Motivo: ' . $motivo,
@@ -265,12 +283,13 @@ function wabot_pagos_aviso_vencido(array $f, $motivo) {
     ], $clave];
 }
 
-/** El aviso a Pablo de que salió (o no) el aviso de 48 h: [titulo, renglones, clave]. */
-function wabot_pagos_aviso_48h(array $f, $motivo, $r) {
+/** El aviso a Pablo de que salió (o no) el aviso de pago pendiente: [titulo, renglones, clave]. */
+function wabot_pagos_aviso_48h(array $f, $motivo, $r, $horas = WABOT_PLAZO_AVISO_HORAS) {
     [, $l, $clave] = wabot_pagos_aviso_vencido($f, $motivo);
-    if ($r === 'pago_mp') return ['✅ Ya pagó según Mercado Pago', [$l[0], $l[1], 'Motivo del aviso: ' . $motivo, wabot_pagos_resultado_texto($r), 'No le mandé el aviso de 48 h ni corre el plazo.'], $clave];
-    return ['⏳ Aviso de 48 h para pagar', [$l[0], $l[1], 'Motivo: ' . $motivo, wabot_pagos_resultado_texto($r),
-        $r === 'ok' ? 'Si en 48 h no paga, te aviso para darla de baja.' : 'Como no le llegó, no corre el plazo: resolvelo vos.'], $clave];
+    if ($r === 'pago_mp') return ['✅ Ya pagó según Mercado Pago', [$l[0], $l[1], 'Motivo del aviso: ' . $motivo, wabot_pagos_resultado_texto($r), 'No le mandé el aviso de pago pendiente ni corre el plazo.'], $clave];
+    $plazo = wabot_pagos_plazo_texto($horas);
+    return ['⏳ Aviso de pago pendiente (' . $plazo . ' para pagar)', [$l[0], $l[1], 'Motivo: ' . $motivo, wabot_pagos_resultado_texto($r),
+        $r === 'ok' ? 'Si en ' . $plazo . ' no paga, te aviso para darla de baja.' : 'Como no le llegó, no corre el plazo: resolvelo vos.'], $clave];
 }
 
 /** El saludo y el negocio de una fila: ['nombre' => 'Juan', 'negocio' => 'Panadería Sol']. */
@@ -498,8 +517,8 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
     /* El plazo (Pablo, 23-nov: «si pagan por afuera, y a los 7 días de darle el aviso de que
      * tiene que pagar, se le da un aviso de 48 hs; si no paga, se da de baja»; 30-nov: «a los 5
      * días si no contesta mandar mensaje para que se acuerde y dar aviso de 48hs, a las 48hs
-     * mandarme mensaje a mi whatsapp»). Corre solo desde un recordatorio que le llegó; marcar
-     * «Pagó» ese cobro lo corta. */
+     * mandarme mensaje a mi whatsapp»; esa tarde: «7 días y que no sean 48hs si no una semana más»).
+     * Corre solo desde un recordatorio que le llegó; marcar «Pagó» ese cobro lo corta. */
     $estado += ['plazos' => []];
     foreach ((array)$estado['plazos'] as $id => $p) {
         $f = $porId[$id] ?? null;
@@ -525,7 +544,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
             if ($enDisco) wabot_renovacion_guardar($estado);
             continue;
         }
-        if (($p['a48_res'] ?? '') !== 'ok' || $ahora < (int)$p['a48_ts'] + 48 * 3600) continue;
+        if (($p['a48_res'] ?? '') !== 'ok' || $ahora < (int)$p['a48_ts'] + wabot_pagos_plazo_horas($p) * 3600) continue;
         [$t, $l, $c] = wabot_pagos_aviso_vencido($f, $motivo);
         if (!$avisar($t, $l, $c)) continue;
         wabot_pagos_vencido_anotar($f, $motivo, $ahora);
