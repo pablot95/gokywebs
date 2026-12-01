@@ -11584,7 +11584,7 @@ function _mantItems(filas, sinSusc, anual) {
             _dominioMantenimiento(c, m)].join(" ").toLowerCase();
     }
     // 30-nov: las webs dadas de baja no figuran (ni en Cobros fallidos ni como «sin pagar»): están en Bajas.
-    return { items: out.filter(it => !_esWebDeBaja(it.c, it.m, [it.nombre, it.c?.proyecto])), fallidosListos };
+    return { items: out.filter(it => !_esWebDeBaja(it.c, it.m, [it.nombre, it.c?.proyecto], true)), fallidosListos };
 }
 
 function _mantPasaFiltro(it, filtro) {
@@ -11868,22 +11868,28 @@ function renderMantResumen(items, fallidosListos) {
    Pablo: «las webs que dimos y daremos de baja, que salgan de la pestaña de falta pagar en admin».
    Dada de baja = está en Mantenimiento → Bajas sin reactivar (por el dominio o por el nombre de la web).
    La lista vive en el bot y se lee con su sesión: si no se pudo leer (sesión vencida), vale la marca
-   de la ficha (`estadoSuscripcion: "baja"`, que se pone al darla de baja), para que no vuelvan a aparecer. */
+   de la ficha (`estadoSuscripcion: "baja"`, que se pone al darla de baja), para que no vuelvan a aparecer.
+   1-dic (Pablo: «bernal no es baja, solo es pausa»): las filas con tipo "pausa" son webs que el cliente
+   pidió apagar un tiempo. No son bajas (no salen de Inversión como cliente perdido); con conPausas
+   (las listas de «falta pagar») tampoco aparecen como deuda mientras están apagadas. */
 const _normBaja = s => String(s || "").toLowerCase().normalize("NFD").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").replace(/[^a-z0-9.]/g, "");
+const _esPausa = b => String(b?.tipo || "").toLowerCase() === "pausa";
 let _bajasIndiceDe = null, _bajasIndice = null;
-function _esWebDeBaja(c, m, nombres = []) {
+function _esWebDeBaja(c, m, nombres = [], conPausas = false) {
     if (!Array.isArray(websBajas)) return String(c?.estadoSuscripcion || "") === "baja";
     if (_bajasIndiceDe !== websBajas) {
+        const indice = filas => ({
+            dom: new Set(filas.map(b => _normBaja(b.dominio)).filter(Boolean)),
+            nom: new Set(filas.map(b => _normBaja(b.web).replace(/\./g, "")).filter(Boolean)),
+        });
         const activas = websBajas.filter(b => !b.reactivada);
-        _bajasIndice = {
-            dom: new Set(activas.map(b => _normBaja(b.dominio)).filter(Boolean)),
-            nom: new Set(activas.map(b => _normBaja(b.web).replace(/\./g, "")).filter(Boolean)),
-        };
+        _bajasIndice = { bajas: indice(activas.filter(b => !_esPausa(b))), todas: indice(activas) };
         _bajasIndiceDe = websBajas;
     }
+    const idx = conPausas ? _bajasIndice.todas : _bajasIndice.bajas;
     const dom = _normBaja(_dominioMantenimiento(c, m));
-    if (dom && _bajasIndice.dom.has(dom)) return true;
-    return nombres.some(n => { const x = _normBaja(n).replace(/\./g, ""); return x && _bajasIndice.nom.has(x); });
+    if (dom && idx.dom.has(dom)) return true;
+    return nombres.some(n => { const x = _normBaja(n).replace(/\./g, ""); return x && idx.nom.has(x); });
 }
 
 /* ── Mantenimiento → Este mes (28-nov-2026) ──
@@ -11918,7 +11924,7 @@ function _mantCobrosDelMes() {
     const subPorId = new Map((ingresosMp.suscripciones || []).map(s => [String(s.id), s]));
     // 28-nov: Pablo «las webs que ya dimos de baja sacalas de vencidas o con problemas, que ni figuren».
     // Las dadas de baja (_esWebDeBaja) no aparecen si no pagaron este mes; si pagaron, el cobro queda.
-    const deBaja = k => _esWebDeBaja(k.esCliente ? k.ref : null, k.esCliente ? null : k.ref, [k.negocio, k.nombre]);
+    const deBaja = k => _esWebDeBaja(k.esCliente ? k.ref : null, k.esCliente ? null : k.ref, [k.negocio, k.nombre], true);
 
     const filas = [];
     for (const k of _cruceMercadoPago()) {
@@ -12150,15 +12156,19 @@ function renderWebsBajas(term) {
     const fecha = ymd => { const [y, m, d] = String(ymd || "").split("-"); return d ? `${d}/${m}/${y}` : ""; };
     tb.innerHTML = lista.length ? lista.map(b => {
         const tel = String(b.telefono || "").replace(/\D/g, "");
+        // 1-dic: la pausa (el cliente pidió apagarla un tiempo) se distingue de la baja.
+        const etiqueta = _esPausa(b)
+            ? `<span style="color:#9CA3AF;font-weight:600;font-size:12px;white-space:nowrap">⏸ En pausa</span>`
+            : `<span style="color:var(--danger);font-weight:700;font-size:12px;white-space:nowrap">✕ Baja</span>`;
         return `<tr${b.reactivada ? ` style="opacity:.6"` : ""}>
-            <td><strong>${escapeHtml(b.web || b.dominio)}</strong>${b.dominio ? `<div style="font-size:12px"><a href="https://${escapeHtml(b.dominio)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">${escapeHtml(b.dominio)}</a></div>` : ""}${b.reactivada ? `<div class="muted" style="font-size:12px">✓ Reactivada el ${escapeHtml(fecha(b.reactivada))}</div>` : ""}</td>
+            <td><strong>${escapeHtml(b.web || b.dominio)}</strong> ${b.reactivada ? "" : etiqueta}${b.dominio ? `<div style="font-size:12px"><a href="https://${escapeHtml(b.dominio)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">${escapeHtml(b.dominio)}</a></div>` : ""}${b.reactivada ? `<div class="muted" style="font-size:12px">✓ Reactivada el ${escapeHtml(fecha(b.reactivada))}</div>` : ""}</td>
             <td>${escapeHtml(b.cliente || "—")}${b.telefono ? `<div style="font-size:12px">📱 ${tel.length >= 10 ? `<a href="https://wa.me/${escapeHtml(tel.startsWith("54") ? tel : "549" + tel)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${escapeHtml(b.telefono)}</a>` : escapeHtml(b.telefono)}</div>` : ""}</td>
             <td>${b.monto ? `${fmtMoney(b.monto)}/mes` : `<span class="muted">—</span>`}</td>
             <td>${escapeHtml(fecha(b.fecha))}</td>
             <td>${escapeHtml(b.motivo || "—")}</td>
             <td class="muted" style="font-size:12px">${escapeHtml(b.como || "")}${b.repo ? `<div>Repo: ${escapeHtml(b.repo)}</div>` : ""}</td>
         </tr>`;
-    }).join("") : `<tr class="empty-row"><td colspan="6">${term ? "Ninguna baja con esa búsqueda." : "Ninguna web dada de baja."}</td></tr>`;
+    }).join("") : `<tr class="empty-row"><td colspan="6">${term ? "Ninguna baja ni pausa con esa búsqueda." : "Ninguna web dada de baja ni en pausa."}</td></tr>`;
 }
 
 /* ── Mantenimiento → Contraseñas (21-oct-2026) ──

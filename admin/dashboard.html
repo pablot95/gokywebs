@@ -361,7 +361,7 @@
                 <div class="mant-planes seg-ctl" id="mantPlanes" role="group" aria-label="Más">
                     <button type="button" class="mant-plan-btn" data-mantplan="mes" aria-pressed="false" title="Quiénes de los suscriptores ya pagaron este mes y quiénes faltan">Este mes <span class="seg-chip-count" id="mantCountMes" hidden title="Pagaron / suscriptores">0</span></button>
                     <button type="button" class="mant-plan-btn" data-mantplan="facturacion" aria-pressed="false" title="Las mensualidades de Mercado Pago se facturan solas">Facturación <span class="seg-chip-count" id="mantCountFacturacion" hidden title="Cobros que no se pudieron facturar">0</span></button>
-                    <button type="button" class="mant-plan-btn" data-mantplan="bajas" aria-pressed="false" title="Las webs que se pasaron a la página de mantenimiento">Bajas <span class="seg-chip-count" id="mantCountBajas">0</span></button>
+                    <button type="button" class="mant-plan-btn" data-mantplan="bajas" aria-pressed="false" title="Las webs que se pasaron a la página de mantenimiento (bajas y pausas)">Bajas <span class="seg-chip-count" id="mantCountBajas">0</span></button>
                     <button type="button" class="mant-plan-btn" data-mantplan="contrasenas" aria-pressed="false" title="Mail y contraseña de cada cliente">Contraseñas <span class="seg-chip-count" id="mantCountContrasenas">0</span></button>
                 </div>
                 <input type="search" id="searchMant" class="mant-buscar" placeholder="Buscar por nombre, proyecto, email o WhatsApp…" autocomplete="off" aria-label="Buscar en Mantenimiento">
@@ -422,6 +422,30 @@
             <!-- Contraseñas (21-oct-2026): mail + clave de cada cliente, colección `credenciales` (solo el admin). -->
             <!-- 28-nov: Este mes (renderMantMes): quiénes pagaron, quiénes faltan, 1.er pago o 2.º y más. -->
             <div id="mantMes" hidden></div>
+            <!-- Bajas (16-nov-2026, Pablo: «una lista de las webs que vamos dando de baja»): las webs que se pasaron
+                 a la página de mantenimiento. Vive en el bot (wabot/data/webs-bajas.json); la carga Claude.
+                 Se había caído con la lista única del 25-nov (0ca42c2); vuelve el 1-dic, con las pausas. -->
+            <div id="mantBajas" hidden>
+                <h3 class="mant-sec-titulo">Webs dadas de baja o en pausa <span class="seg-chip-count" id="mantCountBajas2">0</span></h3>
+                <p class="muted mant-pf-nota">Cada web que se pasa a la página de «Web en mantenimiento» queda acá, con la fecha y el motivo. Mientras está así, el bot no la monitorea. «En pausa» es la que el cliente pidió apagar un tiempo: sigue siendo cliente.</p>
+                <div class="table-wrapper">
+                    <table class="clients-table">
+                        <thead>
+                            <tr>
+                                <th>Web</th>
+                                <th>Cliente</th>
+                                <th>Pagaba</th>
+                                <th>Desde</th>
+                                <th>Motivo</th>
+                                <th>Cómo se apagó</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mantBajasTbody">
+                            <tr class="empty-row"><td colspan="6">Cargando…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             <div id="mantContrasenas" hidden>
                 <form id="credForm" class="cred-form" autocomplete="off">
                     <input type="text" name="cliente" class="form-input" placeholder="Cliente / sitio" maxlength="80" required>
@@ -1440,6 +1464,6 @@
         </div>
     </div>
 
-    <script type="module" src="dashboard.js?v=20261130-bajasInversion"></script>
+    <script type="module" src="dashboard.js?v=20261201-pausas"></script>
 </body>
 </html>
