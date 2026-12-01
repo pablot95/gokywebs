@@ -1094,6 +1094,10 @@ function buscadorClienteDeContacto() {
     const fichasPorTel = new Map();
     for (const c of (clients || [])) {
         if (getEstado(c) !== "cliente") continue;
+        /* 1-dic, Pablo: «thetravel edit … no entra en inversión». La casilla «No cuenta en
+           Inversión» de la ficha (fueraDeInversion) la saca del cruce con los contactos:
+           ni Contactos y clientes ni Por anuncio la cuentan como venta. */
+        if (c.fueraDeInversion) continue;
         clientePorId.set(c.id, c);
         const t = cleanArgPhone(c.telefono);
         if (t.length >= 8 && !clientePorTel.has(t)) clientePorTel.set(t, c);
@@ -6161,6 +6165,7 @@ function openModal(id = null, estadoNuevo = "seguimiento1") {
         document.getElementById("dominioCliente").value = c.dominio || "";
         document.getElementById("emailCliente").value = c.email || "";
         document.getElementById("notasCliente").value = c.notas || "";
+        document.getElementById("fueraDeInversion").checked = !!c.fueraDeInversion;
         document.getElementById("estadoCliente").value = getEstado(c);
         document.getElementById("hablarleElDia").value = c.hablarleElDia || "";
         cargarPlanEnModal(c);
@@ -6501,6 +6506,7 @@ form.addEventListener("submit", async (e) => {
         dominio: document.getElementById("dominioCliente").value.trim(),
         email: document.getElementById("emailCliente").value.trim(),
         notas: document.getElementById("notasCliente").value.trim(),
+        fueraDeInversion: document.getElementById("fueraDeInversion").checked,
         estadoCliente,
         hablarleElDia: document.getElementById("hablarleElDia").value || "",
         // ── Plan y modalidad (15-sep-2026): se escriben solo los campos de la modalidad elegida ──

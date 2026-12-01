@@ -1200,6 +1200,10 @@
 
                 <label for="notasCliente">Notas internas</label>
                 <textarea id="notasCliente" rows="2" maxlength="500" placeholder="(opcional)"></textarea>
+                <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400">
+                    <input type="checkbox" id="fueraDeInversion" style="width:auto;margin:0">
+                    No cuenta en Inversión <span class="muted" style="font-size:12px">(no se cruza con los contactos ni con Por anuncio)</span>
+                </label>
 
                 <!-- Checklist de entrega (solo clientes) -->
                 <div id="tareasSection" style="display:none;margin-top:16px">
@@ -1440,6 +1444,6 @@
         </div>
     </div>
 
-    <script type="module" src="dashboard.js?v=20261130-bajasInversion"></script>
+    <script type="module" src="dashboard.js?v=20261201-fueraInversion"></script>
 </body>
 </html>
