@@ -150,6 +150,7 @@ const ERR_REPOS = [
     'soelicarteras.com.ar' => 'pablot95/soeli',
     'nattraining.com.ar' => 'pablot95/nattrainingstudio',
     'missrubi.com.ar' => 'pablot95/missrubi',
+    'estudiozalazar.ar' => 'pablot95/estudiozalazar',
     'acpu.com.ar' => 'pablot95/acpu',
     'fecopach.com.ar' => 'pablot95/fecopach',
 ];
