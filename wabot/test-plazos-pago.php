@@ -226,6 +226,21 @@ caso('sin teléfono por ningún lado no manda nada', wabot_bajas_avisar_cliente(
 $p2 = wabot_config_load()['plantillas']['servicio_dado_de_baja'];
 caso('la plantilla nueva dice que se reactiva con el pago', $p2['nombre'] === 'web_dada_de_baja_reactivar' && strpos($p2['texto'], 'reactivarla cuando quieras haciendo el pago') !== false);
 
+echo "\n=== 1-dic: pausa (el cliente pidió apagarla un tiempo), no baja ===\n";
+$GLOBALS['WABOT_TEST_BAJAS_ARCHIVO'] = tempnam(sys_get_temp_dir(), 'bajas');
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+$GLOBALS['WABOT_TEST_WEBS'] = [['id' => 'clientes:PPP', 'dominio' => 'pausada.com.ar', 'tel' => '5491133332222', 'persona' => 'Andrés', 'negocio' => 'Pausada']];
+$fp = wabot_bajas_agregar(['web' => 'Pausada', 'dominio' => 'https://www.pausada.com.ar/', 'telefono' => '5491133332222', 'fecha' => '2026-12-01', 'tipo' => 'pausa']);
+caso('la pausa queda con tipo pausa y no le manda la plantilla de baja', $fp['tipo'] === 'pausa' && !isset($fp['aviso_cliente']), json_encode($fp, JSON_UNESCAPED_UNICODE));
+caso('una pausa tampoco se monitorea', !empty(wabot_bajas_dominios_activos()['pausada.com.ar']));
+$fb = wabot_bajas_agregar(['web' => 'De baja', 'dominio' => 'debaja.com.ar', 'fecha' => '2026-12-01', 'avisar' => 'no']);
+caso('sin tipo es baja (y las filas viejas sin tipo también)', $fb['tipo'] === 'baja' && wabot_bajas_tipo(null) === 'baja' && wabot_bajas_tipo('Pausa') === 'pausa');
+$fp2 = wabot_bajas_agregar(['dominio' => 'pausada.com.ar', 'motivo' => 'Sigue en pausa']);
+caso('actualizar una pausa sin decir el tipo la deja en pausa', $fp2['tipo'] === 'pausa' && $fp2['web'] === 'Pausada' && count(wabot_bajas_leer()) === 2);
+caso('reactivar una pausa la saca del no-monitoreo', wabot_bajas_cerrar('pausada.com.ar') && empty(wabot_bajas_dominios_activos()['pausada.com.ar']));
+@unlink($GLOBALS['WABOT_TEST_BAJAS_ARCHIVO']);
+unset($GLOBALS['WABOT_TEST_BAJAS_ARCHIVO']);
+
 echo "\n=== 30-nov: antes de pedir plata, Mercado Pago ===\n";
 $GLOBALS['WABOT_TEST_AHORA'] = $ar('2026-11-30 11:00:00');
 $GLOBALS['WABOT_TEST_CHEQUEO_ESTADO'] = ['pagos' => []];

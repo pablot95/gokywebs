@@ -17,6 +17,13 @@
  * después del aviso de 48 h). avisar=no la evita. Para mandarla después (si falló, o una baja vieja):
  *   php wabot/webs-bajas.php avisar dominio=xbrake.ar
  *
+ * Pausas (1-dic, Pablo: «bernal no es baja, solo es pausa»): el cliente pidió apagar la web un tiempo
+ * y sigue siendo cliente. Va en la misma lista con tipo "pausa" (las de antes no tienen tipo: son
+ * bajas). No se monitorea igual que una baja, pero NO le manda la plantilla de baja (avisar=si la
+ * fuerza) y el admin la muestra «En pausa», sin contarla como cliente perdido:
+ *   php wabot/webs-bajas.php pausar web="Bernal Fleet Consulting" dominio=bernalfleetconsulting.com.ar …(los mismos campos)
+ * Para volverla a prender, `reactivar` como con las bajas.
+ *
  * El admin la muestra en Mantenimiento → Bajas (wabot/admin.php accion=webs_bajas). webs.php no
  * monitorea los dominios dados de baja (si no, la página de mantenimiento cuenta como caída y al
  * reactivarla el cliente recibiría «tu web volvió a funcionar»).
@@ -26,8 +33,14 @@ require_once __DIR__ . '/lib.php';
 
 const WABOT_BAJAS_ARCHIVO = WABOT_DATA . '/webs-bajas.json';
 
+// Los tests la apuntan a un archivo temporal.
+function wabot_bajas_archivo() {
+    return $GLOBALS['WABOT_TEST_BAJAS_ARCHIVO'] ?? WABOT_BAJAS_ARCHIVO;
+}
+
 function wabot_bajas_leer() {
-    $j = is_file(WABOT_BAJAS_ARCHIVO) ? json_decode((string)file_get_contents(WABOT_BAJAS_ARCHIVO), true) : null;
+    $f = wabot_bajas_archivo();
+    $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
     $lista = is_array($j['bajas'] ?? null) ? $j['bajas'] : [];
     return array_values(array_filter($lista, 'is_array'));
 }
@@ -35,9 +48,10 @@ function wabot_bajas_leer() {
 function wabot_bajas_guardar(array $lista) {
     usort($lista, function ($a, $b) { return strcmp((string)($b['fecha'] ?? ''), (string)($a['fecha'] ?? '')); });
     $json = json_encode(['bajas' => array_values($lista)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
-    $tmp = WABOT_BAJAS_ARCHIVO . '.tmp';
+    $f = wabot_bajas_archivo();
+    $tmp = $f . '.tmp';
     file_put_contents($tmp, $json, LOCK_EX);
-    rename($tmp, WABOT_BAJAS_ARCHIVO);
+    rename($tmp, $f);
 }
 
 /** Dominio pelado (sin https://, www. ni ruta); acepta subdominios de vercel/netlify. */
@@ -85,13 +99,21 @@ function wabot_bajas_agregar(array $d) {
         'motivo'     => $limpio($d['motivo'] ?? ($previa['motivo'] ?? ''), 200),
         'como'       => $limpio($d['como'] ?? ($previa['como'] ?? ''), 200),
         'repo'       => $limpio($d['repo'] ?? ($previa['repo'] ?? ''), 80),
+        'tipo'       => wabot_bajas_tipo($d['tipo'] ?? ($previa['tipo'] ?? '')),
         'reactivada' => '',
         'ts'         => time(),
     ];
     if ($i !== null) $lista[$i] = $fila; else $lista[] = $fila;
     wabot_bajas_guardar($lista);
-    if (strtolower(trim((string)($d['avisar'] ?? ''))) !== 'no') $fila['aviso_cliente'] = wabot_bajas_avisar_cliente($fila);
+    // La plantilla dice que la web quedó dada de baja: a una pausa no se le manda salvo avisar=si.
+    $avisar = strtolower(trim((string)($d['avisar'] ?? '')));
+    if ($fila['tipo'] === 'pausa' ? $avisar === 'si' : $avisar !== 'no') $fila['aviso_cliente'] = wabot_bajas_avisar_cliente($fila);
     return $fila;
+}
+
+/** 'pausa' o 'baja' (lo que no es pausa, y las filas viejas sin tipo, son bajas). */
+function wabot_bajas_tipo($t) {
+    return mb_strtolower(trim((string)$t)) === 'pausa' ? 'pausa' : 'baja';
 }
 
 /**
@@ -176,7 +198,9 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
         $args[$k] = $v;
     }
     try {
-        if ($accion === 'agregar') {
+        if ($accion === 'agregar' || $accion === 'pausar') {
+            // `agregar` sobre una pausa la pasa a baja; `pausar` sobre una baja, a pausa.
+            $args['tipo'] = $accion === 'pausar' ? 'pausa' : ($args['tipo'] ?? 'baja');
             echo json_encode(wabot_bajas_agregar($args), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), "\n";
         } elseif ($accion === 'avisar') {
             $q = wabot_bajas_dominio($args['dominio'] ?? '') ?: mb_strtolower(trim((string)($args['web'] ?? ($args['dominio'] ?? ''))));
@@ -185,6 +209,10 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
                 if (empty($b['reactivada']) && (($b['dominio'] ?? '') === $q || mb_strtolower($b['web'] ?? '') === $q)) { $fila = $b; break; }
             }
             if ($fila === null) { echo "No está en la lista (o está reactivada).\n"; exit(1); }
+            if (wabot_bajas_tipo($fila['tipo'] ?? '') === 'pausa' && strtolower((string)($args['avisar'] ?? '')) !== 'si') {
+                echo "Es una pausa: la plantilla dice que la web se dio de baja. Para mandarla igual: avisar=si.\n";
+                exit(1);
+            }
             $r = wabot_bajas_avisar_cliente($fila);
             echo $r !== '' ? wabot_pagos_resultado_texto($r) . "\n" : "Sin teléfono: no se encontró el cliente (cargá telefono= en la baja).\n";
             exit(in_array($r, ['ok', 'ya'], true) ? 0 : 1);
@@ -194,7 +222,7 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
             exit($ok ? 0 : 1);
         } else {
             foreach (wabot_bajas_leer() as $b) {
-                echo $b['fecha'], '  ', $b['web'], $b['dominio'] ? " ({$b['dominio']})" : '', $b['cliente'] ? " · {$b['cliente']}" : '',
+                echo $b['fecha'], '  ', wabot_bajas_tipo($b['tipo'] ?? '') === 'pausa' ? '[pausa] ' : '', $b['web'], $b['dominio'] ? " ({$b['dominio']})" : '', $b['cliente'] ? " · {$b['cliente']}" : '',
                     $b['reactivada'] ? "  [reactivada {$b['reactivada']}]" : '', "\n";
             }
         }
