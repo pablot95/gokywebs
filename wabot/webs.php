@@ -5,9 +5,11 @@
  * por wabot a través de plantilla así se automatiza").
  *
  * Dos plantillas de Utilidad (ver plantillas-meta.md):
- *   - `reporte_mensual_web`: a partir del día 1 (de 10 a 20 h), a cada cliente
- *     con mantenimiento, el resumen del mes anterior de su web: disponibilidad,
- *     visitas y errores. Una vez por mes y por cliente.
+ *   - `reporte_mensual_web` (en Meta `resumen_mensual_web`): a partir del día 1
+ *     (de 10 a 20 h), a cada cliente con mantenimiento, el resumen del mes anterior
+ *     de su web: disponibilidad y visitas. Una vez por mes y por cliente. Los errores
+ *     ya no van (1-dic: el de noviembre los contaba y los clientes se asustaron); se
+ *     siguen calculando para lo que ve Pablo en Mantenimiento.
  *   - `web_caida_resuelta`: cuando una web que estuvo caída vuelve a responder,
  *     el aviso de que pasó y ya está. Solo si estuvo caída un rato de verdad
  *     (WABOT_WEBS_CAIDA_MIN y al menos WABOT_WEBS_CAIDA_CHEQUEOS chequeos fallidos seguidos), en horario de contacto (si fue de noche, sale a la
@@ -657,7 +659,6 @@ function wabot_webs_reporte_correr($cfg, $ahora, array $estado, array $monitor, 
             'negocio'        => $f['negocio'] !== '' ? $f['negocio'] : 'tu negocio',
             'disponibilidad' => $datos['disponibilidad'],
             'visitas'        => $datos['visitas'],
-            'errores'        => $datos['errores'],
         ];
         $r = wabot_webs_enviar($f, 'reporte_mensual_web', $valores, $cfg, $enviar);
         if ($r === 'ocupado') continue;   // otro proceso tiene el chat: la próxima pasada

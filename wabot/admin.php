@@ -3622,7 +3622,7 @@ function burbujaCita(t, chat) {
                 'pago_recibido' => '{{1}} nombre, {{2}} monto, {{3}} negocio, {{4}} al día hasta (dd/mm/aaaa)',
                 'aviso_pago_48h' => '{{1}} nombre, {{2}} negocio, {{3}} monto',
                 'servicio_dado_de_baja' => '{{1}} nombre, {{2}} negocio',
-                'reporte_mensual_web' => '{{1}} nombre, {{2}} mes, {{3}} negocio, {{4}} disponibilidad, {{5}} visitas, {{6}} errores',
+                'reporte_mensual_web' => '{{1}} nombre, {{2}} mes, {{3}} negocio, {{4}} disponibilidad, {{5}} visitas (sin errores desde el 1-dic: plantilla resumen_mensual_web)',
                 'web_caida_resuelta' => '{{1}} nombre, {{2}} negocio, {{3}} desde ("hoy a las 15:00"), {{4}} hasta ("a las 15:30")',
                 'aviso_pablo' => '{{1}} el título del aviso (quién escribió, pago confirmado…), {{2}} el detalle en un renglón; botón de URL con la clave del chat al final (admin.php?tab=conversaciones&ver={{1}})',
                 'presentar_demo' => '{{1}} negocio, {{2}} slug de la demo (el link gokywebs.com/demo/{{2}} va en el cuerpo, sin botón)',

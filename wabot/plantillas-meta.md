@@ -74,25 +74,33 @@ recibe un push con cuántos salieron y a quiénes no se les pudo mandar.
 | Campo | Valor |
 |---|---|
 | **Clave en el bot** | `plantillas.reporte_mensual_web` |
-| **Nombre en Meta** | `reporte_mensual_web` |
+| **Nombre en Meta** | `resumen_mensual_web` (id 1501361901866167, creada por la API el 1-dic) |
 | **Idioma** | `es_AR` |
 | **Categoría** | Utilidad |
-| **Variables** | {{1}} nombre, {{2}} mes, {{3}} negocio, {{4}} disponibilidad, {{5}} visitas, {{6}} errores |
+| **Variables** | {{1}} nombre, {{2}} mes, {{3}} negocio, {{4}} disponibilidad, {{5}} visitas |
 
-**Cuerpo para cargar en Meta:**
+**Cuerpo cargado en Meta:**
 
 ```
 Hola {{1}}, te paso el resumen de {{2}} de la web de {{3}}:
 ✅ Disponibilidad: {{4}}
 👥 Visitas: {{5}}
-🛠️ Errores: {{6}}
 
 Si necesitas algo, escribime, saludos!
 ```
 
-Ejemplos de valores (Meta los pide al cargar la plantilla): `Juan`, `octubre`,
-`Panadería Sol`, `100 % (online todo el mes)`, `312 visitas`, `ninguno detectado`. Otros valores posibles: `99,8 % (una caída de 1 hora,
-ya resuelta)`, `sin visitas registradas`, `3 detectados, 2 corregidos, 1 en revisión`.
+Ejemplos de valores: `Juan`, `octubre`, `Panadería Sol`, `100 % (online todo el mes)`,
+`312 visitas`. Otros valores posibles: `99,8 % (una caída de 1 hora, ya resuelta)`,
+`sin visitas registradas`.
+
+**Sin errores desde el 1-dic.** La primera versión (`reporte_mensual_web` en Meta)
+tenía fija la línea `🛠️ Errores: {{6}}`. El resumen de noviembre salió con
+«14 detectados, en revisión» y los clientes se asustaron («¿cuáles son los
+errores?»). Ese día se apagó el envío automático, se les mandó una aclaración
+(`wabot/aclaracion-errores.php`, plantilla `aclaracion_errores_web`) y el bot
+pasó a la plantilla nueva. Un Ajustes guardado con el nombre viejo se corrige
+solo al cargar la config (`wabot_config_load`). Los errores se siguen
+calculando para lo que ve Pablo en Mantenimiento, pero no van al cliente.
 
 De dónde sale cada número:
 - **Disponibilidad**: el bot pide la portada de cada dominio cada media hora
@@ -100,10 +108,6 @@ De dónde sale cada número:
   pasada antes de contarlo como caída.
 - **Visitas**: la señal de vida de `err/err.js` (una por navegador por día, sin
   bots), que `err/log.php` suma por web en `err/data/visitas-AAAA-MM.json`.
-- **Errores**: los errores distintos del mes (`err/data/errores-AAAA-MM.json`) y
-  qué hizo con cada uno la rutina de Claude (`err/data/estados.json`): `pr`/`rama`
-  cuentan como corregidos; `descartado`/`no_reproduce`/`sin_repo` como revisados sin
-  impacto; el resto, en revisión.
 
 ### Web caída y resuelta
 

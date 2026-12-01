@@ -240,7 +240,8 @@ $mandados = []; $avisos = [];
 $h = $ar('2026-11-01 10:05:00');
 $r1 = wabot_webs_reporte_correr($cfg, $h, $estadoBase($h), $monitor, $err, $enviar, $avisar);
 caso('el 1 a las 10 sale a los dos con dominio', $r1['enviados'] === 2 && count($mandados) === 2, json_encode($r1));
-caso('con las 6 variables en orden, sin el certificado', $mandados[0][3] === ['nombre' => 'Juan', 'mes' => 'octubre', 'negocio' => 'Panadería Sol', 'disponibilidad' => '99,8 % (una caída de 1 hora, ya resuelta)', 'visitas' => '1.234 visitas', 'errores' => '3 detectados, 1 corregido, 1 revisado sin impacto, 1 en revisión'], json_encode($mandados[0][3], JSON_UNESCAPED_UNICODE));
+// Sin los errores desde el 1-dic: el resumen de noviembre los contaba y los clientes se asustaron.
+caso('con las 5 variables en orden, sin errores ni certificado', $mandados[0][3] === ['nombre' => 'Juan', 'mes' => 'octubre', 'negocio' => 'Panadería Sol', 'disponibilidad' => '99,8 % (una caída de 1 hora, ya resuelta)', 'visitas' => '1.234 visitas'], json_encode($mandados[0][3], JSON_UNESCAPED_UNICODE));
 caso('es la plantilla del reporte', $mandados[0][2] === 'reporte_mensual_web');
 caso('el que no tiene dominio queda marcado sin reintento', ($r1['estado']['reportes']['clientes:CCC']['resultado'] ?? '') === 'sin_dominio' && ($r1['estado']['reportes']['clientes:DDD']['resultado'] ?? '') === 'sin_dominio');
 caso('si salieron todos, a Pablo no le llega nada', $avisos === [], json_encode($avisos, JSON_UNESCAPED_UNICODE));
@@ -293,12 +294,12 @@ caso('sin lista no hace nada', !empty(wabot_webs_correr($cfg, $h, ['estado' => [
 echo "\n=== Las plantillas en el chat ===\n";
 $GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
 $cv = conv_nueva();
-$okP = wabot_enviar_plantilla($cv, 'reporte_mensual_web', $cfg, ['nombre' => 'Juan', 'mes' => 'octubre', 'negocio' => 'Panadería Sol', 'disponibilidad' => '100 % (online todo el mes)', 'visitas' => '312 visitas', 'errores' => 'ninguno detectado']);
+$okP = wabot_enviar_plantilla($cv, 'reporte_mensual_web', $cfg, ['nombre' => 'Juan', 'mes' => 'octubre', 'negocio' => 'Panadería Sol', 'disponibilidad' => '100 % (online todo el mes)', 'visitas' => '312 visitas', 'errores' => '14 detectados, en revisión']);
 $pl = $GLOBALS['WABOT_TEST_PLANTILLAS'][0] ?? [];
-caso('el reporte va con sus 6 variables en orden', $okP && ($pl[1] ?? '') === 'reporte_mensual_web' && ($pl[3] ?? []) === ['Juan', 'octubre', 'Panadería Sol', '100 % (online todo el mes)', '312 visitas', 'ninguno detectado'], json_encode($pl, JSON_UNESCAPED_UNICODE));
+caso('el reporte sale por resumen_mensual_web con sus 5 variables (los errores no van aunque vengan)', $okP && ($pl[1] ?? '') === 'resumen_mensual_web' && ($pl[3] ?? []) === ['Juan', 'octubre', 'Panadería Sol', '100 % (online todo el mes)', '312 visitas'], json_encode($pl, JSON_UNESCAPED_UNICODE));
 $ult = end($cv['transcript']);
 caso('en el chat queda el texto con los datos', strpos((string)($ult['t'] ?? ''), "Hola Juan, te paso el resumen de octubre de la web de Panadería Sol:\n✅ Disponibilidad: 100 % (online todo el mes)\n👥 Visitas: 312 visitas") === 0, (string)($ult['t'] ?? ''));
-caso('el texto termina con el saludo de Pablo, sin certificado', str_ends_with((string)($ult['t'] ?? ''), "Errores: ninguno detectado\n\nSi necesitas algo, escribime, saludos!") && mb_stripos((string)$ult['t'], 'certificado') === false, (string)($ult['t'] ?? ''));
+caso('el texto termina con el saludo de Pablo, sin errores ni certificado', str_ends_with((string)($ult['t'] ?? ''), "👥 Visitas: 312 visitas\n\nSi necesitas algo, escribime, saludos!") && mb_stripos((string)$ult['t'], 'certificado') === false && mb_stripos((string)$ult['t'], 'error') === false, (string)($ult['t'] ?? ''));
 caso('y el bot queda apagado en ese chat (contesta Pablo)', !empty($cv['bot_off']));
 $GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
 $cv2 = conv_nueva();

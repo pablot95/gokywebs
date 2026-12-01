@@ -764,15 +764,18 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         ],
         // Utilidad (29-oct, "hacer visible lo invisible"): desde el día 1, a cada
         // cliente con mantenimiento, el resumen del mes anterior de su web (webs.php).
-        // Apagada hasta que Meta la apruebe.
+        // Sin la línea de errores desde el 1-dic: el de noviembre salió con «🛠️ Errores:
+        // 14 detectados, en revisión» y los clientes se asustaron. En Meta esa línea
+        // estaba fija en `reporte_mensual_web`, así que es otra plantilla,
+        // `resumen_mensual_web` (id 1501361901866167, creada por la API el 1-dic).
         'reporte_mensual_web' => [
-            'nombre' => 'reporte_mensual_web',
+            'nombre' => 'resumen_mensual_web',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => false,
             'automatico' => true,
-            'params' => ['nombre', 'mes', 'negocio', 'disponibilidad', 'visitas', 'errores'],
-            'texto' => "Hola {nombre}, te paso el resumen de {mes} de la web de {negocio}:\n✅ Disponibilidad: {disponibilidad}\n👥 Visitas: {visitas}\n🛠️ Errores: {errores}\n\nSi necesitas algo, escribime, saludos!",
+            'params' => ['nombre', 'mes', 'negocio', 'disponibilidad', 'visitas'],
+            'texto' => "Hola {nombre}, te paso el resumen de {mes} de la web de {negocio}:\n✅ Disponibilidad: {disponibilidad}\n👥 Visitas: {visitas}\n\nSi necesitas algo, escribime, saludos!",
         ],
         // Utilidad (29-oct): cuando una web que estuvo caída vuelve a responder (webs.php).
         'web_caida_resuelta' => [

@@ -299,6 +299,14 @@ function wabot_config_load() {
             }
         }
     }
+    /* 1-dic: el resumen mensual guardado en Ajustes todavía apunta a la plantilla vieja de Meta,
+     * la que tiene «🛠️ Errores: {{6}}» fijo. Esa no se vuelve a usar: pasa a la nueva sin
+     * errores (nombre, variables y texto), con lo prendido/apagado como estaba guardado. */
+    $resumen = $cfg['plantillas']['reporte_mensual_web'] ?? null;
+    if (is_array($resumen) && trim((string)($resumen['nombre'] ?? '')) === 'reporte_mensual_web') {
+        $nuevo = wabot_textos_default()['plantillas']['reporte_mensual_web'];
+        foreach (['nombre', 'params', 'texto'] as $k) $cfg['plantillas']['reporte_mensual_web'][$k] = $nuevo[$k];
+    }
     foreach (wabot_textos_default()['plantillas'] as $clave => $oficial) {
         if (isset($cfg['plantillas'][$clave]['texto'])) {
             $cfg['plantillas'][$clave]['texto'] = wabot_plantilla_restaurar_saltos($cfg['plantillas'][$clave]['texto'], (string)($oficial['texto'] ?? ''));
