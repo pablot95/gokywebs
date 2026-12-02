@@ -1,0 +1,17 @@
+{
+  "source": "Imágenes proporcionadas para esta demo en el ZIP de ChatGPT; se usan como ilustraciones de servicios, no como registro de obras ni del equipo real.",
+  "originals_preserved": true,
+  "logo": "No se encontró archivo del logo en images ni carpeta sjgrup en Downloads/imagenes-prospectos. Wordmark temporal S J Grup, sin isotipo inventado.",
+  "mockup": "S_J_Grup_D1bxpzZT8hOMM0CnVx4N_10_mockup_720x480.png, solo referencia cromática y tono fotográfico.",
+  "images": [
+    {"file":"montaje.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_01.jpg","dimensions":[900,1600],"use":"Presentación de la empresa y Nosotros"},
+    {"file":"estacion.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_02.jpg","dimensions":[1600,900],"use":"Hero de ambos modelos"},
+    {"file":"carteleria.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_03.jpg","dimensions":[1024,1024],"use":"Montaje de imagen"},
+    {"file":"electricidad.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_04.jpg","dimensions":[1024,1024],"use":"Mantenimiento eléctrico"},
+    {"file":"incendios.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_05.jpg","dimensions":[1024,1024],"use":"Redes contra incendios"},
+    {"file":"metalurgia.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_06.jpg","dimensions":[1024,1024],"use":"Mantenimiento metalúrgico"},
+    {"file":"iluminacion.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_07.jpg","dimensions":[1024,1024],"use":"Nosotros"},
+    {"file":"estructuras.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_08.jpg","dimensions":[1024,1024],"use":"Nosotros y preparación de consulta"},
+    {"file":"operacion.webp","original":"S_J_Grup_D1bxpzZT8hOMM0CnVx4N_09.jpg","dimensions":[1024,1024],"use":"Nosotros y Contacto"}
+  ]
+}
