@@ -1,0 +1,125 @@
+{
+  "nota": "Sin fotos de bancos. Los originales del zip (Sublimaciones_DF_*.jpg y el mock up) quedan intactos en esta carpeta; el mock up se usó solo como referencia de color y tono.",
+  "imagenes": [
+    {
+      "archivo": "logo-sublimaciones-df.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 01-logo.jpg: sin las franjas negras de la captura y con el blanco de afuera transparente",
+      "uso": "logo del header, hero y pie"
+    },
+    {
+      "archivo": "logo-sublimaciones-df-chico.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 01-logo.jpg",
+      "uso": "header, pie, logo de ejemplo de la guía"
+    },
+    {
+      "archivo": "favicon.png",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 01-logo.jpg",
+      "uso": "favicon"
+    },
+    {
+      "archivo": "favicon-180.png",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 01-logo.jpg",
+      "uso": "apple-touch-icon"
+    },
+    {
+      "archivo": "abanico-que-calor.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 02-imagen.jpg",
+      "uso": "producto y categoría Abanicos"
+    },
+    {
+      "archivo": "bolsas-navidad-tela.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 03-imagen.jpg recortada a 4:5",
+      "uso": "producto, categoría Navidad y gota del hero M1"
+    },
+    {
+      "archivo": "bolsa-brilla-colores.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 04-imagen.jpg recortada a 4:5",
+      "uso": "producto y gota del hero M1"
+    },
+    {
+      "archivo": "bolsitas-navidad-arpillera.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 05-imagen.jpg (captura de celular: solo la foto, sin la interfaz)",
+      "uso": "producto"
+    },
+    {
+      "archivo": "promocionales-con-logo.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 06-imagen.jpg",
+      "uso": "producto a cotizar y categoría Promocionales"
+    },
+    {
+      "archivo": "cartera-arpillera-fucsia.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 07-imagen.jpg (captura de celular: solo la foto, sin la interfaz) recortada a 4:5",
+      "uso": "producto"
+    },
+    {
+      "archivo": "bolsa-arpillera-cordon.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 08-imagen.jpg recortada a 4:5",
+      "uso": "producto y bloque de técnicas"
+    },
+    {
+      "archivo": "guia-tamanos-friselina.webp",
+      "origen": "Foto que mandó la clienta por WhatsApp (Descargas/imagenes-prospectos/sublimacionesdf), 09-imagen.jpg (guía de tamaños de la clienta)",
+      "uso": "foto del producto Bolsa de friselina con manijas; las medidas de la guía interactiva salen de acá"
+    },
+    {
+      "archivo": "abanico-rosa-vertical.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 01 (9:16)",
+      "uso": "gota central del hero M1"
+    },
+    {
+      "archivo": "abanico-rosa.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 01 recortada a 4:5",
+      "uso": "producto"
+    },
+    {
+      "archivo": "bolsa-navidad-acebo-ancha.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 02 (16:9)",
+      "uso": "hero M2 y cierre M1"
+    },
+    {
+      "archivo": "bolsa-navidad-acebo.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 02 recortada a 4:5",
+      "uso": "producto"
+    },
+    {
+      "archivo": "og-sublimaciones-df.jpg",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 02 recortada a 1200x630",
+      "uso": "og:image"
+    },
+    {
+      "archivo": "bolsa-arpillera-muneco.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 03",
+      "uso": "producto"
+    },
+    {
+      "archivo": "bolsa-arpillera-papa-noel.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 04",
+      "uso": "producto"
+    },
+    {
+      "archivo": "bolsa-tela-arcoiris.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 05",
+      "uso": "producto y categoría Bolsas de tela"
+    },
+    {
+      "archivo": "bolsa-arpillera-lisa.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 06",
+      "uso": "producto"
+    },
+    {
+      "archivo": "botella-azul.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 07",
+      "uso": "producto"
+    },
+    {
+      "archivo": "bolso-arpillera-fucsia.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 08",
+      "uso": "producto y categoría Arpillera"
+    },
+    {
+      "archivo": "bolsa-friselina-rosa.webp",
+      "origen": "Zip de ChatGPT (Sublimaciones_DF_FZIkCUFnGXvZ2zUi4rfp.zip), foto ilustrativa 09",
+      "uso": "producto y categoría Bolsas de friselina"
+    }
+  ]
+}
