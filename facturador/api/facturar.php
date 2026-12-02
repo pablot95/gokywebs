@@ -139,6 +139,25 @@ function guardarRegistro($config, array $registro)
     }
 }
 
+$accion = $_GET['accion'] ?? 'emitir';
+if ($accion !== 'proximo') {
+    $GLOBALS['facturador_bitacora'] = [
+        'ruta' => facturador_dir_tenant($uid) . '/bitacora.jsonl',
+        'inicio' => $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true),
+    ];
+    // Un error fatal de PHP no pasa por facturador_responder: también se anota.
+    register_shutdown_function(function () {
+        $e = error_get_last();
+        if (!$e || !in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) return;
+        $b = $GLOBALS['facturador_bitacora'];
+        @file_put_contents($b['ruta'], json_encode([
+            'el' => date('c'), 'seg' => round(microtime(true) - $b['inicio'], 2), 'http' => 500,
+            'requestId' => $b['requestId'] ?? '', 'clienteId' => $b['clienteId'] ?? '', 'ok' => false,
+            'error' => 'PHP: ' . mb_substr($e['message'], 0, 400),
+        ], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+    });
+}
+
 $config = facturador_arca_config($uid);
 if (!$config) {
     facturador_responder(['ok' => false, 'necesitaConfiguracion' => true, 'error' => 'Todavía no terminaste de configurar ARCA.']);
@@ -149,8 +168,6 @@ try {
 } catch (Exception $e) {
     facturador_responder(['ok' => false, 'error' => $e->getMessage()], 500);
 }
-
-$accion = $_GET['accion'] ?? 'emitir';
 
 if ($accion === 'proximo') {
     $tipoComprobante = (int) ($_GET['tipoComprobante'] ?? 11);
@@ -198,6 +215,10 @@ $requestId = trim((string) ($entrada['requestId'] ?? ''));
 $clienteId = trim((string) ($entrada['clienteId'] ?? ''));
 $total = round((float) ($entrada['total'] ?? 0), 2);
 $tipoComprobante = (int) ($entrada['tipoComprobante'] ?? 11);
+if (!empty($GLOBALS['facturador_bitacora'])) {
+    $GLOBALS['facturador_bitacora']['requestId'] = mb_substr($requestId, 0, 80);
+    $GLOBALS['facturador_bitacora']['clienteId'] = mb_substr($clienteId, 0, 80);
+}
 
 if (!in_array($tipoComprobante, [1, 6, 11], true)) responderDatosInvalidos('Tipo de comprobante inválido');
 if ($requestId === '') responderDatosInvalidos('Falta el identificador del pedido');

@@ -6,9 +6,9 @@ import {
 import {
     $, escapeHtml, formatPesos, llenarSelect, toast, snapshotCampos, confirmarDescartarCambios,
     TIPOS_DOCUMENTO_CLIENTE, CONDICIONES_IVA_RESPALDO, prepararCarpetaFacturas, fechaInput,
-} from './utils.js?v=20261104';
-import { estado, arcaListoParaFacturar } from './state.js?v=20261104';
-import { abrirFacturaModal, emitirFacturaDeCliente, motivoParaNoEmitir, letraDeCliente } from './facturacion.js?v=20261104';
+} from './utils.js?v=20261202';
+import { estado, arcaListoParaFacturar } from './state.js?v=20261202';
+import { abrirFacturaModal, emitirFacturaDeCliente, motivoParaNoEmitir, letraDeCliente } from './facturacion.js?v=20261202';
 
 let clientes = [];
 let snapshotClienteInicial = null;
@@ -130,7 +130,8 @@ async function emitirTodas() {
             for (const [i, c] of listos.entries()) {
                 boton.textContent = `Emitiendo ${i + 1} de ${listos.length}…`;
                 try {
-                    emitidas.push({ cliente: c, ...(await emitirFacturaDeCliente(c, carpeta, fechas)) });
+                    const reintentando = (n) => { boton.textContent = `Emitiendo ${i + 1} de ${listos.length}… ARCA no respondió, reintento ${n} de 3`; };
+                    emitidas.push({ cliente: c, ...(await emitirFacturaDeCliente(c, carpeta, fechas, reintentando)) });
                     fallasSeguidas = 0;
                     render();
                 } catch (err) {
@@ -151,7 +152,7 @@ async function emitirTodas() {
         if (emitidas.length) partes.push(`Emitidas (${emitidas.length}):\n${emitidas.map(e => `• ${e.cliente.nombre}: ${e.numero}`).join('\n')}`
             + (carpeta ? `\n\nLos PDF quedaron en la carpeta ${carpeta.name}.` : '\n\nLos PDF se bajaron a Descargas.'));
         if (fallidas.length) partes.push(`No se emitieron (${fallidas.length}):\n${fallidas.map(f => `• ${f.cliente.nombre}: ${f.error}`).join('\n')}`);
-        if (cortada) partes.push(`Se frenó ahí para no seguir con ARCA o la conexión fallando. Quedaron sin intentar: ${faltaron.length ? faltaron.map(c => c.nombre).join(', ') : 'ninguno'}. Volvé a tocar "Emitir todas" en un rato: los que ya salieron no se repiten.`);
+        if (cortada) partes.push(`Se frenó ahí porque ARCA o la conexión siguieron fallando (cada una se reintentó antes de darla por fallida). Quedaron sin intentar: ${faltaron.length ? faltaron.map(c => c.nombre).join(', ') : 'ninguno'}. Volvé a tocar "Emitir todas" en un rato: los que ya salieron no se repiten.`);
         if (sinPdf.length) partes.push(`Emitidas, pero no se pudo guardar el PDF (bajalo desde Facturas):\n${sinPdf.map(e => `• ${e.numero}: ${e.errorPdf}`).join('\n')}`);
         if (conObservaciones.length) partes.push(`ARCA devolvió observaciones:\n${conObservaciones.map(e => `• ${e.numero}: ${e.factura.observaciones}`).join('\n')}`);
         alert(partes.join('\n\n'));

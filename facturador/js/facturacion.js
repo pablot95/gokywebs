@@ -7,8 +7,8 @@ import {
     $, formatPesos, fechaInput, generarRequestId, llenarSelect, snapshotCampos, confirmarDescartarCambios,
     SIN_IDENTIFICAR, TIPO_DOC_CUIT, CONDICION_IVA_RESPONSABLE_INSCRIPTO, CONDICION_IVA_MONOTRIBUTO, ALICUOTAS_IVA,
     prepararCarpetaFacturas, guardarFactura,
-} from './utils.js?v=20261104';
-import { estado, emisorEsResponsableInscripto } from './state.js?v=20261104';
+} from './utils.js?v=20261202';
+import { estado, emisorEsResponsableInscripto } from './state.js?v=20261202';
 
 const facturaModal = $('facturaModal');
 let clienteAFacturar = null;
@@ -86,7 +86,9 @@ function recalcularIva() {
     return { alicuotaId, baseImponible: neto, importe: iva };
 }
 
-async function llamarFacturacion(accion, cuerpo, extra = {}) {
+// limiteMs: si el servidor no contesta en ese tiempo se corta el pedido (sin
+// límite, una conexión colgada dejaba la tanda esperando para siempre).
+async function llamarFacturacion(accion, cuerpo, extra = {}, limiteMs = 0) {
     const token = await estado.user.getIdToken();
     const opciones = { headers: { Authorization: 'Bearer ' + token } };
     if (cuerpo) {
@@ -94,11 +96,34 @@ async function llamarFacturacion(accion, cuerpo, extra = {}) {
         opciones.headers['Content-Type'] = 'application/json';
         opciones.body = JSON.stringify(cuerpo);
     }
+    let reloj = null;
+    if (limiteMs) {
+        const corte = new AbortController();
+        opciones.signal = corte.signal;
+        reloj = setTimeout(() => corte.abort(), limiteMs);
+    }
     const params = new URLSearchParams({ accion, ...extra });
-    const res = await fetch('api/facturar.php?' + params, opciones);
-    const datos = await res.json().catch(() => null);
-    if (!datos) throw new Error(`El servidor no respondió JSON (HTTP ${res.status})`);
-    return datos;
+    try {
+        const res = await fetch('api/facturar.php?' + params, opciones);
+        const datos = await res.json().catch(() => null);
+        if (!datos) throw new Error(`El servidor no respondió JSON (HTTP ${res.status})`);
+        return datos;
+    } catch (err) {
+        if (err.name === 'AbortError') throw new Error(`El servidor no contestó en ${Math.round(limiteMs / 1000)} segundos`);
+        throw err;
+    } finally {
+        clearTimeout(reloj);
+    }
+}
+
+const esperar = (ms) => new Promise(r => setTimeout(r, ms));
+
+function conLimite(promesa, ms, mensaje) {
+    let reloj;
+    return Promise.race([
+        promesa,
+        new Promise((_, rechazar) => { reloj = setTimeout(() => rechazar(new Error(mensaje)), ms); }),
+    ]).finally(() => clearTimeout(reloj));
 }
 
 // Genera el PDF de una factura emitida y lo guarda (carpeta elegida o Descargas).
@@ -168,7 +193,7 @@ function requestIdDeTanda(cliente) {
 // emitió, tira un Error con .grave = true cuando no tiene sentido seguir con los
 // demás (no se sabe si salió, falta configurar ARCA); un rechazo de ARCA o un
 // dato inválido de este cliente no es grave.
-export async function emitirFacturaDeCliente(cliente, carpeta, fechas = {}) {
+export async function emitirFacturaDeCliente(cliente, carpeta, fechas = {}, avisarReintento = null) {
     const tipo = tipoComprobanteDeCliente(cliente);
     const total = Math.round(Number(cliente.precio) * 100) / 100;
     let ivaDetalle = null;
@@ -199,11 +224,33 @@ export async function emitirFacturaDeCliente(cliente, carpeta, fechas = {}) {
         ...(ivaDetalle ? { ivaDetalle } : {}),
     };
 
+    // ARCA o la conexión fallan de a ratos (sobre todo los primeros días del
+    // mes, cuando factura todo el país): antes la tanda se frenaba al primer
+    // error y quedaba hecha una sola factura (2-dic). Ahora reintenta con el
+    // MISMO requestId, que es seguro: si el intento anterior sí salió, el
+    // servidor lo devuelve como ya emitido (o lo encuentra en ARCA) en vez de
+    // emitir otra; si todavía está corriendo, el lock del registro lo espera.
+    const ESPERAS = [5000, 15000, 30000];
     let datos;
-    try {
-        datos = await llamarFacturacion('emitir', cuerpo);
-    } catch (err) {
-        // Sin respuesta del servidor no se sabe si se emitió: se corta la tanda.
+    let ultimoError = null;
+    for (let intento = 0; intento <= ESPERAS.length; intento++) {
+        if (intento > 0) {
+            avisarReintento?.(intento, ultimoError);
+            await esperar(ESPERAS[intento - 1]);
+        }
+        try {
+            datos = await llamarFacturacion('emitir', cuerpo, {}, 150000);
+        } catch (err) {
+            // Sin respuesta del servidor no se sabe si se emitió: se reintenta.
+            ultimoError = err;
+            datos = null;
+            continue;
+        }
+        if (datos.ok || datos.necesitaConfiguracion || datos.datosInvalidos || datos.rechazada) break;
+        ultimoError = new Error(datos.error || 'No se pudo emitir la factura');
+    }
+    if (!datos || (!datos.ok && !datos.necesitaConfiguracion && !datos.datosInvalidos && !datos.rechazada)) {
+        const err = ultimoError || new Error('No se pudo emitir la factura');
         err.grave = true;
         throw err;
     }
@@ -213,17 +260,16 @@ export async function emitirFacturaDeCliente(cliente, carpeta, fechas = {}) {
         throw err;
     }
     if (!datos.ok) {
-        const err = new Error(datos.error || 'No se pudo emitir la factura');
         // Datos inválidos (400) o rechazo de ARCA: es de este cliente y no salió nada.
-        err.grave = !(datos.datosInvalidos || datos.rechazada);
-        throw err;
+        throw new Error(datos.error || 'No se pudo emitir la factura');
     }
 
     const factura = datos.factura;
     estado.facturadosEsteMes.add(cliente.id);
     let errorPdf = '';
     try {
-        await guardarComprobante(cuerpo.requestId, factura, carpeta, { silencioso: true });
+        await conLimite(guardarComprobante(cuerpo.requestId, factura, carpeta, { silencioso: true }),
+            60000, 'el PDF tardó más de un minuto');
     } catch (err) {
         console.error(err);
         errorPdf = err.message;

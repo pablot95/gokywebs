@@ -12,6 +12,24 @@ error_reporting(E_ALL);
 
 function facturador_responder($datos, $codigo = 200)
 {
+    // Bitácora de emisiones (facturar.php la prende): una línea por pedido con
+    // cómo terminó, así un "no funcionó" se puede reconstruir después (2-dic:
+    // la tanda se cortó y no quedó ningún rastro de por qué).
+    if (!empty($GLOBALS['facturador_bitacora'])) {
+        $b = $GLOBALS['facturador_bitacora'];
+        $linea = [
+            'el' => date('c'),
+            'seg' => round(microtime(true) - $b['inicio'], 2),
+            'http' => $codigo,
+            'requestId' => $b['requestId'] ?? '',
+            'clienteId' => $b['clienteId'] ?? '',
+            'ok' => !empty($datos['ok']),
+        ];
+        if (!empty($datos['factura']['numero'])) $linea['numero'] = $datos['factura']['numero'];
+        if (!empty($datos['yaEmitida'])) $linea['yaEmitida'] = true;
+        if (!empty($datos['error'])) $linea['error'] = mb_substr((string) $datos['error'], 0, 500);
+        @file_put_contents($b['ruta'], json_encode($linea, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+    }
     http_response_code($codigo);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($datos, JSON_UNESCAPED_UNICODE);
