@@ -1,0 +1,16 @@
+{
+  "origen": "Imágenes ilustrativas generadas por ChatGPT para el pedido de demo de Medicy (zip del 2-dic-2026). Los JPG/PNG originales quedan sin tocar; los WebP son copias optimizadas.",
+  "archivos": {
+    "sillon-consultorio.webp": "Medicy_bh9o2s2fqzoZteFmacNV_01.jpg (9:16)",
+    "consulta.webp": "Medicy_bh9o2s2fqzoZteFmacNV_02.jpg (16:9)",
+    "preparacion.webp": "Medicy_bh9o2s2fqzoZteFmacNV_03.jpg (1:1)",
+    "evaluacion.webp": "Medicy_bh9o2s2fqzoZteFmacNV_04.jpg (1:1)",
+    "espejo.webp": "Medicy_bh9o2s2fqzoZteFmacNV_05.jpg (1:1)",
+    "sueros.webp": "Medicy_bh9o2s2fqzoZteFmacNV_06.jpg (1:1)",
+    "primera-consulta.webp": "Medicy_bh9o2s2fqzoZteFmacNV_07.jpg (1:1)",
+    "camilla.webp": "Medicy_bh9o2s2fqzoZteFmacNV_08.jpg (1:1)",
+    "recepcion.webp": "Medicy_bh9o2s2fqzoZteFmacNV_09.jpg (1:1)",
+    "og-medicy.jpg": "recorte 1200x630 de Medicy_bh9o2s2fqzoZteFmacNV_02.jpg",
+    "Medicy_bh9o2s2fqzoZteFmacNV_10_mockup_720x480.png": "mock up de referencia (solo colores y tono), no se usa en la página"
+  }
+}
