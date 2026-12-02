@@ -1,0 +1,257 @@
+{
+ "provistas": "Zip de ChatGPT (9 fotos ilustrativas + mock up): recortes 4:3 para las fichas y la panorámica y la fachada en su ratio nativo",
+ "extra": [
+  {
+   "archivo": "casa-villa-allende-1.webp",
+   "fuente": "Pexels",
+   "id": "8134745",
+   "url": "https://www.pexels.com/photo/8134745/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-villa-allende-2.webp",
+   "fuente": "Pexels",
+   "id": "8134753",
+   "url": "https://www.pexels.com/photo/8134753/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-villa-allende-3.webp",
+   "fuente": "Pexels",
+   "id": "8134756",
+   "url": "https://www.pexels.com/photo/8134756/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-villa-allende-4.webp",
+   "fuente": "Pexels",
+   "id": "8134759",
+   "url": "https://www.pexels.com/photo/8134759/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-barrio-jardin-2.webp",
+   "fuente": "Pexels",
+   "id": "7746613",
+   "url": "https://www.pexels.com/photo/7746613/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "casa-barrio-jardin-3.webp",
+   "fuente": "Pexels",
+   "id": "3705537",
+   "url": "https://www.pexels.com/photo/3705537/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-nueva-cordoba-balcon-2.webp",
+   "fuente": "Pexels",
+   "id": "6487946",
+   "url": "https://www.pexels.com/photo/6487946/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-nueva-cordoba-balcon-3.webp",
+   "fuente": "Pexels",
+   "id": "6487943",
+   "url": "https://www.pexels.com/photo/6487943/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "monoambiente-nueva-cordoba-1.webp",
+   "fuente": "Pexels",
+   "id": "6447384",
+   "url": "https://www.pexels.com/photo/6447384/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "monoambiente-nueva-cordoba-2.webp",
+   "fuente": "Pexels",
+   "id": "6447390",
+   "url": "https://www.pexels.com/photo/6447390/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "monoambiente-nueva-cordoba-3.webp",
+   "fuente": "Pexels",
+   "id": "6447383",
+   "url": "https://www.pexels.com/photo/6447383/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "ph-general-paz-1.webp",
+   "fuente": "Pexels",
+   "id": "6527029",
+   "url": "https://www.pexels.com/photo/6527029/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "ph-general-paz-2.webp",
+   "fuente": "Pexels",
+   "id": "6527032",
+   "url": "https://www.pexels.com/photo/6527032/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "ph-general-paz-3.webp",
+   "fuente": "Pexels",
+   "id": "6527036",
+   "url": "https://www.pexels.com/photo/6527036/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-cerro-de-las-rosas-1.webp",
+   "fuente": "Pexels",
+   "id": "7147291",
+   "url": "https://www.pexels.com/photo/7147291/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-cerro-de-las-rosas-2.webp",
+   "fuente": "Pexels",
+   "id": "7147290",
+   "url": "https://www.pexels.com/photo/7147290/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-cerro-de-las-rosas-3.webp",
+   "fuente": "Pexels",
+   "id": "7147299",
+   "url": "https://www.pexels.com/photo/7147299/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "oficina-centro-2.webp",
+   "fuente": "Pexels",
+   "id": "28715052",
+   "url": "https://www.pexels.com/photo/28715052/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-1.webp",
+   "fuente": "Pexels",
+   "id": "7046002",
+   "url": "https://www.pexels.com/photo/7046002/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-2.webp",
+   "fuente": "Pexels",
+   "id": "7045995",
+   "url": "https://www.pexels.com/photo/7045995/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-3.webp",
+   "fuente": "Pexels",
+   "id": "7045991",
+   "url": "https://www.pexels.com/photo/7045991/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "loft-cerro-de-las-rosas-1.webp",
+   "fuente": "Pexels",
+   "id": "7045918",
+   "url": "https://www.pexels.com/photo/7045918/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "loft-cerro-de-las-rosas-2.webp",
+   "fuente": "Pexels",
+   "id": "7045919",
+   "url": "https://www.pexels.com/photo/7045919/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "loft-cerro-de-las-rosas-3.webp",
+   "fuente": "Pexels",
+   "id": "7045913",
+   "url": "https://www.pexels.com/photo/7045913/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-general-paz-1.webp",
+   "fuente": "Pexels",
+   "id": "7533848",
+   "url": "https://www.pexels.com/photo/7533848/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-general-paz-2.webp",
+   "fuente": "Pexels",
+   "id": "7533845",
+   "url": "https://www.pexels.com/photo/7533845/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-general-paz-3.webp",
+   "fuente": "Pexels",
+   "id": "7533840",
+   "url": "https://www.pexels.com/photo/7533840/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-amoblado-1.webp",
+   "fuente": "Pexels",
+   "id": "6492402",
+   "url": "https://www.pexels.com/photo/6492402/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-amoblado-2.webp",
+   "fuente": "Pexels",
+   "id": "6492396",
+   "url": "https://www.pexels.com/photo/6492396/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-guemes-amoblado-3.webp",
+   "fuente": "Pexels",
+   "id": "6492400",
+   "url": "https://www.pexels.com/photo/6492400/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-nueva-cordoba-2amb-1.webp",
+   "fuente": "Pexels",
+   "id": "6969990",
+   "url": "https://www.pexels.com/photo/6969990/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-nueva-cordoba-2amb-2.webp",
+   "fuente": "Pexels",
+   "id": "6969993",
+   "url": "https://www.pexels.com/photo/6969993/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-nueva-cordoba-2amb-3.webp",
+   "fuente": "Pexels",
+   "id": "6969992",
+   "url": "https://www.pexels.com/photo/6969992/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-centro-1.webp",
+   "fuente": "Pexels",
+   "id": "7019013",
+   "url": "https://www.pexels.com/photo/7019013/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-centro-2.webp",
+   "fuente": "Pexels",
+   "id": "7019014",
+   "url": "https://www.pexels.com/photo/7019014/",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "depto-centro-3.webp",
+   "fuente": "Pexels",
+   "id": "7019019",
+   "url": "https://www.pexels.com/photo/7019019/",
+   "licencia": "Pexels License"
+  }
+ ]
+}
