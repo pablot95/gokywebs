@@ -2679,6 +2679,14 @@ function wabot_comercial_propuesta_fija($solucion, $cfg) {
 /** Las respuestas oficiales pedidas, resueltas para esta charla. Antes del precio, ninguna que traiga un monto. */
 function wabot_comercial_info_textos(array $claves, $conv, $cfg, $sinMontos, $texto = '', $hayOtro = false) {
     $out = [];
+    /* 2-dic (la florería de Lolo, 7 preguntas juntas): trasladar_web es la respuesta de Pablo a
+     * «¿es mía? ¿me la puedo llevar?»; con ella, titularidad y entrega_codigo dicen lo mismo con
+     * otros plazos. renovacion_pago_unico ya arranca con lo de hosting_pago_unico («incluye el primer
+     * año»). Y si va pedidos_aviso, de cobros_tienda queda solo lo de Mercado Pago. */
+    $claves = array_values(array_unique($claves));
+    if (in_array('trasladar_web', $claves, true)) $claves = array_values(array_diff($claves, ['titularidad', 'entrega_codigo']));
+    if (in_array('renovacion_pago_unico', $claves, true)) $claves = array_values(array_diff($claves, ['hosting_pago_unico']));
+    $soloMp = in_array('pedidos_aviso', $claves, true) && in_array('cobros_tienda', $claves, true);
     $tipo = (string)($conv['tipo'] ?? '');
     $extra = wabot_comercial_info_extra($cfg);
     foreach ($claves as $k) {
@@ -2700,6 +2708,7 @@ function wabot_comercial_info_textos(array $claves, $conv, $cfg, $sinMontos, $te
             }
             if ($alt !== '') $una = $alt;
         }
+        if ($k === 'cobros_tienda' && $soloMp && preg_match('/^(.+?[.!])\s/u', $una, $m)) $una = $m[1];
         $una = wabot_precio_placeholders($una, $conv, $cfg, $tipo !== '' ? $tipo : null);
         if ($sinMontos && strpos($una, '$') !== false) continue;
         $out[] = $una;

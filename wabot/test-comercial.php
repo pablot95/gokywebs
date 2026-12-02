@@ -1271,6 +1271,14 @@ foreach (['renovacion_pago_unico' => '$70.000', 'zonas_envio' => 'zonas de enví
         && in_array($k, wabot_comercial_info_claves($cfg), true) && strpos($infoTxt, "- $k:") !== false && strpos($insNuevas, $k) !== false && wabot_consultas_ejemplos($k, 3));
 }
 caso('horarios_entrega: también la fecha', mb_stripos($cfg['info']['horarios_entrega'], 'fecha') !== false);
+// Las 7 preguntas juntas (2-dic, replay con GPT real): respuestas que dicen lo mismo no salen dos veces.
+$cFlor = cv_cotizada('tienda');
+$tFlor = wabot_comercial_info_textos(['hosting_pago_unico', 'cobros_tienda', 'pedidos_aviso', 'titularidad', 'trasladar_web', 'renovacion_pago_unico', 'entrega_codigo'], $cFlor, $cfg, false);
+caso('con trasladar_web no van titularidad ni entrega_codigo; con renovacion_pago_unico no va hosting_pago_unico', count($tFlor) === 4
+    && !in_array($cfg['info']['titularidad'], $tFlor, true) && !in_array($cfg['info']['hosting_pago_unico'], $tFlor, true) && in_array($cfg['info']['trasladar_web'], $tFlor, true), json_encode($tFlor, JSON_UNESCAPED_UNICODE));
+caso('con pedidos_aviso, de cobros_tienda queda solo lo de Mercado Pago', ($tFlor[0] ?? '') === 'Sí, tus clientes pueden pagar con Mercado Pago desde la tienda.', (string)($tFlor[0] ?? ''));
+caso('cada una sola sigue igual', wabot_comercial_info_textos(['cobros_tienda'], $cFlor, $cfg, false) === [$cfg['info']['cobros_tienda']]
+    && wabot_comercial_info_textos(['titularidad'], $cFlor, $cfg, false) === [$cfg['info']['titularidad']]);
 caso('cambios extra: $10.000 por mes por 3 cambios, $60.000 más en el anual', strpos($cfg['info']['cambios_extra'], '$10.000 por mes') !== false
     && strpos($cfg['info']['cambios_extra'], '3 cambios') !== false && strpos($cfg['info']['cambios_extra'], '$60.000') !== false);
 $c = cv_cotizada('tienda');
