@@ -37,7 +37,8 @@ caso('el eco con https se reconoce como propio', wabot_eco_es_propio($eco, 'Mir�
 echo "\n=== Aviso de renovación ===\n";
 $ar = function ($s) { return (int)strtotime($s . ' -03:00'); };
 $cfg = wabot_config_load();
-$cfg['plantillas']['renovacion_por_fuera'] = array_merge((array)$cfg['plantillas']['renovacion_por_fuera'], ['activa' => true, 'automatico' => true]);
+// La oficial (2-dic: renovacion_plan_mensual_datos); una guardada con la vieja sigue hasta que Meta aprueba la nueva.
+$cfg['plantillas']['renovacion_por_fuera'] = array_merge((array)$cfg['plantillas']['renovacion_por_fuera'], wabot_textos_default()['plantillas']['renovacion_por_fuera'], ['activa' => true, 'automatico' => true]);
 $cfg['plantillas']['pago_recibido'] = array_merge((array)$cfg['plantillas']['pago_recibido'], ['activa' => true, 'automatico' => true]);
 $estadoBase = function ($ahora) {
     return [
@@ -108,7 +109,7 @@ $GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
 $cv = conv_nueva();
 $okP = wabot_enviar_plantilla($cv, 'renovacion_por_fuera', $cfg, ['nombre' => 'Juan', 'negocio' => 'Panadería Sol', 'monto' => '$20.000 por mes']);
 $pl = $GLOBALS['WABOT_TEST_PLANTILLAS'][0] ?? [];
-caso('la plantilla va con sus 3 variables en orden', $okP && ($pl[1] ?? '') === 'renovacion_plan_mensual' && ($pl[3] ?? []) === ['Juan', 'Panadería Sol', '$20.000 por mes'], json_encode($pl, JSON_UNESCAPED_UNICODE));
+caso('la plantilla va con sus 3 variables en orden', $okP && ($pl[1] ?? '') === 'renovacion_plan_mensual_datos' && ($pl[3] ?? []) === ['Juan', 'Panadería Sol', '$20.000 por mes'], json_encode($pl, JSON_UNESCAPED_UNICODE));
 $ult = end($cv['transcript']);
 caso('en el chat queda el texto con los datos', strpos((string)($ult['t'] ?? ''), 'Hola Juan, hoy se renueva el plan mensual de Panadería Sol: $20.000 por mes.') === 0, (string)($ult['t'] ?? ''));
 caso('y el bot queda apagado en ese chat (contesta Pablo)', !empty($cv['bot_off']));

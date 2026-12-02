@@ -27,14 +27,21 @@ $titulos = function () use (&$avisos) { return array_column($avisos, 0); };
 
 echo "=== Las plantillas ===\n";
 $p = wabot_config_load()['plantillas'];
-caso('último intento: pagar por transferencia, sin el plazo (30-nov)', ($p['cobro_rechazado_ultimo']['nombre'] ?? '') === 'cobro_rechazado_pagar_transferencia'
+caso('último intento: pagar por transferencia, sin el plazo (30-nov)', ($p['cobro_rechazado_ultimo']['nombre'] ?? '') === 'cobro_rechazado_transferencia_datos'
     && strpos($p['cobro_rechazado_ultimo']['texto'], '48 hs') === false && strpos($p['cobro_rechazado_ultimo']['texto'], 'transferencia') !== false);
 caso('aviso de 48 h: nombre, negocio, monto', ($p['aviso_pago_48h']['params'] ?? []) === ['nombre', 'negocio', 'monto']);
 // 30-nov (Pablo: «es muy agresivo… que sea algo más amigable»): el plazo sigue, sin «Tenés 48 hs» ni «se da de baja».
 // Esa tarde: «7 días y que no sean 48hs si no una semana más» → pago_pendiente_una_semana.
-caso('aviso amable: plantilla de una semana, sin amenaza', ($p['aviso_pago_48h']['nombre'] ?? '') === 'pago_pendiente_una_semana'
+caso('aviso amable: plantilla de una semana, sin amenaza', ($p['aviso_pago_48h']['nombre'] ?? '') === 'pago_pendiente_semana_datos'
     && strpos($p['aviso_pago_48h']['texto'], 'en los próximos 7 días') !== false && strpos($p['aviso_pago_48h']['texto'], 'Tenés 48 hs') === false
     && strpos($p['aviso_pago_48h']['texto'], 'se da de baja') === false);
+// 2-dic: los cuatro avisos de cobro llevan los datos de la cuenta en renglones (Alias / CVU / Nombre).
+// (los textos oficiales: una guardada con el nombre viejo sigue hasta que Meta aprueba las nuevas)
+$pd = wabot_textos_default()['plantillas'];
+foreach (['renovacion_por_fuera', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'aviso_pago_48h'] as $k)
+    caso("$k: Alias, CVU y Nombre en renglones", strpos($pd[$k]['texto'], "Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi") !== false && strpos($pd[$k]['texto'], 'al alias gokywebs') === false);
 caso('servicio dado de baja: nombre y negocio', ($p['servicio_dado_de_baja']['params'] ?? []) === ['nombre', 'negocio']);
 
 echo "\n=== Pagan por afuera: recordatorio → 7 días → aviso → una semana → dar de baja ===\n";

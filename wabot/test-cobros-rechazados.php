@@ -23,8 +23,10 @@ $GLOBALS['WABOT_TEST_VINCULOS_CRUZADOS'] = [];
 
 echo "=== La plantilla ===\n";
 $p = (array)wabot_config_load()['plantillas']['cobro_rechazado'];
-caso('existe con el nombre de Meta', ($p['nombre'] ?? '') === 'cobro_rechazado_cuota_mensual');
-caso('ofrece pagar por transferencia al alias', strpos($p['texto'], 'transferencia al alias gokywebs') !== false);
+caso('existe con el nombre de Meta (2-dic: la de los datos completos)', ($p['nombre'] ?? '') === 'cobro_rechazado_cuota_datos');
+caso('ofrece pagar por transferencia con alias, CVU y nombre', strpos($p['texto'], "Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi") !== false);
 caso('tres variables: nombre, negocio, monto', ($p['params'] ?? []) === ['nombre', 'negocio', 'monto']);
 caso('el texto usa las tres', strpos($p['texto'], '{nombre}') !== false && strpos($p['texto'], '{negocio}') !== false && strpos($p['texto'], '{monto}') !== false);
 

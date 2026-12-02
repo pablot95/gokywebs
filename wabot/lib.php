@@ -233,6 +233,14 @@ function wabot_plantilla_restaurar_saltos($texto, $oficial) {
     return str_replace(["\r", "\n"], '', $oficial) === $texto ? $oficial : $texto;
 }
 
+/** Las plantillas de cobro de antes del 2-dic (con «al alias gokywebs» en la frase), por clave. */
+const WABOT_PLANTILLAS_COBRO_VIEJAS = [
+    'renovacion_por_fuera'   => 'renovacion_plan_mensual',
+    'cobro_rechazado'        => 'cobro_rechazado_cuota_mensual',
+    'cobro_rechazado_ultimo' => 'cobro_rechazado_pagar_transferencia',
+    'aviso_pago_48h'         => 'pago_pendiente_una_semana',
+];
+
 function wabot_config_load() {
     wabot_ensure_dirs();
     require_once __DIR__ . '/textos.php';
@@ -306,6 +314,19 @@ function wabot_config_load() {
     if (is_array($resumen) && trim((string)($resumen['nombre'] ?? '')) === 'reporte_mensual_web') {
         $nuevo = wabot_textos_default()['plantillas']['reporte_mensual_web'];
         foreach (['nombre', 'params', 'texto'] as $k) $cfg['plantillas']['reporte_mensual_web'][$k] = $nuevo[$k];
+    }
+    /* 2-dic (Pablo: «que el alias, en los pasos de seguimiento de pagos, se pase así: Alias: /
+     * CVU: / Nombre:»): las cuatro plantillas de cobro pasan a las nuevas *_datos, recién cuando
+     * Meta las aprobó (plantillas-cobro-datos.php estado deja la marca con la categoría que les dio).
+     * Hasta entonces sigue la guardada. Lo prendido/apagado queda como estaba. */
+    $cobroDatos = json_decode((string)@file_get_contents(WABOT_DATA . '/migrated/cobro-datos-aprobadas.json'), true);
+    if (is_array($cobroDatos)) {
+        foreach (WABOT_PLANTILLAS_COBRO_VIEJAS as $clave => $vieja) {
+            if (!isset($cobroDatos[$clave]) || trim((string)($cfg['plantillas'][$clave]['nombre'] ?? '')) !== $vieja) continue;
+            $nuevo = wabot_textos_default()['plantillas'][$clave];
+            foreach (['nombre', 'params', 'texto'] as $k) $cfg['plantillas'][$clave][$k] = $nuevo[$k];
+            $cfg['plantillas'][$clave]['categoria'] = (string)$cobroDatos[$clave];
+        }
     }
     foreach (wabot_textos_default()['plantillas'] as $clave => $oficial) {
         if (isset($cfg['plantillas'][$clave]['texto'])) {

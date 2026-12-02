@@ -667,29 +667,45 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
             'boton' => [],
             'texto' => "Hola! Te enviamos la primera propuesta para la web de {negocio} que pediste en nuestro formulario.\n\nPodés verla acá:\nhttps://gokywebs.com/demo/{slug}\n\nTiene dos modelos: en la parte inferior podés cambiar de uno a otro. Cuando la veas, contanos por este chat cuál preferís.",
         ],
+        // 2-dic (Pablo: «que el alias se pase así: Alias: / CVU: / Nombre:»): las cuatro de cobro
+        // (renovacion_por_fuera, cobro_rechazado, cobro_rechazado_ultimo, aviso_pago_48h) son las *_datos,
+        // con los datos en renglones. Se crean con plantillas-cobro-datos.php; hasta que Meta las aprueba
+        // sigue la guardada con el nombre de antes (wabot_config_load, WABOT_PLANTILLAS_COBRO_VIEJAS).
         // Utilidad (25-oct): el día del cobro, a los del plan mensual que pagan por
         // afuera de Mercado Pago (renovacion.php). Apagada hasta que Meta la apruebe.
         'renovacion_por_fuera' => [
-            'nombre' => 'renovacion_plan_mensual',
+            'nombre' => 'renovacion_plan_mensual_datos',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => false,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => 'Hola {nombre}, hoy se renueva el plan mensual de {negocio}: {monto}. Podés transferir al alias gokywebs y mandarnos el comprobante por este chat. ¡Gracias!',
+            'texto' => "Hola {nombre}, hoy se renueva el plan mensual de {negocio}: {monto}. Podés pagarlo por transferencia a estos datos:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Después mandanos el comprobante por este chat. ¡Gracias!",
         ],
         // Utilidad (12-nov): el día siguiente al primer cobro rechazado de la suscripción
         // de Mercado Pago, uno solo por cobro (cobros-rechazados.php). Creada por la API
         // el 12-nov (id 3880416228764993), con la opción de pagar por transferencia
         // (Pablo, 12-nov). La primera, cobro_rechazado_plan_mensual, quedó sin usar.
         'cobro_rechazado' => [
-            'nombre' => 'cobro_rechazado_cuota_mensual',
+            'nombre' => 'cobro_rechazado_cuota_datos',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => 'Hola {nombre}, te aviso que Mercado Pago no pudo cobrar la cuota mensual de la web de {negocio} ({monto}). Revisá que la tarjeta tenga fondos o esté vigente: Mercado Pago lo vuelve a intentar en los próximos días. Si querés cambiar el medio de pago, lo hacés desde la app de Mercado Pago, en Suscripciones. Si preferís, también podés pagar por transferencia al alias gokywebs y mandarnos el comprobante por este chat. Cualquier duda, escribinos por acá.',
+            'texto' => "Hola {nombre}, te aviso que Mercado Pago no pudo cobrar la cuota mensual de la web de {negocio} ({monto}). Revisá que la tarjeta tenga fondos o esté vigente: Mercado Pago lo vuelve a intentar en los próximos días. Si querés cambiar el medio de pago, lo hacés desde la app de Mercado Pago, en Suscripciones. Si preferís, también podés pagar por transferencia a estos datos:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Y mandarnos el comprobante por este chat. Cualquier duda, escribinos por acá.",
         ],
         // Utilidad (23-nov, Pablo: «si vencen todos los intentos, dar opción de pagar con
         // transferencia; si en 48 hs no paga, se da de baja el servicio»): el último intento de
@@ -700,13 +716,19 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         // los 2 días dar aviso de 48hs»): cobro_rechazado_pagar_transferencia, sin el plazo (id
         // 1131035096482550); el de 48 h sale aparte (aviso_pago_48h). cobro_rechazado_final_48h quedó sin usar.
         'cobro_rechazado_ultimo' => [
-            'nombre' => 'cobro_rechazado_pagar_transferencia',
+            'nombre' => 'cobro_rechazado_transferencia_datos',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => 'Hola {nombre}, Mercado Pago hizo el último intento de cobrar la cuota mensual de la web de {negocio} ({monto}) y no pudo, así que no lo va a volver a intentar. Para seguir con el servicio, podés pagarla por transferencia al alias gokywebs y mandarnos el comprobante por este chat. Cualquier duda, escribinos por acá.',
+            'texto' => "Hola {nombre}, Mercado Pago hizo el último intento de cobrar la cuota mensual de la web de {negocio} ({monto}) y no pudo, así que no lo va a volver a intentar. Para seguir con el servicio, podés pagarla por transferencia a estos datos:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Después mandanos el comprobante por este chat. Cualquier duda, escribinos por acá.",
         ],
         // Utilidad (23-nov): el aviso de 48 h para pagar. Pagan por afuera: 7 días después del
         // recordatorio sin pago (renovacion.php). Cancelaron la suscripción: el día que se termina
@@ -718,13 +740,19 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         // (id 4709080046079854), «en los próximos 7 días» (WABOT_PLAZO_AVISO_HORAS). pago_pendiente_plan_mensual
         // (2 días) salió solo a Julieta Ledesma, que tiene 48 h por pedido de Pablo.
         'aviso_pago_48h' => [
-            'nombre' => 'pago_pendiente_una_semana',
+            'nombre' => 'pago_pendiente_semana_datos',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => 'Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir al alias gokywebs en los próximos 7 días así la web sigue en línea sin cortes. Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!',
+            'texto' => "Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir a estos datos en los próximos 7 días así la web sigue en línea sin cortes:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
         ],
         // Utilidad: el servicio quedó dado de baja. Sale al anotar la web en Bajas (webs-bajas.php
         // agregar), con cualquier baja (30-nov, Pablo: «aclarando que la web se puede reactivar cuando
