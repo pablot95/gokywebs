@@ -458,6 +458,17 @@ $r = turno('Si dale, y me gustaría otra web para venta de productos', $c, $cfg)
 caso('acepta la demo y pide otra web en el mismo mensaje → el precio de las dos y el formulario (no se calla)',
     count($r) === 3 && strpos($r[1], 'Por las dos webs (las dos son tienda online)') === 0 && strpos($r[1], '$50.000 por mes por las dos') !== false
     && con_form([$r[2]]) && !empty($c['link_form_enviado']) && ($c['comercial_dos_webs']['anual'] ?? '') === '$330.000', json_encode($r, JSON_UNESCAPED_UNICODE));
+// Gabriel - Estilo Argentino (2-dic 08:56): con el precio de las dos ya dado, «Si por favor» repetía el bloque.
+$c = cv();
+oa([dc(['accion' => 'cotizar', 'solucion' => 'informativa', 'segunda_solucion' => 'tienda',
+        'mensajes' => ['Buenísimo, podemos armarte dos webs separadas: el salón de eventos y el restaurante'], 'ficha' => ['rubro' => 'tu salón y tu restaurante']])]);
+turno('Es para un salón de eventos y un restaurante, por separado', $c, $cfg);
+oa([dc(['accion' => 'formulario', 'solucion' => 'informativa', 'segunda_solucion' => 'tienda', 'intencion' => 'acepta', 'mensajes' => []])]);
+$r = turno('Si por favor', $c, $cfg);
+caso('acepta la demo con el precio de las dos ya dado → solo el pedido de datos, sin repetir el precio',
+    count($r) === 1 && con_form($r) && strpos(implode(' ', $r), 'Por las dos webs') === false && ($c['comercial_dos_webs']['mensual'] ?? '') === '$40.000',
+    json_encode($r, JSON_UNESCAPED_UNICODE));
+
 $c = cv_cotizada();
 oa([dc(['accion' => 'cotizar', 'solucion' => 'tienda', 'segunda_solucion' => 'crm'])]);
 $r = turno('Y aparte quiero un sistema para manejar los clientes', $c, $cfg);

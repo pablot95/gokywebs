@@ -2634,6 +2634,15 @@ function wabot_comercial_dos_webs_armar(array $d, $sol, $conv, $cfg) {
     return ['texto' => $texto, 'resumen' => ['soluciones' => [$primera, $seg], 'ts' => time()] + $montos];
 }
 
+/** ¿Ya le pasamos el precio de estas mismas dos webs (en cualquier orden) y los mismos montos? */
+function wabot_comercial_dos_webs_ya_dadas($conv, array $resumen) {
+    $prev = is_array($conv['comercial_dos_webs'] ?? null) ? $conv['comercial_dos_webs'] : null;
+    if (!$prev) return false;
+    $a = (array)($prev['soluciones'] ?? []); $b = (array)($resumen['soluciones'] ?? []);
+    sort($a); sort($b);
+    return $a === $b && ($prev['anual'] ?? null) === ($resumen['anual'] ?? null) && ($prev['mensual'] ?? null) === ($resumen['mensual'] ?? null);
+}
+
 /** El bloque con el precio de las dos webs, o '' si no se puede armar. */
 function wabot_comercial_dos_webs_texto($solA, $solB, array $montos, $cfg) {
     $plantilla = trim((string)($cfg['comercial']['dos_webs_planes'] ?? ''));
@@ -2903,7 +2912,11 @@ function wabot_comercial_construir($d, $texto, $conv, $cfg) {
             foreach (wabot_comercial_info_textos($d['info_claves'], $c, $cfg, $cot === null, $texto, true) as $t) $msgs[] = ['t' => $t, 'efecto' => 'info'];
             foreach ($d['mensajes'] as $m) $msgs[] = ['t' => $m, 'efecto' => 'texto'];
             // Acepta la demo y pide otra web en el mismo mensaje (Pablo, 10-oct): el precio de las dos y el formulario.
-            if ($dos = wabot_comercial_dos_webs_armar($d, $sol, $c, $cfg)) {
+            /* Gabriel - Estilo Argentino (2-dic 08:56): con el precio de las dos ya dado,
+             * «Si por favor» trajo la segunda_solucion de vuelta y el bloque salió repetido
+             * antes del pedido de datos. Si es el mismo par, solo va lo que sigue. */
+            if (($dos = wabot_comercial_dos_webs_armar($d, $sol, $c, $cfg))
+                && !wabot_comercial_dos_webs_ya_dadas($c, $dos['resumen'])) {
                 $resumen['dos_webs'] = $dos['resumen'];
                 $msgs[] = ['t' => $dos['texto'], 'efecto' => 'dos_webs'];
             }
