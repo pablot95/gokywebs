@@ -1402,8 +1402,9 @@ function wabot_comercial_texto_posterga($texto) {
     $t = wabot_normalizar_frase((string)$texto);
     if ($t === '') return false;
     if (function_exists('wabot_fecha_prometida') && wabot_fecha_prometida($texto) !== '') return true;
-    return (bool)preg_match('/\b(te|le|les) (contesto|aviso|confirmo|vuelvo a escribir)\b|\b(despues|luego|mas tarde) te (escribo|hablo|digo|cuento)\b'
-        . '|\b(lo|la) (pienso|pensamos|analiz\w*|convers\w*|charl\w*|consulto|consultamos|hablo|hablamos)\b'
+    return (bool)preg_match('/\b(te|le|les) (contesto|contestamos|aviso|avisamos|confirmo|confirmamos|vuelvo a escribir)\b|\b(despues|luego|mas tarde) te (sigo )?(escribo|escribiendo|hablo|hablando|digo|cuento)\b|\bte sigo (hablando|escribiendo)\b'
+        . '|\b(primero|despues|luego) (lo|la) (miro|veo|reviso|leo)\b|\b(lo|la) (miro|veo|reviso|leo)( con calma| tranquil\w*| bien)?$'
+        . '|\b(lo|la) (pienso|pensamos|analiz\w*|convers\w*|charl\w*|consulto|consultamos|hablo|hablamos|ablo|ablamos)\b'
         . '|\b(dejame|dejeme|dejenme|dame|denme) (que|q|ver|pensar\w*|armar|preparar|analizar|consultar|unos dias|un tiempo)\b'
         . '|\bcuando (me decida|lo decida|lo tenga|lo tengamos|tenga|pueda|junte|cobre)\b|\b(mas adelante|otro dia|otro momento|la semana que viene|el mes que viene)\b'
         . '|\bme (comunico|contacto)\b|\bte vuelvo\b/u', $t);
