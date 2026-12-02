@@ -57,12 +57,34 @@ function wabot_datos_demo_norm($texto) {
 function wabot_datos_demo_lista($conv, $cfg) {
     $lista = (array)($cfg['datos_demo_lista'] ?? []);
     if (wabot_canal($conv) === 'instagram') $lista = array_merge($lista, (array)($cfg['datos_demo_lista_instagram'] ?? []));
+    /* 2-dic (Pablo: «No repetir lo que ya dio»): lo que la charla ya sabe no se vuelve a pedir. */
+    $sabe = wabot_datos_demo_sabido($conv);
     $out = [];
     foreach ($lista as $l) {
         $l = trim(ltrim(trim((string)$l), "-–• "));
-        if ($l !== '') $out[] = $l;
+        if ($l === '') continue;
+        $n = wabot_datos_demo_norm($l);
+        if ($sabe['nombre'] && preg_match('/\bnombre\b/u', $n) && !preg_match('/\bwhatsapp\b/u', $n)) continue;
+        if ($sabe['rubro'] && preg_match('/\b(que ofreces|ofreces|productos o servicios|a que te dedicas|rubro)\b/u', $n)) continue;
+        if ($sabe['instagram'] && preg_match('/\binstagram\b/u', $n) && !preg_match('/\bwhatsapp\b/u', $n)) continue;
+        $out[] = $l;
     }
     return $out;
+}
+
+/**
+ * Lo que la charla ya sabe antes de pedir los datos: el nombre del negocio, qué ofrece (la
+ * descripción o la ficha del precio) y su Instagram. Lo usan el pedido (para no volver a pedirlo)
+ * y wabot_datos_demo_faltan.
+ */
+function wabot_datos_demo_sabido($conv) {
+    $nombre = trim((string)($conv['nombre_negocio'] ?? ''));
+    if ($nombre === '' && !empty($conv['brief']['marca'])) $nombre = trim((string)$conv['brief']['marca']);
+    $f = function_exists('wabot_ficha') ? wabot_ficha($conv) : [];
+    $descripcion = trim((string)($conv['descripcion'] ?? ''));
+    $rubro = ($descripcion !== '' && !(function_exists('wabot_descripcion_generica') && wabot_descripcion_generica($descripcion)))
+        || trim((string)($f['que_vende'] ?? '')) !== '' || trim((string)($f['rubro'] ?? '')) !== '';
+    return ['nombre' => $nombre !== '', 'rubro' => $rubro, 'instagram' => wabot_datos_demo_instagram_charla($conv) !== ''];
 }
 
 /**
@@ -75,7 +97,13 @@ function wabot_datos_demo_texto($conv, $cfg) {
     if (wabot_channel_user_id($conv) === '') return '';
     $intro = trim((string)($cfg['datos_demo_pedido'] ?? ''));
     if ($intro === '') return '';
-    $lista = implode("\n", array_map(function ($l) { return '- ' . $l; }, wabot_datos_demo_lista($conv, $cfg)));
+    $lineas = wabot_datos_demo_lista($conv, $cfg);
+    // Ya sabe todo lo de la lista (2-dic): nada que pedir, solo lo opcional y un «listo».
+    if (!$lineas) {
+        $sabido = trim((string)($cfg['datos_demo_pedido_sabido'] ?? ''));
+        if ($sabido !== '') return trim(function_exists('wabot_personalizar') ? wabot_personalizar($sabido, $conv) : $sabido);
+    }
+    $lista = implode("\n", array_map(function ($l) { return '- ' . $l; }, $lineas));
     $texto = strpos($intro, '{lista}') !== false ? str_replace('{lista}', $lista, $intro) : rtrim($intro) . "\n" . $lista;
     return trim(function_exists('wabot_personalizar') ? wabot_personalizar($texto, $conv) : $texto);
 }
@@ -89,8 +117,11 @@ function wabot_texto_pide_datos_demo($texto, $cfg = null) {
     $t = wabot_datos_demo_norm($texto);
     if ($t === '') return false;
     $candidatos = [];
-    $fabrica = function_exists('wabot_textos_default') ? (string)(wabot_textos_default()['datos_demo_pedido'] ?? '') : '';
-    foreach ([(string)($cfg['datos_demo_pedido'] ?? ''), $fabrica] as $intro) {
+    $def = function_exists('wabot_textos_default') ? wabot_textos_default() : [];
+    // El pedido de siempre y el de «ya sé todo» (2-dic), el configurado y el de fábrica.
+    $intros = [(string)($cfg['datos_demo_pedido'] ?? ''), (string)($def['datos_demo_pedido'] ?? ''),
+               (string)($cfg['datos_demo_pedido_sabido'] ?? ''), (string)($def['datos_demo_pedido_sabido'] ?? '')];
+    foreach ($intros as $intro) {
         $primera = trim((string)(explode("\n", str_replace('{lista}', '', $intro))[0] ?? ''));
         $n = wabot_datos_demo_norm($primera);
         // Con la mitad de la primera línea alcanza: una coma o un punto cambiados no lo esconden.
@@ -409,17 +440,11 @@ function wabot_datos_demo_faltan($conv, array $d) {
     // Leído por reglas (sin IA) el texto entero ya quedó como resumen: pedirle «el nombre» que acaba de escribir sería absurdo; lo ve Pablo en la ficha.
     if (!empty($d['_reglas'])) return [];
     $faltan = [];
-    $nombre = $d['nombre_negocio'] !== '' ? $d['nombre_negocio'] : trim((string)($conv['nombre_negocio'] ?? ''));
-    if ($nombre === '' && !empty($conv['brief']['marca'])) $nombre = trim((string)$conv['brief']['marca']);
+    $sabe = wabot_datos_demo_sabido($conv);
     // Pidió la demo con contenido de ejemplo (11-nov, Mica: «podrías prepararla con otros datos»)
     // o nos dejó elegir / nos mandó a su Instagram (12-nov): sin su nombre se arma igual.
-    if ($nombre === '' && empty($d['_ejemplo']) && empty($d['_delega'])) $faltan[] = 'el nombre de tu negocio o marca';
-    $f = function_exists('wabot_ficha') ? wabot_ficha($conv) : [];
-    $descripcion = trim((string)($conv['descripcion'] ?? ''));
-    $sabeRubro = $d['resumen'] !== ''
-        || ($descripcion !== '' && !(function_exists('wabot_descripcion_generica') && wabot_descripcion_generica($descripcion)))
-        || trim((string)($f['que_vende'] ?? '')) !== '' || trim((string)($f['rubro'] ?? '')) !== '';
-    if (!$sabeRubro) $faltan[] = 'un resumen de lo que ofrecés';
+    if ($d['nombre_negocio'] === '' && !$sabe['nombre'] && empty($d['_ejemplo']) && empty($d['_delega'])) $faltan[] = 'el nombre de tu negocio o marca';
+    if ($d['resumen'] === '' && !$sabe['rubro']) $faltan[] = 'un resumen de lo que ofrecés';
     return $faltan;
 }
 
@@ -828,6 +853,12 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
     if ($esperando && wabot_datos_demo_es_acuse($ultimo, $min >= WABOT_DATOS_DEMO_ESPERA_LARGA_MIN)) {
         wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($conv), 'motivo' => 'acuse']);
         return wabot_datos_demo_resolver($conv['datos_demo_parcial'], $conv, $cfg);
+    }
+    /* 2-dic: el pedido salió sin nada que pedir (la charla ya sabía nombre, qué ofrece e
+     * Instagram: «decime "listo" y arrancamos») y contesta «dale» / «listo»: se arma con lo sabido. */
+    if (!$esperando && !wabot_datos_demo_lista($conv, $cfg) && wabot_datos_demo_es_acuse($todo)) {
+        wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($conv), 'motivo' => 'sabido']);
+        return wabot_datos_demo_resolver(wabot_datos_demo_normalizar(['es_datos' => true]), $conv, $cfg);
     }
     // Lo obvio sin gastar una llamada: una pregunta corta o un «dale» no son los datos.
     if (wabot_datos_demo_es_acuse_o_posterga($esperando ? $ultimo : $todo)) {

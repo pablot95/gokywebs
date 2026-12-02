@@ -37,7 +37,7 @@ $GLOBALS['TC_DICE_RUBRO'] = true;
 $GLOBALS['WABOT_TEST_DATOS_DEMO_ESPERA_ARCHIVO'] = $tmp . '/datos-demo-espera.json';
 @unlink($GLOBALS['WABOT_TEST_DATOS_DEMO_ESPERA_ARCHIVO']);
 
-const INTRO = 'Para armar la demo necesito los siguientes datos';
+const INTRO = 'Para armar la demo necesito';   // 2-dic: el pedido corto («…necesito:» + 3 líneas)
 
 /** Una decisión del modelo comercial, con lo que no se pasa en blanco. */
 function dc(array $d = []) {
@@ -128,15 +128,32 @@ function espera_pasa(&$c, $min) {
 echo "— 1. El pedido de datos (textos.php) —\n";
 $c = cv();
 $pedido = wabot_datos_demo_texto($c, $cfg);
-caso('empieza con el texto de Pablo', str_starts_with($pedido, INTRO) && str_contains($pedido, 'no son todos obligatorios'), $pedido);
-caso('lista los 7 datos del formulario, con guion', preg_match_all('/^- /m', $pedido) === 7, $pedido);
-caso('nombre, qué ofrece, Instagram, colores, referencia, incluir, fotos', str_contains($pedido, 'Nombre de tu negocio') && str_contains($pedido, 'Instagram') && str_contains($pedido, 'Colores')
-    && str_contains($pedido, 'referencia') && str_contains($pedido, 'sí o sí') && str_contains($pedido, 'fotos'));
+// 2-dic (Pablo: «Pedido corto»): nombre, qué ofrece e Instagram; logo, fotos y colores como opcionales.
+caso('empieza con el pedido corto', str_starts_with($pedido, 'Para armar la demo necesito:') && str_contains($pedido, 'No es obligatorio'), $pedido);
+caso('pide 3 datos, con guion', preg_match_all('/^- /m', $pedido) === 3, $pedido);
+caso('nombre, qué ofrece e Instagram; logo, fotos y colores aparte', str_contains($pedido, 'Nombre de tu negocio') && str_contains($pedido, 'Qué ofrecés')
+    && str_contains($pedido, 'Instagram') && str_contains($pedido, 'sumá logo, fotos o colores') && !preg_match('/^- .*(Colores|referencia|sí o sí)/mu', $pedido), $pedido);
 caso('sin el link del formulario', !tiene_form([$pedido]));
 caso('en WhatsApp no pide el número', !str_contains($pedido, 'WhatsApp'));
 $ig = cv('IGTEST001', ['canal' => 'instagram']);
 $pedidoIg = wabot_datos_demo_texto($ig, $cfg);
-caso('en Instagram suma el WhatsApp (8 líneas)', preg_match_all('/^- /m', $pedidoIg) === 8 && str_contains($pedidoIg, 'WhatsApp'), $pedidoIg);
+caso('en Instagram suma el WhatsApp (4 líneas)', preg_match_all('/^- /m', $pedidoIg) === 4 && str_contains($pedidoIg, 'WhatsApp'), $pedidoIg);
+// 2-dic (Pablo: «No repetir lo que ya dio»): lo que la charla ya sabe no se pide.
+$sabeNombre = cv('5491100009011TEST', ['nombre_negocio' => 'Pelu Mari', 'descripcion' => 'Peluquería: cortes, color y peinados']);
+$p2 = wabot_datos_demo_texto($sabeNombre, $cfg);
+caso('con nombre y rubro sabidos, solo pide el Instagram', preg_match_all('/^- /m', $p2) === 1 && str_contains($p2, '- Instagram') && wabot_texto_pide_datos_demo($p2, $cfg), $p2);
+wabot_conv_transcript($sabeNombre, 'cliente', 'Mi insta es instagram.com/pelumari.ok');
+$p3 = wabot_datos_demo_texto($sabeNombre, $cfg);
+caso('con todo sabido: nada que pedir, «decime listo»', !str_contains($p3, '- ') && str_contains($p3, 'ya tengo lo necesario') && str_contains($p3, 'listo'), $p3);
+caso('igual cuenta como el pedido de los datos', wabot_texto_pide_datos_demo($p3, $cfg));
+caso('el pedido de antes (7 puntos) se sigue reconociendo', wabot_texto_pide_datos_demo("Para armar la demo necesito los siguientes datos, no son todos obligatorios pero cuanto más nos pases, más personalizada quedará:
+- Nombre", $cfg));
+wabot_conv_transcript($sabeNombre, 'bot', $p3);
+caso('anota el pedido', (int)($sabeNombre['datos_pedidos_ts'] ?? 0) > 0);
+oa([dc(['accion' => 'responder', 'mensajes' => ['¡Genial!']])]);
+$r3 = turno('Dale', $sabeNombre, $cfg);
+caso('un «dale» arma la ficha con lo sabido, sin leer con GPT', !empty($sabeNombre['lead_creado']) && ($sabeNombre['nombre_negocio'] ?? '') === 'Pelu Mari'
+    && count(pedidos_datos()) === 0 && str_starts_with((string)($r3[0] ?? ''), 'Perfecto'), implode(' | ', (array)$r3));
 $hecho = cv('5491100009003TEST', ['form_completado_ts' => time() - 100]);
 caso('al que ya mandó los datos no se le vuelven a pedir', wabot_datos_demo_texto($hecho, $cfg) === '');
 caso('el detector reconoce el pedido', wabot_texto_pide_datos_demo($pedido) && wabot_texto_pide_datos_demo($pedido, $cfg));

@@ -1120,16 +1120,23 @@ Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
     'datos_demo_espera_min' => 120,
     // Con la espera larga, la primera vez que manda datos (la confirmación sale cuando se arma la ficha). Texto mío, no de Pablo.
     'datos_demo_anotado' => '¡Anotado! Si tenés algo más para sumar (logo, fotos, colores), mandalo por acá. Te confirmo cuando arrancamos con la demo.',
-    'datos_demo_pedido' => "Para armar la demo necesito los siguientes datos, no son todos obligatorios pero cuanto más nos pases, más personalizada quedará:\n{lista}",
+    /* 2-dic (Pablo eligió «Pedido corto» y «No repetir lo que ya dio», tras la auditoría
+     * formulario vs. chat del 1-dic: la lista de 7 puntos parecía tarea pendiente). Solo lo
+     * necesario para arrancar; logo, fotos y colores como opcionales. Las líneas que la charla
+     * ya sabe (nombre, qué ofrece, Instagram) no se piden: wabot_datos_demo_lista. Antes:
+     * «…necesito los siguientes datos, no son todos obligatorios pero cuanto más nos pases,
+     * más personalizada quedará:» + nombre, qué ofrece, Instagram, colores, web de referencia,
+     * cosas a incluir sí o sí, logo y fotos. El detector (wabot_texto_pide_datos_demo) reconoce
+     * los dos por la primera línea. */
+    'datos_demo_pedido' => "Para armar la demo necesito:\n{lista}\n\nSi querés, sumá logo, fotos o colores de tu marca. No es obligatorio: con lo de arriba ya arrancamos.",
     'datos_demo_lista' => [
         'Nombre de tu negocio o marca',
         'Qué ofrecés (productos o servicios), en pocas líneas',
-        'Instagram del negocio',
-        'Colores de tu marca',
-        'Alguna web que te guste como referencia',
-        'Cosas que quieras incluir sí o sí (galería, mapa, horarios…)',
-        'Logo y fotos de tus productos, tu local o tus trabajos',
+        'Instagram del negocio, si tenés',
     ],
+    /* La charla ya sabe el nombre, qué ofrece y el Instagram: no queda nada que pedir. Texto mío
+     * (no de Pablo). Con un «dale»/«listo» se arma la ficha (wabot_datos_demo_turno). */
+    'datos_demo_pedido_sabido' => "Con lo que me contaste ya tengo lo necesario para armar la demo.\n\nSi querés, sumá logo, fotos o colores de tu marca. Si no, decime «listo» y arrancamos.",
     // En Instagram se suma: del IGSID no sale ningún teléfono y la demo se entrega por WhatsApp.
     'datos_demo_lista_instagram' => ['Tu número de WhatsApp, para mandarte la demo por ahí'],
     // Con los datos recibidos, en el mismo turno (reemplaza a la confirmación de los 5 minutos). {entrega} como en form_confirmacion.
