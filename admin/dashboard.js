@@ -620,8 +620,11 @@ const ERRORES_FIRESTORE = /missing or insufficient permissions|quota exceeded|re
 // propia web, pero el código no es nuestro.
 // 17-nov: Firefox en iPhone ("window.__firefox__.reader", "Can't find variable: __firefox__") y las
 // billeteras cripto / navegadores con billetera ("window.ethereum.selectedAddress = undefined").
-const ERRORES_INYECTADOS = /_META\b|IABInnerFrame|__gCrWeb|webkit\.messageHandlers|__firefox__|\bethereum\b/;
+// 2-dic: el puente que esperan apps y navegadores de algunos celulares (HiBrowser de Infinix en
+// Todo Pernil: "WebViewJavascriptBridge is not defined" desde un script inyectado, "at <anonymous>").
+const ERRORES_INYECTADOS = /_META\b|IABInnerFrame|__gCrWeb|webkit\.messageHandlers|__firefox__|\bethereum\b|WebViewJavascriptBridge/;
 const ERRORES_INYECTADOS_EXTENSION = /__firefox__|\bethereum\b/;
+const ERRORES_INYECTADOS_CELULAR = /WebViewJavascriptBridge/;
 
 // El hosting que no atiende un momento (31-oct: Hostinger dio 429 a tienda.js en Hizterik y
 // Tienda de Botines, y 503 a integraciones.php en Reina Momo; al rato todo daba 200): 429 es que
@@ -676,6 +679,7 @@ function erroresPorQueMenor(d) {
     }
     if (d.tipo === "fetch") return "falló un servicio externo";
     if (ERRORES_INYECTADOS_EXTENSION.test(String(d.msg || "") + " " + String(d.stack || ""))) return "lo mete el navegador del visitante (Firefox de iPhone o billetera cripto)";
+    if (ERRORES_INYECTADOS_CELULAR.test(String(d.msg || "") + " " + String(d.stack || ""))) return "lo mete el navegador o la app del celular del visitante";
     if (ERRORES_INYECTADOS.test(String(d.msg || "") + " " + String(d.stack || ""))) return "lo mete el navegador de Instagram/Facebook";
     return "no viene del código de la web";
 }
