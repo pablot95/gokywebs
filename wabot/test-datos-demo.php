@@ -732,7 +732,13 @@ $cfg['datos_demo_espera_min'] = 120;
 $c = cv_con_pedido();
 oa([], [dd(['nombre_negocio' => 'Zapas Lanús', 'resumen' => 'Zapatillas'])]);
 $r = turno('Zapas Lanús, vendemos zapatillas', $c, $cfg);
-caso('con los primeros datos le acusa recibo, sin confirmar la demo', count($r) === 1 && str_starts_with((string)$r[0], '¡Anotado!') && empty($c['lead_creado']) && wabot_datos_demo_espera_sigue($c), implode(' | ', $r));
+// 2-dic (Pablo: «tiene que darle tiempo para pasar las cosas!!!»): el acuse ya no sale en el momento.
+caso('con los primeros datos no contesta en el momento: le da tiempo a mandar el resto', $r === [] && empty($c['lead_creado']) && wabot_datos_demo_espera_sigue($c), implode(' | ', $r));
+caso('a los 5 minutos todavía no le escribe', espera_pasa($c, 5) === null && empty($c['datos_demo_anotado_ts']));
+$r = espera_pasa($c, 10);
+caso('a los 10 minutos sin escribir le acusa recibo, sin confirmar la demo', is_array($r) && count($r) === 1 && str_starts_with((string)$r[0], 'Anotado!') && empty($c['lead_creado']) && wabot_datos_demo_espera_sigue($c), json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('el acuse sin «¡» y anotado en la charla', !str_contains((string)($r[0] ?? ''), '¡') && (end($c['transcript'])['q'] ?? '') === 'bot');
+caso('no lo repite', espera_pasa($c, 15) === null);
 oa([dc(['accion' => 'esperar'])]);
 $r = turno('Gracias', $c, $cfg);
 caso('un «gracias» al acuse no arma la ficha', empty($c['lead_creado']) && wabot_datos_demo_espera_sigue($c), implode(' | ', $r));
@@ -757,6 +763,22 @@ $c = cv_con_pedido();
 oa([], [dd(['es_datos' => false, 'pide_ejemplo' => true])]);
 $r = turno('Armala con datos de ejemplo, es para ver cómo queda', $c, $cfg);
 caso('la demo con contenido de ejemplo no espera las 2 h', !empty($c['lead_creado']) && str_starts_with((string)($r[0] ?? ''), 'Perfecto'), implode(' | ', $r));
+// «Ch jeans» y después el Instagram: los 10 minutos cuentan desde lo último que mandó.
+$c = cv_con_pedido();
+oa([], [dd(['nombre_negocio' => 'Ch jeans'])]);
+turno('Ch jeans', $c, $cfg);
+caso('mientras sigue mandando no le escribe', espera_pasa($c, 8) === null);
+oa([], [dd(['nombre_negocio' => 'Ch jeans', 'resumen' => 'Ropa', 'instagram' => 'chjeans'])]);
+$r = turno('@chjeans, vendo ropa', $c, $cfg);
+caso('lo segundo tampoco tiene respuesta inmediata', $r === []);
+caso('a los 8 minutos de lo último, nada', espera_pasa($c, 8) === null && empty($c['datos_demo_anotado_ts']));
+$r = espera_pasa($c, 11);
+caso('a los 10 minutos de lo último, el acuse', is_array($r) && str_starts_with((string)($r[0] ?? ''), 'Anotado!'), json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = cv_con_pedido();
+oa([], [dd(['nombre_negocio' => 'Ch jeans'])]);
+turno('Ch jeans', $c, $cfg);
+$c['control_manual'] = true;
+caso('con la charla en manos de Pablo no sale el acuse', espera_pasa($c, 15) === null && empty($c['datos_demo_anotado_ts']));
 $cfg = $cfg5;
 
 echo "\n— 22. Armando la demo, los chats no quedan como sin leer (Pablo, 11-nov) —\n";

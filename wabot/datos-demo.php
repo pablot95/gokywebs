@@ -620,6 +620,8 @@ const WABOT_DATOS_DEMO_ESPERA_MIN_DEFAULT = 120;
 const WABOT_DATOS_DEMO_ESPERA_LARGA_MIN = 30;
 /** Cuánto se espera al que pidió tiempo («aguantame», «ahora te paso») antes de armar con lo que haya. */
 const WABOT_DATOS_DEMO_PIDE_TIEMPO_MIN = 30;
+/** Minutos sin escribir antes del «Anotado!…» de la espera larga: que termine de mandar (2-dic). */
+const WABOT_DATOS_DEMO_ANOTADO_MIN = 10;
 
 /** Minutos de silencio del cliente antes de armar la ficha (Ajustes → IA); 0 = en el mismo turno. */
 function wabot_datos_demo_espera_min($cfg) {
@@ -949,13 +951,14 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
     wabot_datos_demo_anotar_turno($conv, 'esperar', 'Está mandando los datos de la demo: la ficha se arma a los ' . $min . ' min sin que escriba', 'datos_demo_espera');
     $conv['_comercial_salida'] = true;
     /* Con la espera larga (2 h, Pablo 11-nov: «la gente sigue mandando info») no puede quedar
-     * callado todo ese rato: la primera vez se le acusa recibo y se lo invita a mandar el resto.
-     * Lo que manda después se lee en silencio; la confirmación sale cuando se arma la ficha. */
+     * callado todo ese rato: se le acusa recibo una vez y se lo invita a mandar el resto. Lo que
+     * manda después se lee en silencio; la confirmación sale cuando se arma la ficha.
+     * 2-dic (Pablo: «tiene que darle tiempo para pasar las cosas!!!»): el acuse salía a los 3
+     * segundos del nombre («Ch jeans» → «¡Anotado!…»), en medio de lo que estaba mandando. Ahora
+     * no sale en el turno: lo manda el cron cuando lleva WABOT_DATOS_DEMO_ANOTADO_MIN sin escribir
+     * (wabot_datos_demo_anotado_correr). */
     if ($min >= WABOT_DATOS_DEMO_ESPERA_LARGA_MIN && empty($conv['datos_demo_anotado_ts'])) {
-        $conv['datos_demo_anotado_ts'] = $ahora;
-        $texto = trim((string)($cfg['datos_demo_anotado'] ?? ''));
-        if ($texto === '') $texto = '¡Anotado! Si tenés algo más para sumar (logo, fotos, colores), mandalo por acá. Te confirmo cuando arrancamos con la demo.';
-        return [trim(wabot_personalizar($texto, $conv))];
+        $conv['datos_demo_anotado_pend'] = $ahora;
     }
     return [];
 }
@@ -1060,7 +1063,29 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
     }
     wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'minutos' => $desde > 0 ? round(($ahora - $desde) / 60) : null,
                                     'releido' => $releido, 'mensajes' => count($msgs), 'ficha' => !empty($cv['lead_creado'])]);
+    unset($cv['datos_demo_anotado_pend']);   // la confirmación (o el pedido de lo que falta) ya reemplaza el acuse
     return $msgs;
+}
+
+/** ¿Le toca el «Anotado!…»? Mandó datos, sigue la espera larga y ya lleva WABOT_DATOS_DEMO_ANOTADO_MIN sin escribir (2-dic). */
+function wabot_datos_demo_anotado_toca($cv, $cfg, $ahora) {
+    if (empty($cv['datos_demo_anotado_pend']) || !empty($cv['datos_demo_anotado_ts'])) return false;
+    if (!wabot_datos_demo_espera_sigue($cv) || wabot_datos_demo_bot_callado($cv, $cfg)) return false;
+    return $ahora - wabot_datos_demo_ultimo_cliente_ts($cv) >= WABOT_DATOS_DEMO_ANOTADO_MIN * 60;
+}
+
+/** Manda el acuse una sola vez. Devuelve los mensajes que salieron. */
+function wabot_datos_demo_anotado_mandar(&$cv, $cfg, $ahora) {
+    unset($cv['datos_demo_anotado_pend']);
+    $cv['datos_demo_anotado_ts'] = $ahora;
+    $texto = trim((string)($cfg['datos_demo_anotado'] ?? ''));
+    if ($texto === '') $texto = 'Anotado! Si tenés algo más para sumar (logo, fotos, colores), mandalo por acá. Te confirmo cuando arrancamos con la demo.';
+    $texto = trim(wabot_personalizar($texto, $cv));
+    if (!wabot_enviar($cv, $texto)) return [];
+    $cv['auto_ultimo_ts'] = $ahora;
+    wabot_conv_transcript($cv, 'bot', $texto);
+    wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'motivo' => 'anotado']);
+    return [$texto];
 }
 
 /**
@@ -1076,7 +1101,10 @@ function wabot_datos_demo_espera_correr($cfg = null, $ahora = null, &$convs = nu
 
     if ($convs !== null) {
         foreach ($convs as &$cv) {
-            if (!wabot_datos_demo_espera_vencida($cv, $cfg, $ahora)) continue;
+            if (!wabot_datos_demo_espera_vencida($cv, $cfg, $ahora)) {
+                if (wabot_datos_demo_anotado_toca($cv, $cfg, $ahora)) $res['detalle'][wabot_conversation_key($cv)] = wabot_datos_demo_anotado_mandar($cv, $cfg, $ahora);
+                continue;
+            }
             $res['revisadas']++;
             $res['detalle'][wabot_conversation_key($cv)] = wabot_datos_demo_espera_atender($cv, $cfg, $ahora);
             $res['atendidas']++;
@@ -1090,7 +1118,21 @@ function wabot_datos_demo_espera_correr($cfg = null, $ahora = null, &$convs = nu
         if (stripos($clave, 'TEST') !== false && empty($GLOBALS['WABOT_TEST_SIN_RED'])) { wabot_datos_demo_espera_quitar($clave); continue; }
         $cv = wabot_conv_load($clave);
         if (!wabot_datos_demo_espera_sigue($cv)) { wabot_datos_demo_espera_quitar($clave); continue; }
-        if (!wabot_datos_demo_espera_vencida($cv, $cfg, $ahora)) continue;
+        if (!wabot_datos_demo_espera_vencida($cv, $cfg, $ahora)) {
+            if (!wabot_datos_demo_anotado_toca($cv, $cfg, $ahora)) continue;
+            $lock = wabot_lock_tomar($clave);
+            if (!$lock) continue;
+            try {
+                $cv = wabot_conv_load($clave);
+                if (wabot_datos_demo_anotado_toca($cv, $cfg, $ahora) && !wabot_datos_demo_espera_vencida($cv, $cfg, $ahora)) {
+                    $res['detalle'][$clave] = wabot_datos_demo_anotado_mandar($cv, $cfg, $ahora);
+                    wabot_conv_save($cv);
+                }
+            } finally {
+                wabot_lock_soltar($lock);
+            }
+            continue;
+        }
         $res['revisadas']++;
 
         $lock = wabot_lock_tomar($clave);

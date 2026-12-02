@@ -1127,7 +1127,7 @@ Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
     // 120 desde el 11-nov (Pablo: «la gente sigue mandando info, el bot tiene que esperar 2 hs»).
     'datos_demo_espera_min' => 120,
     // Con la espera larga, la primera vez que manda datos (la confirmación sale cuando se arma la ficha). Texto mío, no de Pablo.
-    'datos_demo_anotado' => '¡Anotado! Si tenés algo más para sumar (logo, fotos, colores), mandalo por acá. Te confirmo cuando arrancamos con la demo.',
+    'datos_demo_anotado' => 'Anotado! Si tenés algo más para sumar (logo, fotos, colores), mandalo por acá. Te confirmo cuando arrancamos con la demo.',
     /* 2-dic (Pablo eligió «Pedido corto» y «No repetir lo que ya dio», tras la auditoría
      * formulario vs. chat del 1-dic: la lista de 7 puntos parecía tarea pendiente). Solo lo
      * necesario para arrancar; logo, fotos y colores como opcionales. Las líneas que la charla
