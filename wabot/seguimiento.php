@@ -48,6 +48,12 @@ if (php_sapi_name() !== 'cli') {
     header('Content-Type: application/json; charset=utf-8');
 }
 
+// 2-dic: hasta que Meta apruebe las plantillas de cobro con Alias / CVU / Nombre, se pregunta cada
+// media hora; con las cuatro aprobadas, esta misma pasada ya las usa (plantillas-cobro-datos.php).
+try {
+    require_once __DIR__ . '/plantillas-cobro-datos.php';
+    wabot_cobro_datos_chequear();
+} catch (\Throwable $e) { wabot_log('error', ['donde' => 'seguimiento_cobro_datos', 'msg' => mb_substr($e->getMessage(), 0, 200)]); }
 $cfg = wabot_config_load();
 // En este orden: el recordatorio del formulario (más temprano en la charla),
 // la última llamada y las plantillas. Cada uno respeta wabot_auto_reciente(),
