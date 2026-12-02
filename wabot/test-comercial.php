@@ -125,10 +125,11 @@ caso('la descripción de las soluciones y planes no trae montos', strpos((string
 caso('y lista las respuestas oficiales (incluido el descuento), sin los ejemplos de cómo preguntan (27-oct, gasto)', strpos($info, '- descuento:') !== false && strpos($info, '- pago_antes_demo:') !== false && strpos($info, 'lo preguntan así') === false);
 // 27-oct: sin los ejemplos el prompt del asistente pasó de 72.600 a 49.400 caracteres; el del revisor, de 78.000 a 29.500.
 // 9-nov: +3.600 caracteres por el índice duda → clave y las cinco respuestas post-demo que ahora también van antes (se derivaban teniendo respuesta).
-caso('el prompt del asistente no vuelve a crecer (menos de 58.000 caracteres)', mb_strlen(wabot_comercial_instrucciones($cfg)) < 58000, (string)mb_strlen(wabot_comercial_instrucciones($cfg)));
+// 2-dic: +1.000 por las respuestas de Pablo a la florería (renovación del pago único, fecha de entrega, zonas, pedidos, llevarse la web).
+caso('el prompt del asistente no vuelve a crecer (menos de 59.000 caracteres)', mb_strlen(wabot_comercial_instrucciones($cfg)) < 59000, (string)mb_strlen(wabot_comercial_instrucciones($cfg)));
 $insRevC = wabot_comercial_instrucciones_revisor_completas($cfg);
 caso('el revisor lee sus reglas, el resumen de las del asistente y la información comercial, no las reglas enteras', strpos($insRevC, 'LAS REGLAS DEL ASISTENTE (resumen') !== false
-    && strpos($insRevC, 'INFORMACIÓN COMERCIAL DE GOKYWEBS') !== false && strpos($insRevC, 'CÓMO ESCRIBIR') === false && mb_strlen($insRevC) < 34000, (string)mb_strlen($insRevC));   // 10-nov: +1.000 por las decisiones de Pablo (dudas generales, portal de noticias, cuatro respuestas nuevas)
+    && strpos($insRevC, 'INFORMACIÓN COMERCIAL DE GOKYWEBS') !== false && strpos($insRevC, 'CÓMO ESCRIBIR') === false && mb_strlen($insRevC) < 35000, (string)mb_strlen($insRevC));   // 10-nov: +1.000 por las decisiones de Pablo (dudas generales, portal de noticias, cuatro respuestas nuevas); 2-dic: +1.000 por las de la florería
 // Pablo, 10-nov: las dudas generales las contesta el asistente; lo que necesita un dato que no hay sigue yendo a él.
 caso('10-nov: una duda general se contesta con criterio y lo que pide un dato que no hay sigue siendo humano', mb_strpos($ins, 'una duda general (') !== false
     && mb_strpos($ins, 'no lo adivines: accion humano con el motivo') !== false && mb_strpos($ins, 'Cualquier cosa que no sabés contestar con lo aprobado') === false
@@ -1259,11 +1260,17 @@ caso('mantenimiento + qué es el hosting → las dos respuestas oficiales', $r =
 $infoTxt = wabot_comercial_info($cfg);
 $insNuevas = wabot_comercial_instrucciones_comportamiento();
 foreach (['cambios_extra' => '$10.000', 'traspaso' => 'no tiene costo', 'pasar_pago_unico' => 'no se descuenta', 'medios_pago' => 'transferencia',
-          'videos' => 'videos', 'horarios_entrega' => 'franjas horarias', 'logo_version' => 'blanco y negro', 'banners_publicidad' => 'plan con panel'] as $k => $frase) {
+          'videos' => 'videos', 'horarios_entrega' => 'franja horaria', 'logo_version' => 'blanco y negro', 'banners_publicidad' => 'plan con panel'] as $k => $frase) {
     caso("respuesta oficial $k (Pablo, 10-oct): corta, ofrecida al modelo y nombrada en las instrucciones", mb_stripos((string)($cfg['info'][$k] ?? ''), $frase) !== false
         && mb_strlen((string)$cfg['info'][$k]) <= 260 && in_array($k, wabot_comercial_info_claves($cfg), true) && strpos($infoTxt, "- $k:") !== false
         && strpos($insNuevas, $k) !== false && wabot_consultas_ejemplos($k, 3));
 }
+// Lo que Pablo le contestó a la florería de Lolo (2-dic): ahora también son respuestas oficiales.
+foreach (['renovacion_pago_unico' => '$70.000', 'zonas_envio' => 'zonas de envío', 'pedidos_aviso' => 'por mail', 'trasladar_web' => '18 meses'] as $k => $frase) {
+    caso("respuesta oficial $k (Pablo, 2-dic): ofrecida al modelo y nombrada en las instrucciones", mb_stripos((string)($cfg['info'][$k] ?? ''), $frase) !== false
+        && in_array($k, wabot_comercial_info_claves($cfg), true) && strpos($infoTxt, "- $k:") !== false && strpos($insNuevas, $k) !== false && wabot_consultas_ejemplos($k, 3));
+}
+caso('horarios_entrega: también la fecha', mb_stripos($cfg['info']['horarios_entrega'], 'fecha') !== false);
 caso('cambios extra: $10.000 por mes por 3 cambios, $60.000 más en el anual', strpos($cfg['info']['cambios_extra'], '$10.000 por mes') !== false
     && strpos($cfg['info']['cambios_extra'], '3 cambios') !== false && strpos($cfg['info']['cambios_extra'], '$60.000') !== false);
 $c = cv_cotizada('tienda');

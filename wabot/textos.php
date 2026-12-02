@@ -359,7 +359,15 @@ function wabot_textos_default() {
         'pasar_pago_unico' => 'Sí, cuando quieras podés pasarte al pago único{precio_web_propia}. Lo que ya pagaste del plan no se descuenta.',
         'medios_pago' => 'El anual lo podés pagar por transferencia, con tarjeta o por Mercado Pago. El mensual es una suscripción de Mercado Pago, con cualquier tarjeta.',
         'videos' => 'Sí, se pueden poner videos en la web.',
-        'horarios_entrega' => 'Sí, en la tienda se pueden poner las franjas horarias de entrega que quieras, y el cliente elige una al comprar.',
+        // 2-dic (Pablo, a la florería de Lolo, que también preguntaba por la fecha): antes solo las franjas horarias.
+        'horarios_entrega' => 'Sí, podemos incluir la elección de fecha y franja horaria de entrega, según los días y horarios que manejes.',
+        /* 2-dic: la florería de Lolo (5491149480527) mandó 7 preguntas al aceptar la demo y el bot la
+         * pasó a Pablo porque la renovación del pago único y la fecha de entrega no tenían respuesta
+         * aprobada. Las que faltaban, con lo que le contestó Pablo, tal cual. */
+        'renovacion_pago_unico' => 'El pago único incluye el primer año de hosting y dominio. Después hay que renovarlos: el hosting es el alojamiento de la web y el dominio, su dirección. El importe depende del proveedor y de los valores vigentes al renovar; hoy ronda los $70.000.',
+        'zonas_envio' => 'Sí, podemos configurar zonas de envío con sus respectivos costos.',
+        'pedidos_aviso' => 'Los pedidos quedan registrados en tu panel y te llegan por mail.',
+        'trasladar_web' => 'Con el pago único, la web y el código quedan en tus manos y podés trasladarla a otro proveedor. La suscripción mantiene la web activa mientras la abonás; no son cuotas para comprarla ni incluye llevarte el código al cancelar. Con la permanencia de 18 meses podrías reclamar la propiedad.',
         'logo_version' => 'La versión del logo (por ejemplo en blanco y negro) nos la tenés que pasar vos: usamos el logo tal como nos lo mandás.',
         'banners_publicidad' => 'Sí, con el plan con panel podés tener espacios de publicidad en la web y cambiar los banners vos mismo desde el panel.',
         /* Después de la demo (Pablo, 1-nov): sus respuestas de los chats del

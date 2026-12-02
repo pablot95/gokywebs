@@ -755,6 +755,25 @@ return [
     'horarios_entrega' => [
         'y la idea de horarios de entrega es mejor si se puede poner 3 opciones',
         'el cliente puede elegir el horario de entrega?',
+        '¿El cliente puede elegir fecha y horario de entrega?',
+    ],
+    // 2-dic, la florería de Lolo (las 7 preguntas al aceptar la demo).
+    'renovacion_pago_unico' => [
+        '¿Cuánto cuesta renovar el dominio y el hosting después del primer año en la modalidad de pago único?',
+        'y despues del primer año cuanto sale el hosting?',
+        'cuanto es la renovacion del dominio?',
+    ],
+    'zonas_envio' => [
+        '¿Se pueden configurar zonas de envío y sus costos?',
+        'puedo poner distintos precios de envio segun el barrio?',
+    ],
+    'pedidos_aviso' => [
+        '¿Los pedidos llegan a WhatsApp o quedan registrados en un panel?',
+        'como me entero cuando alguien compra?',
+    ],
+    'trasladar_web' => [
+        '¿La web es completamente mía? ¿Si dejo de pagar la suscripción, puedo conservarla y trasladarla?',
+        'si dejo la suscripcion me puedo llevar la pagina a otro lado?',
     ],
     'logo_version' => [
         'el logo mio se puede poner en color blanco y negro?',

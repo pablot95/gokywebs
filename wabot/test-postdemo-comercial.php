@@ -142,7 +142,8 @@ $insPost = wabot_comercial_instrucciones($cfg, true);
 // 9-nov: cinco de las siete respuestas post-demo también van antes de la demo (las preguntaban antes y se derivaban); solo quedan para después las que dan por entregada la demo.
 caso('antes de la demo el prompt no trae el bloque post-demo ni las respuestas que dan por entregada la demo', strpos($insPre, 'DESPUÉS DE LA DEMO') === false
     && strpos($insPre, '- material_web:') === false && strpos($insPre, '- tiempo_entrega:') === false
-    && strpos($insPre, '- google_difusion:') !== false && strpos($insPre, '- cambios_demo:') !== false && mb_strlen($insPre) < 58000, (string)mb_strlen($insPre));
+    && strpos($insPre, '- google_difusion:') !== false && strpos($insPre, '- cambios_demo:') !== false && mb_strlen($insPre) < 59000,   // 2-dic: 59.000 (respuestas de la florería)
+    (string)mb_strlen($insPre));
 caso('después de la demo el prompt trae el bloque y las respuestas nuevas', strpos($insPost, 'DESPUÉS DE LA DEMO') !== false && strpos($insPost, '- google_difusion:') !== false
     && strpos($insPost, '- dejo_de_pagar:') !== false && strpos($insPost, '- material_web:') !== false);
 foreach (['modelo_elegido', 'quiere_avanzar', 'pide_pago', 'pide_transferencia', 'pide_cambios', 'avisa_pago', 'lo veo y te aviso', 'comprobante'] as $p) {

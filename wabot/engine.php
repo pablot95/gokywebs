@@ -2057,6 +2057,12 @@ function wabot_info_clave_tiene_rastro($clave, $texto, $conv = null) {
         'internet'      => '(internet|conexion|offline|sin señal|sin senal|wifi|se corta)',
         'cupones'       => '(cupon|cupones|codigo de descuento|codigos de descuento)',
         'cobros_tienda' => '(mercado pago|mercadopago)',
+        // 2-dic (la florería de Lolo): cada una solo si nombró el tema.
+        'renovacion_pago_unico' => '(renov|vence|vencimiento|primer ano|segundo ano|ano siguiente|siguiente ano|proximo ano|cada ano|por ano|al ano|despues del primer)',
+        'zonas_envio'   => '(zona|zonas|barrio|barrios|localidad|localidades|radio|envio|envios|delivery|reparto)',
+        'pedidos_aviso' => '(pedido|pedidos|orden|ordenes|venta|ventas|compra|compras|aviso|avisa|notific|me llega|te llega|llegan)',
+        'trasladar_web' => '(traslad|llevar|llevarme|llevarla|llevarmela|mudar|conserv|quedarme|quedar con|es mia|propia|propiedad|dej(o|e|ar) de pagar|cancel|otro proveedor|otro hosting|me pertenece)',
+        'horarios_entrega' => '(horario|horarios|hora|franja|franjas|fecha|fechas|dia de entrega|dias de entrega|turno de entrega|cuando (se )?entreg)',
         /* Flavia (25-oct): "quiero vender unos talleres x la web para llegar a
          * más almas" se llevó "Publicidad y redes no hacemos" del modelo, y
          * Jaqueline lo mismo por buscar más clientes. Sale si nombra la
