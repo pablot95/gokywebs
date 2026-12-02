@@ -233,12 +233,17 @@ function wabot_plantilla_restaurar_saltos($texto, $oficial) {
     return str_replace(["\r", "\n"], '', $oficial) === $texto ? $oficial : $texto;
 }
 
-/** Las plantillas de cobro de antes del 2-dic (con «al alias gokywebs» en la frase), por clave. */
+/** Las plantillas de cobro de antes del 2-dic (con «al alias gokywebs» en la frase), por clave:
+ *  las aprobadas en Meta, que siguen hasta que se aprueben las nuevas *_datos. */
 const WABOT_PLANTILLAS_COBRO_VIEJAS = [
-    'renovacion_por_fuera'   => 'renovacion_plan_mensual',
-    'cobro_rechazado'        => 'cobro_rechazado_cuota_mensual',
-    'cobro_rechazado_ultimo' => 'cobro_rechazado_pagar_transferencia',
-    'aviso_pago_48h'         => 'pago_pendiente_una_semana',
+    'renovacion_por_fuera'   => ['nombre' => 'renovacion_plan_mensual',
+        'texto' => 'Hola {nombre}, hoy se renueva el plan mensual de {negocio}: {monto}. Podés transferir al alias gokywebs y mandarnos el comprobante por este chat. ¡Gracias!'],
+    'cobro_rechazado'        => ['nombre' => 'cobro_rechazado_cuota_mensual',
+        'texto' => 'Hola {nombre}, te aviso que Mercado Pago no pudo cobrar la cuota mensual de la web de {negocio} ({monto}). Revisá que la tarjeta tenga fondos o esté vigente: Mercado Pago lo vuelve a intentar en los próximos días. Si querés cambiar el medio de pago, lo hacés desde la app de Mercado Pago, en Suscripciones. Si preferís, también podés pagar por transferencia al alias gokywebs y mandarnos el comprobante por este chat. Cualquier duda, escribinos por acá.'],
+    'cobro_rechazado_ultimo' => ['nombre' => 'cobro_rechazado_pagar_transferencia',
+        'texto' => 'Hola {nombre}, Mercado Pago hizo el último intento de cobrar la cuota mensual de la web de {negocio} ({monto}) y no pudo, así que no lo va a volver a intentar. Para seguir con el servicio, podés pagarla por transferencia al alias gokywebs y mandarnos el comprobante por este chat. Cualquier duda, escribinos por acá.'],
+    'aviso_pago_48h'         => ['nombre' => 'pago_pendiente_una_semana',
+        'texto' => 'Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir al alias gokywebs en los próximos 7 días así la web sigue en línea sin cortes. Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!'],
 ];
 
 function wabot_config_load() {
@@ -318,14 +323,19 @@ function wabot_config_load() {
     /* 2-dic (Pablo: «que el alias, en los pasos de seguimiento de pagos, se pase así: Alias: /
      * CVU: / Nombre:»): las cuatro plantillas de cobro pasan a las nuevas *_datos, recién cuando
      * Meta las aprobó (plantillas-cobro-datos.php estado deja la marca con la categoría que les dio).
-     * Hasta entonces sigue la guardada. Lo prendido/apagado queda como estaba. */
+     * Hasta entonces va la de antes, aunque no esté guardada en Ajustes (dos no lo están y tomaban
+     * el nombre oficial, todavía pendiente en Meta). Lo prendido/apagado queda como estaba. */
     $cobroDatos = json_decode((string)@file_get_contents(WABOT_DATA . '/migrated/cobro-datos-aprobadas.json'), true);
-    if (is_array($cobroDatos)) {
-        foreach (WABOT_PLANTILLAS_COBRO_VIEJAS as $clave => $vieja) {
-            if (!isset($cobroDatos[$clave]) || trim((string)($cfg['plantillas'][$clave]['nombre'] ?? '')) !== $vieja) continue;
-            $nuevo = wabot_textos_default()['plantillas'][$clave];
-            foreach (['nombre', 'params', 'texto'] as $k) $cfg['plantillas'][$clave][$k] = $nuevo[$k];
+    $oficiales = wabot_textos_default()['plantillas'];
+    foreach (WABOT_PLANTILLAS_COBRO_VIEJAS as $clave => $vieja) {
+        $nombreHoy = trim((string)($cfg['plantillas'][$clave]['nombre'] ?? ''));
+        if (is_array($cobroDatos) && isset($cobroDatos[$clave])) {
+            if ($nombreHoy !== $vieja['nombre']) continue;
+            foreach (['nombre', 'params', 'texto'] as $k) $cfg['plantillas'][$clave][$k] = $oficiales[$clave][$k];
             $cfg['plantillas'][$clave]['categoria'] = (string)$cobroDatos[$clave];
+        } elseif ($nombreHoy === $oficiales[$clave]['nombre']) {
+            $cfg['plantillas'][$clave]['nombre'] = $vieja['nombre'];
+            $cfg['plantillas'][$clave]['texto'] = $vieja['texto'];
         }
     }
     foreach (wabot_textos_default()['plantillas'] as $clave => $oficial) {

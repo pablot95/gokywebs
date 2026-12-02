@@ -26,7 +26,7 @@ $de = function ($p) use (&$envios) { return array_values(array_filter($envios, f
 $titulos = function () use (&$avisos) { return array_column($avisos, 0); };
 
 echo "=== Las plantillas ===\n";
-$p = wabot_config_load()['plantillas'];
+$p = wabot_textos_default()['plantillas'];   // las oficiales: las de cobro de antes siguen hasta que Meta aprueba las *_datos (2-dic)
 caso('último intento: pagar por transferencia, sin el plazo (30-nov)', ($p['cobro_rechazado_ultimo']['nombre'] ?? '') === 'cobro_rechazado_transferencia_datos'
     && strpos($p['cobro_rechazado_ultimo']['texto'], '48 hs') === false && strpos($p['cobro_rechazado_ultimo']['texto'], 'transferencia') !== false);
 caso('aviso de 48 h: nombre, negocio, monto', ($p['aviso_pago_48h']['params'] ?? []) === ['nombre', 'negocio', 'monto']);

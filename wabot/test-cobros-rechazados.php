@@ -22,7 +22,7 @@ $GLOBALS['WABOT_TEST_POR_FUERA'] = [];
 $GLOBALS['WABOT_TEST_VINCULOS_CRUZADOS'] = [];
 
 echo "=== La plantilla ===\n";
-$p = (array)wabot_config_load()['plantillas']['cobro_rechazado'];
+$p = (array)wabot_textos_default()['plantillas']['cobro_rechazado'];
 caso('existe con el nombre de Meta (2-dic: la de los datos completos)', ($p['nombre'] ?? '') === 'cobro_rechazado_cuota_datos');
 caso('ofrece pagar por transferencia con alias, CVU y nombre', strpos($p['texto'], "Alias: gokywebs
 CVU: 0000003100053462800156
