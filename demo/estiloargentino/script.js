@@ -136,7 +136,7 @@ function initNav() {
     bd.className = "nav-backdrop";
     (document.querySelector(".site-header") || document.body).appendChild(bd);
   }
-  const desktopMq = window.matchMedia("(min-width: 769px)"); // el MISMO breakpoint que el media query de abajo, +1px
+  const desktopMq = window.matchMedia("(min-width: 769px)");
   const close = () => {
     nav.classList.remove("open");
     bd.classList.remove("open");
