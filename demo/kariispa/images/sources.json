@@ -1,0 +1,25 @@
+{
+  "zip_chatgpt": {
+    "origen": "KariiSpa_uNutHzbuaRi2jSG9m2mC.zip (imágenes ilustrativas de producto, 01-09, y mock up 10 solo como referencia de tono)",
+    "archivos": {
+      "p-nutritiva-noche*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_01.jpg",
+      "p-manteca-corporal*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_02.jpg",
+      "p-hidratante-dia*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_03.jpg",
+      "p-gel-post-depilacion*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_04.jpg",
+      "p-crema-pies*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_05.jpg",
+      "p-emulsion-manos*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_06.jpg",
+      "p-crema-reductora*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_07.jpg",
+      "p-serum-reafirmante*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_08.jpg",
+      "p-aceite-masajes*.webp": "KariiSpa_uNutHzbuaRi2jSG9m2mC_09.jpg"
+    }
+  },
+  "cliente": {
+    "logo-kariispa*.webp, favicon-kariispa.png, apple-touch-icon.png": "Logo enviado por WhatsApp (imagenes-prospectos/kariispa/01-logo.jpg), recortado en círculo con alfa"
+  },
+  "pexels": [
+    { "archivo": "hero-piedras*.webp", "slot": "portada Modelo 2 y cierre Modelo 1", "url": "https://www.pexels.com/photo/top-view-of-a-person-with-hot-stones-on-their-back-6560266/", "autor": "Anna Tarazevich" },
+    { "archivo": "s-rostro*.webp", "slot": "tratamientos de rostro", "url": "https://www.pexels.com/photo/woman-with-white-face-mask-4612139/" },
+    { "archivo": "s-cuerpo*.webp", "slot": "tratamientos corporales", "url": "https://www.pexels.com/photo/a-man-having-a-back-massage-7365398/" },
+    { "archivo": "s-pies*.webp", "slot": "pies y Día Spa", "url": "https://www.pexels.com/photo/person-holding-clear-glass-cup-9268044/" }
+  ]
+}
