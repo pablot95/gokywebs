@@ -3947,18 +3947,10 @@ function burbujaCita(t, chat) {
                               $formTs = null; $formInfo = wabot_form_info($conv, $formTs); ?>
                         <button type="button" class="sec" id="btnVerInfo"<?= $formInfo ? '' : ' disabled' ?>
                             title="<?= $formInfo ? 'Lo que llenó en el formulario' : 'Todavía no completó el formulario' ?>">Ver info</button>
-                        <?php /* Prueba de precios (31-oct, ab-precios.php): qué modelo le toca a esta charla,
-                               para contestarle a mano con los mismos precios que el bot. */
-                              $abGrupo = function_exists('wabot_ab_grupo') ? wabot_ab_grupo($conv, $cfg) : '';
-                              if ($abGrupo !== ''): ?>
-                        <span class="sec" style="display:inline-flex;align-items:center;padding:6px 10px;border:1px dashed var(--ac);border-radius:8px;color:var(--ac);font-size:12px"
-                            title="<?= $e(['b' => 'Modelo B: pago inicial ($100.000 / $80.000) sin seña y la mensualidad desde el mes siguiente. El pago único, solo si lo pide.',
-                                           'a2' => 'Modelo A2: desde el 14-nov, pago único o suscripción (mensual o anual); del 3 al 14-nov, plan anual o plan mensual.',
-                                           'a' => 'Modelo A (cerrado el 2-nov): pago único o plan mensual. Sin plan anual.'][$abGrupo] ?? '') ?>">🧪 <?= $e(wabot_ab_grupo_nombre($abGrupo)) ?><?= empty($conv['ab_grupo']) ? ' (sin precio todavía)' : '' ?></span>
-                        <?php endif; ?>
+                        <?php /* El chip «🧪 Grupo A2 · …» de la prueba de precios se sacó el 2-dic (Pablo: «solo hace ruido»). */ ?>
                         <?php /* Pablo, 6-oct: copia los últimos 10 mensajes y, si llenó el formulario, su resumen arriba. */ ?>
                         <button type="button" class="sec" id="btnCopiarMsjs"
-                            title="Copia los últimos 10 mensajes del chat<?= $abGrupo !== '' ? ', el grupo de precios' : '' ?><?= $formInfo ? ' y lo que llenó en el formulario' : '' ?>">Copiar msjs</button>
+                            title="Copia los últimos 10 mensajes del chat<?= $formInfo ? ' y lo que llenó en el formulario' : '' ?>">Copiar msjs</button>
                         <?php /* El formulario con el código de ESTA charla, para mandarlo a mano (21-sep). */ ?>
                         <button type="button" class="sec form-copiar" data-tel="<?= $e($convClave) ?>"
                             title="Pone en el chat el mensaje con el link del formulario (con el código de esta conversación), para revisarlo y enviarlo">Form al chat</button>
@@ -5280,11 +5272,6 @@ function burbujaCita(t, chat) {
             ? 'Formulario' . (!empty($formTs) ? ' (' . date('d/m/Y H:i', $formTs) . ')' : '') . ":\n"
                 . implode("\n", array_map(fn($d) => $d['etiqueta'] . ': ' . ($d['valor'] !== '' ? $d['valor'] : '—'), $formInfo))
             : '', JSON_UNESCAPED_UNICODE) ?>;
-        // El grupo de la prueba de precios A/B (Pablo, 1-nov), el mismo del chip.
-        const AB_GRUPO = <?= json_encode(!empty($abGrupo)
-            ? 'Grupo ' . strtoupper($abGrupo) . ' (' . (wabot_ab_grupos()[$abGrupo] ?? '') . ')'
-                . (empty($conv['ab_grupo']) ? ' — sin precio todavía' : '')
-            : '', JSON_UNESCAPED_UNICODE) ?>;
         function textoUltimosMensajes() {
             const dd = n => String(n).padStart(2, '0');
             const msjs = lineasChat.filter(t => ['cliente', 'bot', 'humano'].includes(t.q)).slice(-10).map(t => {
@@ -5293,7 +5280,7 @@ function burbujaCita(t, chat) {
                 const texto = String(t.t || '').trim() || (t.media && t.media.clase ? '[' + t.media.clase + ']' : '');
                 return '[' + dd(f.getDate()) + '/' + dd(f.getMonth() + 1) + ' ' + dd(f.getHours()) + ':' + dd(f.getMinutes()) + '] ' + quien + ': ' + texto;
             });
-            return (AB_GRUPO ? AB_GRUPO + '\n\n' : '') + (FORM_RESUMEN ? FORM_RESUMEN + '\n\n' : '') + 'Últimos mensajes:\n' + msjs.join('\n');
+            return (FORM_RESUMEN ? FORM_RESUMEN + '\n\n' : '') + 'Últimos mensajes:\n' + msjs.join('\n');
         }
         document.getElementById('btnCopiarMsjs')?.addEventListener('click', async (ev) => {
             const boton = ev.currentTarget;
