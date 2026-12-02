@@ -304,7 +304,7 @@ function wabot_datos_demo_pide_tiempo($texto) {
     /* Solo formas que piden tiempo sin duda. «Un toque», «espera» o «banca» sueltos quedaron
      * afuera: aparecen en los datos («negro con un toque de dorado», «La Espera Bar»,
      * «Banca Digital») y hacían que no se leyeran (revisión del 10-nov). */
-    return preg_match('/\b(aguant\w*|esperame|esperen|esperate|bancame|bancate|(dame|deme|esperame|aguantame|bancame) (un|1) (toque|segundo|momento|momentito|ratito|rato|cachito|minuto)|ya vuelvo|ya te (paso|mando|envio)|ahora te (paso|mando|envio|busco)|ahi te (paso|mando|envio)|voy a buscar)\b/u', $t) === 1;
+    return preg_match('/\b(aguant\w*|aguard\w*|esperame|esperen|esperate|bancame|bancate|(dame|deme|esperame|aguantame|bancame) (un|1) (toque|segundo|momento|momentito|ratito|rato|cachito|minuto)|ya vuelvo|ya te (paso|mando|envio)|ahora te (paso|mando|envio|busco)|ahi te (paso|mando|envio)|voy a buscar)\b/u', $t) === 1;
 }
 
 /** Un «ok», «dale», «gracias», «después te paso»: no son los datos. */
@@ -394,7 +394,9 @@ function wabot_datos_demo_linea_sin_datos($linea) {
     // Una pregunta corta la contesta el flujo: no gasta una lectura ni queda sin respuesta durante la espera.
     if (mb_strlen($t) <= 80 && (mb_strpos((string)$linea, '?') !== false || mb_strpos((string)$linea, '¿') !== false)) return true;
     if (mb_strlen($t) <= 40 && wabot_datos_demo_pide_tiempo($t)) return true;
-    return preg_match('/\b(despues|mas tarde|manana|a la noche|a la tarde|en un rato|cuando pueda|cuando llegue|te paso|te mando|te envio|lo veo|lo hablo|lo consulto)\b/u', $t) === 1
+    // 2-dic: «Ahí te hablo aguardame que estoy en el laburo».
+    return preg_match('/\b(despues|mas tarde|manana|a la noche|a la tarde|en un rato|cuando pueda|cuando llegue|te paso|te mando|te envio|lo veo|lo hablo|lo consulto'
+            . '|te hablo|te escribo|estoy (en el )?(laburo|trabajo)|estoy trabajando|ahora no puedo)\b/u', $t) === 1
         && mb_strlen($t) <= 90;
 }
 
@@ -711,6 +713,36 @@ function wabot_datos_demo_es_acuse($texto, $estricto = false) {
     return preg_match('/\b(eso es todo|es todo|seria todo|ya esta|nada mas|con eso|listo)\b/u', $t) === 1;
 }
 
+/**
+ * 2-dic (Pablo: «pasada la hora, si el bot no tiene lo suficiente para armar el prospecto, que
+ * pida más datos»). Contestó el pedido con algo que no son los datos («ok, en un rato te envío
+ * todo», «aguardame que estoy en el laburo», una pregunta) y no hay espera anotada: se anota una
+ * en blanco. Si en la hora no manda nada más, el cron arma la ficha con lo que la charla ya sabe
+ * o le pide lo que falta (wabot_datos_demo_resolver). Antes esas charlas quedaban sin ficha y
+ * sin que nadie volviera a pedirle nada.
+ */
+function wabot_datos_demo_espera_sin_datos(&$conv, $ahora = null) {
+    if (wabot_datos_demo_espera_sigue($conv) || !empty($conv['datos_demo_espera_wsp'])) return false;
+    $ahora = $ahora ?? time();
+    $conv['datos_demo_parcial'] = ['_sin_datos' => true] + wabot_datos_demo_normalizar(['es_datos' => true]);
+    $conv['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($conv);
+    $conv['datos_demo_espera_ts'] = $ahora;
+    if (wabot_datos_demo_pide_tiempo(wabot_datos_demo_ultimo_texto_cliente($conv))) {
+        $conv['datos_demo_espera_hasta_ts'] = $ahora + WABOT_DATOS_DEMO_PIDE_TIEMPO_MIN * 60;
+    }
+    wabot_datos_demo_espera_marcar($conv, $ahora);
+    wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($conv), 'motivo' => 'sin_datos']);
+    return true;
+}
+
+/** Hace cuánto escribió Pablo en la charla (segundos; PHP_INT_MAX si nunca). */
+function wabot_datos_demo_pablo_hace($conv, $ahora) {
+    foreach (array_reverse((array)($conv['transcript'] ?? [])) as $f) {
+        if (($f['q'] ?? '') === 'humano') return max(0, $ahora - (int)($f['ts'] ?? 0));
+    }
+    return PHP_INT_MAX;
+}
+
 /** ¿Está esperando el silencio para armar? (datos leídos, sin estar pidiendo el WhatsApp) */
 function wabot_datos_demo_espera_sigue($conv) {
     return wabot_datos_demo_pendiente($conv) && (int)($conv['datos_demo_espera_ts'] ?? 0) > 0
@@ -750,8 +782,10 @@ function wabot_datos_demo_resolver(array $d, &$conv, $cfg, $ahora = null) {
                 return [];
             }
             $conv['datos_demo_faltan_n'] = $n + 1;
-            $plantilla = trim((string)($cfg['datos_demo_faltan'] ?? ''));
-            if ($plantilla === '') $plantilla = 'Dale, anotado. Para arrancar me falta {faltan}.';
+            // No mandó nada en la hora (2-dic): el «Dale, anotado» no va, no hay nada anotado.
+            $clave = !empty($d['_sin_datos']) ? 'datos_demo_faltan_recordatorio' : 'datos_demo_faltan';
+            $plantilla = trim((string)($cfg[$clave] ?? ''));
+            if ($plantilla === '') $plantilla = !empty($d['_sin_datos']) ? '¿Pudiste juntar los datos? Para arrancar con la demo me falta {faltan}.' : 'Dale, anotado. Para arrancar me falta {faltan}.';
             wabot_datos_demo_anotar_turno($conv, 'responder', 'Mandó parte de los datos: se le pide lo que falta', 'datos_demo_faltan');
             $conv['_comercial_salida'] = true;
             return [trim(wabot_personalizar(strtr($plantilla, ['{faltan}' => implode(' y ', $faltan)]), $conv))];
@@ -823,7 +857,10 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
      * espera y pagaba dos lecturas de GPT, la del turno y la del cron (revisión del 10-nov).
      * Lo escrito hasta acá lo lee este turno: el cron solo relee si después llega algo más. */
     $material = wabot_datos_demo_material_recibido($conv);
-    if (!$esperando && $material > (int)($conv['datos_demo_material_n'] ?? 0)) {
+    // La espera en blanco de «ya te paso» (2-dic) la reemplaza el material que llega.
+    $enBlanco = $esperando && !empty($conv['datos_demo_parcial']['_sin_datos']);
+    if ((!$esperando || $enBlanco) && $material > (int)($conv['datos_demo_material_n'] ?? 0)) {
+        if ($enBlanco) $esperando = false;
         $ahoraM = time();
         $conv['datos_demo_material_n'] = $material;
         $conv['datos_demo_parcial'] = ['_material' => true] + wabot_datos_demo_normalizar(['es_datos' => true]);
@@ -874,6 +911,8 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
             wabot_datos_demo_espera_marcar($conv, $ahoraD);
             wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($conv), 'motivo' => 'delega']);
         }
+        // «Ok, en un rato te paso todo»: si en la hora no llega nada, se le pide lo que falta (2-dic).
+        if (!$esperando) wabot_datos_demo_espera_sin_datos($conv);
         return null;
     }
 
@@ -887,7 +926,11 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
         wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($conv), 'motivo' => 'ejemplo']);
         return wabot_datos_demo_resolver($d, $conv, $cfg);
     }
-    if (empty($d['es_datos'])) return null;
+    if (empty($d['es_datos'])) {
+        // Una pregunta o algo que no son los datos: lo contesta el flujo, y la hora empieza a correr (2-dic).
+        if (!$esperando) wabot_datos_demo_espera_sin_datos($conv);
+        return null;
+    }
 
     if ($min <= 0) return wabot_datos_demo_resolver($d, $conv, $cfg);
 
@@ -940,10 +983,17 @@ function wabot_datos_demo_en_silencio(&$conv, $cfg, $ahora = null) {
     $firma = wabot_datos_demo_ultima_firma_cliente($conv);
     if ($firma === '' || $firma === (string)($conv['datos_demo_silencio_firma'] ?? '')) return false;
     $todo = wabot_datos_demo_texto_cliente($conv);
-    if ($todo === '' || mb_strlen(wabot_datos_demo_norm($todo)) < 8 || wabot_datos_demo_es_acuse_o_posterga($todo)) return false;
+    if ($todo === '' || mb_strlen(wabot_datos_demo_norm($todo)) < 8 || wabot_datos_demo_es_acuse_o_posterga($todo)) {
+        // Contestó sin los datos: la hora corre igual (2-dic), sin gastar una lectura.
+        if ($todo !== '') { $conv['datos_demo_silencio_firma'] = $firma; wabot_datos_demo_espera_sin_datos($conv, $ahora); }
+        return false;
+    }
     $conv['datos_demo_silencio_firma'] = $firma;
     $d = wabot_datos_demo_extraer($todo, $conv, $cfg);
-    if ($d === null || empty($d['es_datos'])) return false;
+    if ($d === null || empty($d['es_datos'])) {
+        if ($d !== null) wabot_datos_demo_espera_sin_datos($conv, $ahora);
+        return false;
+    }
     $conv['datos_demo_parcial'] = $d;
     $conv['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($conv);
     if (empty($conv['datos_demo_espera_ts'])) $conv['datos_demo_espera_ts'] = $ahora;
@@ -985,6 +1035,16 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
      * armamos la demo» encima de lo que Pablo estaba contestando a mano (revisión del 10-nov). */
     $callado = wabot_datos_demo_bot_callado($cv, $cfg);
     $msgs = wabot_datos_demo_resolver($d, $cv, $cfg, $ahora);
+    /* 2-dic (Pablo: «pasada la hora, si no tiene lo suficiente para armar el prospecto, que pida
+     * más datos»): en la charla que tomó Pablo, el pedido de lo que falta sale igual si él no
+     * escribió en la última hora (no pisa nada de lo que está contestando). Lo demás (la
+     * confirmación de la ficha) sigue en silencio, y con el bot apagado del todo no sale nada. */
+    $pideFalta = $msgs && empty($cv['lead_creado']) && empty($cv['datos_demo_espera_wsp']);
+    if ($callado && $pideFalta && !(is_array($cfg) && array_key_exists('activo', $cfg) && empty($cfg['activo']))
+        && wabot_datos_demo_pablo_hace($cv, $ahora) >= wabot_datos_demo_espera_min($cfg) * 60) {
+        $callado = false;
+        wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'motivo' => 'pide_falta_con_pablo']);
+    }
     if ($callado) {
         if ($msgs && empty($cv['lead_creado']) && empty($cv['control_manual'])) $cv['handoff_pendiente'] = true;
         wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'motivo' => 'callado', 'ficha' => !empty($cv['lead_creado']), 'sin_mandar' => count($msgs)]);
