@@ -955,7 +955,7 @@ caso('«en un rato te envío todo»: no gasta lectura y la hora empieza a correr
     && !empty($c['datos_demo_parcial']['_sin_datos']), json_encode($r, JSON_UNESCAPED_UNICODE));
 caso('antes de la hora no pasa nada', espera_pasa($c, 30) === null);
 $r = espera_pasa($c, 61);
-caso('pasada la hora sin datos: le pide lo que falta, sin el «Dale, anotado»', is_array($r) && count($r) === 1 && str_starts_with((string)$r[0], '¿Pudiste juntar los datos?')
+caso('pasada la hora sin datos: le pide lo que falta, sin el «Dale, anotado»', is_array($r) && count($r) === 1 && str_starts_with((string)$r[0], 'Pudiste juntar los datos?')
     && str_contains((string)$r[0], 'el nombre de tu negocio') && empty($c['lead_creado']), json_encode($r, JSON_UNESCAPED_UNICODE));
 oa([dc(['accion' => 'esperar'])]);
 turno('Ok', $c, $cfgH);
@@ -967,7 +967,7 @@ oa([dc(['accion' => 'esperar'])]);
 turno('Ahí te hablo aguardame que estoy en el laburo', $c, $cfgH);
 caso('«aguardame» pide tiempo', (int)($c['datos_demo_espera_hasta_ts'] ?? 0) > time());
 $r = espera_pasa($c, 61);
-caso('y a la hora se le pide lo que falta', is_array($r) && str_starts_with((string)($r[0] ?? ''), '¿Pudiste juntar los datos?'), json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('y a la hora se le pide lo que falta', is_array($r) && str_starts_with((string)($r[0] ?? ''), 'Pudiste juntar los datos?'), json_encode($r, JSON_UNESCAPED_UNICODE));
 // Una pregunta en vez de los datos: la contesta el flujo y la hora corre igual.
 $c = cv_con_pedido();
 oa([dc(['accion' => 'responder', 'mensajes' => ['Sí, podés pasarnos webs de referencia.']])], [dd(['es_datos' => false])]);

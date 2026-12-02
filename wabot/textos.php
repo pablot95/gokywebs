@@ -1152,7 +1152,7 @@ Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
     // Mandó algo pero falta lo esencial (el nombre o qué ofrece): se le pide una vez; {faltan} es la lista.
     'datos_demo_faltan' => 'Dale, anotado. Para arrancar me falta {faltan}.',
     // 2-dic: pasó la hora y no mandó los datos (contestó «ok, en un rato te paso», una pregunta…). Texto mío.
-    'datos_demo_faltan_recordatorio' => '¿Pudiste juntar los datos? Para arrancar con la demo me falta {faltan}.',
+    'datos_demo_faltan_recordatorio' => 'Pudiste juntar los datos? Para arrancar con la demo me falta {faltan}.',
     /* Después del pago (1-nov, pagos.php + onboarding.php). pagos_auto apaga el poller de Mercado Pago;
      * onboarding_activo, que el bot pida lo que falta para la web. Las preguntas van UNA por vez, en el
      * orden de WABOT_ONBOARDING_PASOS: modelo (1, 2 o una mezcla), email solo si la web tiene panel con

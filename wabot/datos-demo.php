@@ -785,7 +785,7 @@ function wabot_datos_demo_resolver(array $d, &$conv, $cfg, $ahora = null) {
             // No mandó nada en la hora (2-dic): el «Dale, anotado» no va, no hay nada anotado.
             $clave = !empty($d['_sin_datos']) ? 'datos_demo_faltan_recordatorio' : 'datos_demo_faltan';
             $plantilla = trim((string)($cfg[$clave] ?? ''));
-            if ($plantilla === '') $plantilla = !empty($d['_sin_datos']) ? '¿Pudiste juntar los datos? Para arrancar con la demo me falta {faltan}.' : 'Dale, anotado. Para arrancar me falta {faltan}.';
+            if ($plantilla === '') $plantilla = !empty($d['_sin_datos']) ? 'Pudiste juntar los datos? Para arrancar con la demo me falta {faltan}.' : 'Dale, anotado. Para arrancar me falta {faltan}.';
             wabot_datos_demo_anotar_turno($conv, 'responder', 'Mandó parte de los datos: se le pide lo que falta', 'datos_demo_faltan');
             $conv['_comercial_salida'] = true;
             return [trim(wabot_personalizar(strtr($plantilla, ['{faltan}' => implode(' y ', $faltan)]), $conv))];
