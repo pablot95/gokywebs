@@ -988,6 +988,17 @@ turno('Pelu Mari, cortes y color', $c, $cfgH);
 caso('los datos que llegan después reemplazan la espera en blanco', empty($c['datos_demo_parcial']['_sin_datos']) && ($c['datos_demo_parcial']['nombre_negocio'] ?? '') === 'Pelu Mari');
 $r = espera_pasa($c, 61);
 caso('y a la hora se arma la ficha', !empty($c['lead_creado']) && ($c['nombre_negocio'] ?? '') === 'Pelu Mari', json_encode($r, JSON_UNESCAPED_UNICODE));
+// Adriana Montes (2-dic 12:45): dio qué ofrece, se le pidió el nombre, contestó «te escribo cuando
+// tenga todo listo» y a la hora se armó la ficha con «Negocio: (no lo dijo)». Sin nada nuevo va a Pablo.
+$c = cv_con_pedido();
+oa([], [dd(['resumen' => 'Clases de alemán'])]);
+turno('La de idioma, Clases de alemán. El nombre de la otra todavía no me decido.', $c, $cfgH);
+$r = espera_pasa($c, 61);
+caso('Adriana: solo qué ofrece → a la hora le pide el nombre', is_array($r) && str_contains((string)($r[0] ?? ''), 'el nombre de tu negocio') && empty($c['lead_creado']), json_encode($r, JSON_UNESCAPED_UNICODE));
+oa([dc(['accion' => 'esperar'])], [dd(['resumen' => 'Clases de alemán'])]);   // la relectura de GPT: sigue sin el nombre
+turno('Ok. te escribo entonces cuando tenga todo listo', $c, $cfgH);
+$r = espera_pasa($c, 61);
+caso('Adriana: otra hora en blanco sin el nombre → lo ve Pablo, no se arma ni se confirma', $r === [] && !empty($c['handoff_pendiente']) && empty($c['lead_creado']), json_encode($r, JSON_UNESCAPED_UNICODE));
 // La charla la tomó Pablo (la florería de Lolo): manda parte de los datos sin el nombre.
 $c = cv_cotizada();
 wabot_conv_transcript($c, 'humano', wabot_datos_demo_texto($c, $cfgH));

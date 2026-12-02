@@ -573,7 +573,7 @@ function wabot_datos_demo_completar(&$conv, array $d, $cfg, $ahora = null) {
     $conv['form_confirmacion_auto_ts'] = $ahora;
     $conv['comercial_pausa'] = 'formulario';
     $conv['comercial_pausa_ts'] = $ahora;
-    unset($conv['datos_demo_faltan_n'], $conv['datos_demo_espera_wsp'], $conv['datos_demo_parcial'],
+    unset($conv['datos_demo_faltan_n'], $conv['datos_demo_faltan_fila'], $conv['datos_demo_espera_wsp'], $conv['datos_demo_parcial'],
           $conv['datos_demo_espera_ts'], $conv['datos_demo_leido_filas']);
     wabot_datos_demo_espera_quitar(wabot_conversation_key($conv));
     if (function_exists('wabot_evento_sesion')) {
@@ -772,6 +772,15 @@ function wabot_datos_demo_resolver(array $d, &$conv, $cfg, $ahora = null) {
         $n = (int)($conv['datos_demo_faltan_n'] ?? 0);
         $tieneAlgo = $d['nombre_negocio'] !== '' || $d['resumen'] !== '' || trim((string)($conv['nombre_negocio'] ?? '')) !== ''
             || trim((string)($conv['descripcion'] ?? '')) !== '';
+        /* Adriana Montes (2-dic 12:45): ya se le había pedido el nombre y contestó «te escribo
+         * cuando tenga todo listo». La relectura volvía a ver lo de antes («Clases de alemán») y la
+         * ficha se armaba con «Negocio: (no lo dijo)». Si después del pedido de lo que falta no
+         * mandó nada con datos (solo un acuse o una postergación), es la segunda vez sin lo
+         * esencial: a Pablo, no se arma. */
+        if ($n >= 1 && $tieneAlgo && isset($conv['datos_demo_faltan_fila'])) {
+            $nuevo = wabot_datos_demo_texto_cliente($conv, (int)$conv['datos_demo_faltan_fila']);
+            if (trim($nuevo) === '' || wabot_datos_demo_es_acuse_o_posterga($nuevo)) $tieneAlgo = false;
+        }
         if ($n === 0 || !$tieneAlgo) {
             unset($conv['datos_demo_parcial']);
             if ($n >= 1) {
@@ -782,6 +791,7 @@ function wabot_datos_demo_resolver(array $d, &$conv, $cfg, $ahora = null) {
                 return [];
             }
             $conv['datos_demo_faltan_n'] = $n + 1;
+            $conv['datos_demo_faltan_fila'] = count((array)($conv['transcript'] ?? []));   // lo que escriba desde acá es lo nuevo
             // No mandó nada en la hora (2-dic): el «Dale, anotado» no va, no hay nada anotado.
             $clave = !empty($d['_sin_datos']) ? 'datos_demo_faltan_recordatorio' : 'datos_demo_faltan';
             $plantilla = trim((string)($cfg[$clave] ?? ''));
