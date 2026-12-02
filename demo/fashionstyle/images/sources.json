@@ -1,0 +1,11 @@
+{
+  "brand": "Fashion_style",
+  "provided": [
+    {"files": "accesorio-01.webp through accesorio-09.webp", "source": "Nine illustrative images from the client brief ZIP, already in images/", "use": "Storefront and demonstration products", "originals": "Fashion_style_84Dwtl6OoRN79dbaM9rO_01.jpg through _09.jpg, preserved"},
+    {"file": "local.webp", "original": "local-original.jpg", "source": "Client WhatsApp photo: Downloads/imagenes-prospectos/fashionstyle/01-imagen.jpg", "use": "Real storefront, local 33 and opening hours"}
+  ],
+  "referenceOnly": "Fashion_style_84Dwtl6OoRN79dbaM9rO_10_mockup_720x480.png: palette and photographic tone only",
+  "limitations": "No isolated complete logo or street address was supplied. Wordmark used; exact directions requested via the business WhatsApp. Provided 900x1600, 1600x900 and 1024x1024 images are not upscaled.",
+  "externalImages": [],
+  "optimization": "WebP quality 84, max edge 1920, originals preserved"
+}
