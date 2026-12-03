@@ -403,6 +403,7 @@ function wabot_webs_enviar(array $f, $plantilla, array $valores, $cfg, $enviar =
     try {
         $conv = wabot_conv_load($clave);
         if (trim((string)($conv['nombre_negocio'] ?? '')) === '' && $f['negocio'] !== '') $conv['nombre_negocio'] = $f['negocio'];
+        if (wabot_cola_tiene($clave) || !empty($conv['humano_pedido_ts'])) return 'ocupado';
         if (!wabot_enviar_plantilla($conv, $plantilla, $cfg, $valores)) return 'error';
         $conv[$plantilla . '_ts'] = time();
         wabot_conv_save($conv);

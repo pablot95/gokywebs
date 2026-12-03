@@ -492,7 +492,7 @@ $r = turno('Son dos, uno es agencia de viajes y otro pañales y articulos de beb
 $dos = implode("\n", $r);
 // Montos del 3-oct: $20.000 + $30.000 = $50.000 por mes, con el 20%, $40.000; y "1 de estas 2 modalidades", sin el pago único.
 caso('dos negocios → las dos webs con el 20% y cada una sola',
-    strpos($dos, '$40.000 por mes por las dos (en vez de $50.000)') !== false && strpos($dos, '$288.000 por año por las dos (en vez de $360.000)') !== false
+    strpos($dos, '$40.000 por mes por las dos (en vez de $50.000)') !== false && strpos($dos, '$264.000 por año por las dos (en vez de $330.000)') !== false
     && strpos($dos, 'Podés elegir 1 de estas 2 modalidades:') !== false && strpos($dos, 'el sitio profesional sale $20.000 por mes') !== false
     && ($c['dos_webs'] ?? null) === ['landing', 'ecommerce'] && !empty($c['oferta_diseno_ts']), $dos);
 caso('el esquema tiene la segunda web', in_array('segunda_web', (array)(pedidos()[0]['text']['format']['schema']['required'] ?? []), true));

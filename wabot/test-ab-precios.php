@@ -262,6 +262,7 @@ $n2 = charla('5491100009014');
 $n2['comercial_cotizacion'] = ['origen' => 'bot', 'plan' => 'panel', 'anual' => '$210.000', 'mensual' => '$30.000', 'unico' => '$330.000', 'modelo' => 'a2', 'ts' => time() - 3600];
 caso('un precio de anual y mensual a mano queda, en su grupo (A2)', wabot_comercial_cotizacion_de_pablo($n2, "Podés elegir entre dos planes:\n\n1) Plan anual: $140.000\n2) Plan mensual: $20.000", $cfg)
     && ($n2['comercial_cotizacion']['anual'] ?? '') === '$140.000' && ($n2['comercial_cotizacion']['plan'] ?? '') === 'informativa' && ($n2['comercial_cotizacion']['modelo'] ?? '') === 'a2');
-caso('un mensaje sin precio completo no toca nada', !wabot_comercial_cotizacion_de_pablo($n2, 'Son $30.000 por mes, te paso el link?', $cfg)
-    && !wabot_comercial_cotizacion_de_pablo($n2, 'Te paso el enlace donde están todos los detalles del servicio y los datos para el pago. Para arrancar son $60.000 y el resto ($150.000) al final', $cfg));
+caso('una mensualidad explícita sí actualiza, un importe sin modalidad no', wabot_comercial_cotizacion_de_pablo($n2, 'Son $30.000 por mes, te paso el link?', $cfg)
+    && $n2['comercial_cotizacion']['mensual'] === '$30.000' && $n2['comercial_cotizacion']['anual'] === ''
+    && !wabot_comercial_cotizacion_de_pablo($n2, 'Para arrancar son $60.000 y el resto ($150.000) al final', $cfg));
 todo_ok();

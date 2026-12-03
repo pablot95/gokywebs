@@ -431,6 +431,16 @@ function wabot_responder($texto, &$conv, $cfg) {
 
     // Una intervención humana nunca vence por reloj ni por un mensaje nuevo.
     if (!empty($conv['control_manual'])) return [];
+    if (!empty($conv['humano_pedido_ts'])) {
+        if (wabot_flujo_comercial($cfg) !== 'auto') {
+            // El flujo anterior usa estas marcas para la bandeja y el control de Pablo.
+            wabot_conv_tomar_control($conv);
+            wabot_handoff_marcar($conv, 'pide_humano');
+        }
+        wabot_comercial_derivar_pedido_humano($conv);
+        return [];
+    }
+    if (!empty($conv['no_contactar_ts']) && wabot_ctx_no_contactar($texto)) return [];
     // Pagó y el bot le pide lo que falta (onboarding.php, 1-nov). En automático lo hace wabot_comercial_turno.
     if (wabot_flujo_comercial($cfg) !== 'auto' && wabot_onboarding_activo($conv, $cfg)) {
         wabot_turno_preparar($conv, $cfg, time());

@@ -212,6 +212,7 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
             $n = wabot_renovacion_nombre(wabot_primer_nombre($conv), $negocio);
             if ($n !== '') $valores['nombre'] = $n;
         }
+        if (wabot_cola_tiene($clave) || !empty($conv['humano_pedido_ts'])) return 'ocupado';
         if (!wabot_enviar_plantilla($conv, $plantilla, $cfg, $valores)) return 'error';
         if ($marca !== '') {
             $conv['avisos_pago'] = array_slice((array)($conv['avisos_pago'] ?? []), -30, null, true);
@@ -412,6 +413,7 @@ function wabot_renovacion_enviar_fila(array $f, $cfg, $enviar = null) {
         $ya = (int)($conv['renovacion_aviso_ts'] ?? 0);
         if ($ya && gmdate('Y-m', $ya - 3 * 3600) === gmdate('Y-m', time() - 3 * 3600)) return 'ya';
         if (trim((string)($conv['nombre_negocio'] ?? '')) === '' && $f['negocio'] !== '') $conv['nombre_negocio'] = $f['negocio'];
+        if (wabot_cola_tiene($clave) || !empty($conv['humano_pedido_ts'])) return 'ocupado';
         if (!wabot_enviar_plantilla($conv, 'renovacion_por_fuera', $cfg, $valores)) return 'error';
         $conv['renovacion_aviso_ts'] = time();
         wabot_conv_save($conv);

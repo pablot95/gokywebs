@@ -121,4 +121,24 @@ caso('el botón del admin usa la misma función', strpos((string)file_get_conten
 caso('y el cron de seguimiento corre la automática', strpos((string)file_get_contents(__DIR__ . '/seguimiento.php'), 'wabot_presentar_auto_correr($cfg)') !== false);
 
 if ($esperaPrevia !== false) file_put_contents($espera, $esperaPrevia); else @unlink($espera);
+$lock = wabot_lock_tomar('presentacionesAutomaticas');
+try {
+    $antes = count($enviadas);
+    $r = wabot_presentar_auto_correr($cfg, $ar('2026-10-20', 14, 5), $propsL, $presentar, $marcar, $siempre, $avisar);
+    caso('dos corridas superpuestas no pueden presentar la misma demo', !empty($r['ocupado']) && count($enviadas) === $antes);
+} finally {
+    wabot_lock_soltar($lock);
+}
+
+$GLOBALS['WABOT_TEST_PRESENTAR_LOCAL'] = tempnam(sys_get_temp_dir(), 'presentar');
+try {
+    file_put_contents($GLOBALS['WABOT_TEST_PRESENTAR_LOCAL'], '{');
+    $antes = count($enviadas);
+    $r = wabot_presentar_auto_correr($cfg, $ar('2026-10-20', 14, 5), $propsL, $presentar, $marcar, $siempre, $avisar);
+    caso('un registro ilegible no se confunde con una primera corrida', !empty($r['error']) && count($enviadas) === $antes);
+} finally {
+    unlink($GLOBALS['WABOT_TEST_PRESENTAR_LOCAL']);
+    unset($GLOBALS['WABOT_TEST_PRESENTAR_LOCAL']);
+}
+
 todo_ok();

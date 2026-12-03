@@ -252,7 +252,9 @@ caso('y la última llamada respeta lo mismo',
  */
 echo "\n=== Elegibilidad del template manual de seguimiento ===\n";
 
-$cfg48 = array_merge($cfg, ['activo' => true]);
+$cfg48 = array_merge($cfg, ['activo' => true, 'confirmacion_demo_horas' => 48]);
+$cfg48['plantillas']['confirmacion_demo_48h']['activa'] = true;
+$cfg48['plantillas']['confirmacion_demo_48h']['automatico'] = true;
 function conv48($texto) {
     return [
         'tel' => 'TEST48', 'canal' => 'whatsapp', 'fase' => 'postdemo',
@@ -294,9 +296,10 @@ caso('el que nunca contestó queda identificado', wabot_confirmacion_demo_corres
 caso('a las 47 h todavía no queda identificado', wabot_confirmacion_demo_corresponde(array_merge($mudo, ['presentado_ts' => time() - 47 * 3600]), $cfg48) === false);
 caso('si la demo no la mandó el bot, no queda pendiente', wabot_confirmacion_demo_corresponde(array_merge($mudo, ['presentado_via_bot' => false]), $cfg48) === false);
 caso('un template ya enviado no vuelve a quedar pendiente', wabot_confirmacion_demo_corresponde(array_merge($mudo, ['confirmacion_demo_enviada' => true]), $cfg48) === false);
-$cronTemplate = wabot_confirmacion_demo_correr($cfg48);
-caso('el cron ya no envía el template: queda exclusivamente manual',
-    ($cronTemplate['automatico'] ?? null) === false
+$fueraDeHora = strtotime('2026-12-02 10:00:00 -03:00');
+$cronTemplate = wabot_confirmacion_demo_correr($cfg48, $fueraDeHora);
+caso('aunque la plantilla esté activa, el cron fuera de las 18 no envía',
+    ($cronTemplate['automatico'] ?? null) === true
     && ($cronTemplate['revisadas'] ?? -1) === 0
     && ($cronTemplate['enviados'] ?? -1) === 0);
 

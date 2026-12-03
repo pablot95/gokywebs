@@ -16,6 +16,14 @@ function registrar($que, $detalle) {
                        FILE_APPEND | LOCK_EX);
 }
 
+if (($argv[1] ?? '') === 'indice-demo') {
+    $GLOBALS['WABOT_TEST_DATOS_DEMO_ESPERA_ARCHIVO'] = $argv[2];
+    for ($i = 0; $i < 20; $i++) {
+        if (!wabot_datos_demo_espera_marcar(['conversation_key' => 'TEST' . $argv[3] . 'X' . $i], $i + 1)) exit(1);
+    }
+    exit(0);
+}
+
 /* ── Rol trabajador: imita exactamente lo que hace webhook.php por mensaje ── */
 if (($argv[1] ?? '') === 'worker') {
     list(, , $tel, $texto, $id, $demora) = $argv;
@@ -155,5 +163,20 @@ wabot_lock_soltar($h2);
 
 foreach (['5490000000001','5490000000002','5490000000003','5490000000004'] as $t) limpiar($t);
 @unlink(WABOT_SALIDA);
+
+$archivo = sys_get_temp_dir() . '/indice-demo-' . uniqid() . '.json';
+$procesos = [];
+try {
+    for ($i = 0; $i < 4; $i++) $procesos[] = proc_open([PHP_BINARY, __FILE__, 'indice-demo', $archivo, (string)$i], [], $pipes);
+    $ok = true;
+    foreach ($procesos as $proceso) {
+        if (!is_resource($proceso) || proc_close($proceso) !== 0) $ok = false;
+    }
+    $indice = json_decode((string)@file_get_contents($archivo), true);
+    caso('cuatro procesos anotan ochenta chats sin perder las esperas de otro', $ok && count($indice ?? []) === 80);
+} finally {
+    @unlink($archivo);
+    @unlink($archivo . '.lock');
+}
 
 todo_ok();

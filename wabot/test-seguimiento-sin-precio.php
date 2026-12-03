@@ -26,9 +26,9 @@ function sp_conv($horas, $extra = [], $botTexto = 'Te consulto, qué productos v
     ], $extra);
 }
 
-// 2-dic: sin una fecha acordada no sale ningún seguimiento antes de seguimiento_min_horas (24 de fábrica). $cfg0 lo pone en 0 para probar la cuenta de las 23 h, que sigue igual.
+// Incluso con el mínimo antiguo en cero el piso efectivo es de 24 h.
 $cfg0 = array_merge($cfg, ['seguimiento_min_horas' => 0]);
-caso('a las 23 h sin contestar, al que no llegó al precio le corresponde el aviso', wabot_ultima_llamada_corresponde(sp_conv(23.2), $cfg0, $ahora));
+caso('al que no llegó al precio tampoco le sale el aviso de las 23 h', !wabot_ultima_llamada_corresponde(sp_conv(23.2), $cfg0, $ahora));
 caso('con las 24 h de fábrica no sale antes de tiempo', !wabot_ultima_llamada_corresponde(sp_conv(23.2), $cfg, $ahora));
 caso('antes de las 23 h todavía no', !wabot_ultima_llamada_corresponde(sp_conv(20), $cfg, $ahora));
 caso('con la ventana ya cerrada, no', !wabot_ultima_llamada_corresponde(sp_conv(23.8), $cfg, $ahora));

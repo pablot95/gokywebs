@@ -625,9 +625,8 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         $cfg['demora_por_longitud'] = !empty($_POST['demora_por_longitud']);
         $cfg['leer_imagenes']       = !empty($_POST['leer_imagenes']);
         $cfg['escuchar_audios']     = !empty($_POST['escuchar_audios']);
-        $cfg['ultima_llamada_activa'] = !empty($_POST['ultima_llamada_activa']);
         // 2-dic: los plazos de los seguimientos sin fecha acordada (contexto-comercial.php).
-        if (isset($_POST['seguimiento_min_horas'])) $cfg['seguimiento_min_horas'] = max(0, min(720, (float)$_POST['seguimiento_min_horas']));
+        if (isset($_POST['seguimiento_min_horas'])) $cfg['seguimiento_min_horas'] = max(24, min(720, (float)$_POST['seguimiento_min_horas']));
         if (isset($_POST['seguimiento_evaluando_dias'])) $cfg['seguimiento_evaluando_dias'] = max(0, min(60, (float)$_POST['seguimiento_evaluando_dias']));
         if (isset($_POST['form_confirmacion_minutos'])) {
             $cfg['form_confirmacion_activo'] = !empty($_POST['form_confirmacion_activo']);
@@ -713,7 +712,6 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         if (trim((string)($_POST['meta_ads_token'] ?? '')) !== '') $cfg['meta_ads_token'] = trim((string)$_POST['meta_ads_token']);
         $metaCambio = $metaAntes !== wabot_meta_ads_cuenta($cfg) . '|' . wabot_meta_ads_token($cfg);
 
-        if (isset($_POST['ultima_llamada_horas'])) $cfg['ultima_llamada_horas'] = max(1, min(23, (float)$_POST['ultima_llamada_horas']));
         if (isset($_POST['presentadas_sin_respuesta_horas'])) $cfg['presentadas_sin_respuesta_horas'] = max(1, min(720, (float)$_POST['presentadas_sin_respuesta_horas']));
         if (isset($_POST['seguimiento_hora_desde'])) $cfg['seguimiento_hora_desde'] = max(0, min(23, (int)$_POST['seguimiento_hora_desde']));
         if (isset($_POST['seguimiento_hora_hasta'])) $cfg['seguimiento_hora_hasta'] = max(0, min(24, (int)$_POST['seguimiento_hora_hasta']));
@@ -3547,20 +3545,10 @@ function burbujaCita(t, chat) {
         </div>
         <div class="card">
             <h2 style="margin-top:0">Avisos automáticos</h2>
-            <div class="fila" style="gap:18px;align-items:flex-end">
-                <label style="display:flex;align-items:center;gap:7px;margin:0;cursor:pointer">
-                    <input type="checkbox" name="ultima_llamada_activa" value="1" <?= !empty($cfg['ultima_llamada_activa']) ? 'checked' : '' ?> style="width:auto">
-                    Aviso al que no llegó al precio, antes de que cierre la ventana de 24 h
-                </label>
-                <div>
-                    <label>Horas desde el último mensaje del cliente</label>
-                    <input type="number" name="ultima_llamada_horas" min="1" max="23" step="0.5" value="<?= $e((string)($cfg['ultima_llamada_horas'] ?? 23)) ?>" style="width:100px">
-                </div>
-            </div>
             <div class="fila" style="gap:18px;align-items:flex-end;margin-top:12px">
                 <div>
-                    <label title="Sin una fecha acordada, ningún aviso automático sale antes de estas horas desde el último mensaje del cliente. Con 24, el aviso de arriba (que es un texto libre y necesita la ventana de 24 h de Meta) no sale: para que salga, bajalo a menos de las horas de arriba. No afecta al recordatorio de los datos de la demo.">Mínimo de horas antes de un aviso (sin fecha acordada)</label>
-                    <input type="number" name="seguimiento_min_horas" min="0" max="720" step="0.5" value="<?= $e((string)($cfg['seguimiento_min_horas'] ?? 24)) ?>" style="width:100px">
+                    <label title="Los seguimientos, incluidos los pedidos de datos, esperan al menos estas horas desde el último mensaje del cliente.">Mínimo de horas antes de un aviso (sin fecha acordada)</label>
+                    <input type="number" name="seguimiento_min_horas" min="24" max="720" step="0.5" value="<?= $e((string)($cfg['seguimiento_min_horas'] ?? 24)) ?>" style="width:100px">
                 </div>
                 <div>
                     <label title="Si dijo que lo va a pensar o a hablar con otra persona («lo hablo con mi socio y te aviso»), durante estos días no le sale ningún aviso automático.">Días sin avisos si lo está evaluando</label>

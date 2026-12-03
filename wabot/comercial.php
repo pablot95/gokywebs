@@ -64,11 +64,9 @@ function wabot_comercial_soluciones() {
 /** Los montos de una cotización en una línea, para el modelo y la revisión: "pago único $330.000 y mensual $30.000". */
 function wabot_comercial_cotizacion_resumen($cot) {
     $p = [];
-    if (trim((string)($cot['inicial'] ?? '')) !== '') $p[] = 'pago inicial ' . $cot['inicial'] . ' (sin seña) y mensualidad ' . $cot['mensual'] . ' desde el mes siguiente';
-    else {
-        if (trim((string)($cot['anual'] ?? '')) !== '') $p[] = 'anual ' . $cot['anual'];
-        elseif (trim((string)($cot['unico'] ?? '')) !== '') $p[] = 'pago único ' . $cot['unico'];
-        $p[] = 'mensual ' . $cot['mensual'];
+    foreach (['inicial' => 'pago inicial', 'mensual' => 'mensual', 'anual' => 'anual', 'unico' => 'pago único'] as $k => $nombre) {
+        $monto = trim((string)($cot[$k] ?? ''));
+        if ($monto !== '') $p[] = $nombre . ' ' . $monto;
     }
     return implode(' y ', $p);
 }
@@ -126,16 +124,21 @@ function wabot_comercial_cotizacion_nueva($plan, $cfg) {
     return $c;
 }
 
-/** ¿Tiene montos para mostrar? El mensual y al menos uno de anual, pago único o pago inicial. */
+/** Una oferta humana o histórica puede tener una sola modalidad. La de lista debe estar completa. */
 function wabot_comercial_cotizacion_valida($c) {
-    if (!is_array($c) || trim((string)($c['mensual'] ?? '')) === '') return false;
+    if (!is_array($c)) return false;
+    if (in_array($c['origen'] ?? '', ['chat', 'pablo', 'historico'], true)) {
+        foreach (['mensual', 'anual', 'unico', 'inicial'] as $k) if (trim((string)($c[$k] ?? '')) !== '') return true;
+        return false;
+    }
+    if (trim((string)($c['mensual'] ?? '')) === '') return false;
     foreach (['anual', 'unico', 'inicial'] as $k) if (trim((string)($c[$k] ?? '')) !== '') return true;
     return false;
 }
 
 /** El primer pago de una cotización: el anual, el pago inicial (B) o el pago único (A). */
 function wabot_comercial_cotizacion_primer_pago($c) {
-    foreach (['anual', 'inicial', 'unico'] as $k) if (trim((string)($c[$k] ?? '')) !== '') return trim((string)$c[$k]);
+    foreach (['anual', 'inicial', 'unico', 'mensual'] as $k) if (trim((string)($c[$k] ?? '')) !== '') return trim((string)$c[$k]);
     return '';
 }
 
@@ -159,36 +162,71 @@ function wabot_comercial_plan_por_montos($mensual, $anual, $cfg) {
     return 'panel';
 }
 
+function wabot_comercial_plan_de_oferta($montos, $conv, $cfg) {
+    $previo = $conv['comercial_cotizacion']['plan'] ?? (wabot_comercial_soluciones()[$conv['comercial_solucion'] ?? '']['plan'] ?? null);
+    $tipo = $conv['tipo'] ?? '';
+    if (!$previo && $tipo === 'landing') $previo = wabot_conv_sin_panel($conv) ? 'informativa' : 'panel';
+    if (!$previo && in_array($tipo, ['ecommerce', 'elearning', 'inmobiliaria'], true)) $previo = 'panel';
+    if ($montos['mensual'] !== '' || $montos['anual'] !== '') {
+        $inferido = wabot_comercial_plan_por_montos($montos['mensual'], $montos['anual'], $cfg);
+        // Una rebaja no cambia el alcance. El modelo B sí identifica el plan con su par de tarifas.
+        if ($previo && $montos['mensual'] !== '') {
+            $lista = wabot_comercial_montos_lista($inferido, $cfg);
+            $inicial = $cfg['ab_precios']['modelos']['b']['tipos'][wabot_comercial_plan_tipo($inferido)]['inicial'] ?? $lista['inicial'];
+            if ($montos['mensual'] === $lista['mensual'] && (
+                ($montos['inicial'] !== '' && $montos['inicial'] === $inicial)
+                || ($montos['anual'] !== '' && $montos['anual'] === $lista['anual'])
+            )) return $inferido;
+        }
+        return $previo ?: $inferido;
+    }
+    return $previo ?: 'sin_definir';
+}
+
 /**
  * Pablo le pasó el precio a mano, desde el panel o el celular (2-nov, BLIZZ: el
  * bot había congelado $80.000 + $20.000 de sitio profesional y él cotizó
  * $100.000 + $30.000 con turnos; el link de pago y «Confirmar pago» seguían con
- * lo del bot). Si el mensaje trae un precio completo —la mensualidad y el pago
- * inicial, el anual o el pago único—, ese pasa a ser el congelado de la charla.
+ * lo del bot). Se guardan las modalidades con precio explícito que ofreció en ese mensaje.
  * Con pago inicial es el modelo B. Devuelve si cambió algo.
  */
+function wabot_comercial_montos_ofrecidos($texto) {
+    $texto = preg_replace('/«[^»]*»|“[^”]*”|"[^"]*"/u', ' ', (string)$texto);
+    $texto = preg_replace('/((?:plan |pago )?(?:mensual|anual|[uú]nico|inicial)):\s*\R\s*(?=\$)/iu', '$1: ', $texto);
+    $partes = preg_split('/(?<=[.!?])\s+|[,;](?!\d)|\R+|\s+pero\s+|\s+y\s+(?=(?:el mantenimiento|la renovación)\b)/iu', $texto);
+    $montos = wabot_comercial_montos_de_texto('');
+    $senas = [];
+    foreach ($partes as $frase) {
+        $t = wabot_ctx_norm($frase);
+        if (str_contains($frase, '?') || preg_match('/\b(?:mantenimiento (?:opcional|aparte|es|sale|cuesta|de)|renovacion (?:es|sale|cuesta|de)|cambios? extras?|por producto|no (?:hay|es|sale|ofrecemos|incluye) (?:pago|plan)?|antes (?:era|salia|costaba))\b/u', $t)) continue;
+        $montos = array_replace($montos, array_filter(wabot_comercial_montos_de_texto($frase)));
+        if (preg_match('/\bsin se[ñn]a\b/iu', $frase)) $senas[] = '$0';
+        if (preg_match_all('/\bse[ñn]a\s*(?:de|es de|es|:)?\s*\$\s*([\d.]+)/iu', $frase, $m)) {
+            foreach ($m[1] as $importe) $senas[] = wabot_moneda(wabot_monto_a_numero($importe));
+        }
+    }
+    if ($senas && ($montos['anual'] !== '' || $montos['unico'] !== '')) {
+        // Con más de un total o señas distintas se necesita leer el acuerdo antes de pasar un link.
+        $montos['sena'] = count(array_unique($senas)) === 1 && ($montos['anual'] === '' || $montos['unico'] === '') ? $senas[0] : 'a confirmar';
+    }
+    return $montos;
+}
+
 function wabot_comercial_cotizacion_de_pablo(array &$conv, $texto, $cfg = null) {
-    $m = wabot_comercial_montos_de_texto((string)$texto);
-    if ($m['mensual'] === '' || ($m['anual'] === '' && $m['unico'] === '' && $m['inicial'] === '')) return false;
+    $m = wabot_comercial_montos_ofrecidos($texto);
+    if (!array_filter($m)) return false;
     $cfg = is_array($cfg) ? $cfg : wabot_config_load();
     $previa = is_array($conv['comercial_cotizacion'] ?? null) ? $conv['comercial_cotizacion'] : [];
-    $plan = wabot_comercial_plan_por_montos($m['mensual'], $m['anual'], $cfg);
+    $plan = wabot_comercial_plan_de_oferta($m, $conv, $cfg);
     $lista = wabot_comercial_montos_lista($plan, $cfg);
-    /* 2-dic: si lo que pasó no es el precio de lista (un presupuesto especial), el pago único que no
-     * nombró no se completa con el de lista: mezclaba su precio con uno general que él no ofreció. */
-    $num = function ($x) { return (int)preg_replace('/\D/', '', (string)$x); };
-    $deLista = $num($m['mensual']) === $num($lista['mensual'] ?? '') && ($m['anual'] === '' || $num($m['anual']) === $num($lista['anual'] ?? ''));
-    $cot = ['origen' => 'pablo', 'plan' => $plan, 'anual' => $m['anual'], 'mensual' => $m['mensual'],
-            'unico' => $m['unico'] !== '' ? $m['unico'] : ($deLista ? ($lista['unico'] ?? '') : ''), 'ts' => time()];
+    $cot = $m + ['origen' => 'pablo', 'plan' => $plan, 'ts' => time()];
     if ($m['inicial'] !== '') {
-        $cot['inicial'] = $m['inicial'];
-        $cot['anual'] = '';
         $cot['modelo'] = 'b';
     } elseif (($previa['modelo'] ?? '') !== '' && ($previa['modelo'] ?? '') !== 'b') {
         $cot['modelo'] = $previa['modelo'];
     }
-    $mismo = true;
-    foreach (['plan', 'anual', 'mensual', 'inicial', 'modelo'] as $k) $mismo = $mismo && (string)($previa[$k] ?? '') === (string)($cot[$k] ?? '');
+    $mismo = ($previa['origen'] ?? '') === 'pablo';
+    foreach (['plan', 'anual', 'mensual', 'unico', 'inicial', 'modelo', 'sena'] as $k) $mismo = $mismo && (string)($previa[$k] ?? '') === (string)($cot[$k] ?? '');
     if ($mismo) return false;   // ya era ese precio
     $conv['comercial_cotizacion'] = $cot;
     $conv['precio_dado'] = true;
@@ -204,8 +242,12 @@ function wabot_comercial_cotizacion_de_pablo(array &$conv, $texto, $cfg = null) 
         $conv['sena_cotizada'] = $cot['inicial'];
     } elseif (($cot['anual'] ?? '') !== '') {
         $conv['precio_modelo'] = 'anual';
-        $conv['sena_cotizada'] = $lista['sena'] ?? ($conv['sena_cotizada'] ?? '');
+        $conv['sena_cotizada'] = $cot['sena'] ?? ($cot['anual'] === $lista['anual'] ? ($lista['sena'] ?? '') : '');
+    } else {
+        $conv['precio_modelo'] = $cot['unico'] !== '' ? 'unico_mensual' : 'mensual';
+        $conv['sena_cotizada'] = '';
     }
+    if (($cot['sena'] ?? '') === 'a confirmar') $conv['sena_cotizada'] = '';
     wabot_log('cotizacion_de_pablo', ['tel' => $conv['tel'] ?? '', 'plan' => $plan, 'mensual' => $cot['mensual'],
                                       'inicial' => $cot['inicial'] ?? '', 'anual' => $cot['anual'], 'modelo' => $cot['modelo'] ?? '']);
     return true;
@@ -224,13 +266,13 @@ function wabot_comercial_montos_de_texto($texto) {
     $r = ['anual' => '', 'mensual' => '', 'unico' => '', 'inicial' => ''];
     if (preg_match('/plan anual:?\s*\$\s*([\d.]{5,})/iu', $t, $m)
         || preg_match('/\$\s*([\d.]{5,})\s*(por|al|x)\s*a[ñn]o\b/iu', $t, $m)
-        || preg_match('/\banual\s*(de|es|sale|son|:)\s*\$\s*([\d.]{5,})/iu', $t, $mm) && ($m = [1 => $mm[2]])) {
+        || preg_match('/\banual\s*(de|es|sale|son|:)?\s*\$\s*([\d.]{5,})/iu', $t, $mm) && ($m = [1 => $mm[2]])) {
         $r['anual'] = $num($m[1]);
     }
     if (preg_match('/plan mensual:?\s*\$\s*([\d.]{5,})/iu', $t, $m)
         || preg_match('/\$\s*([\d.]{5,})\s*(por|al|x)\s*mes\b/iu', $t, $m)
         || preg_match('/\$\s*([\d.]{5,})\s*mensuales\b/iu', $t, $m)
-        || preg_match('/\bmensual\s*(de|es|sale|son|:)\s*\$\s*([\d.]{5,})/iu', $t, $mm) && ($m = [1 => $mm[2]])) {
+        || preg_match('/\bmensual(?:idad)?\s*(de|es|sale|son|queda en|sigue en|:)?\s*\$\s*([\d.]{5,})/iu', $t, $mm) && ($m = [1 => $mm[2]])) {
         $r['mensual'] = $num($m[1]);
     }
     if (preg_match('/pago [uú]nico\s*(de|es|sale|son|:)?\s*\$\s*([\d.]{5,})/iu', $t, $m)) $r['unico'] = $num($m[2]);
@@ -249,28 +291,57 @@ function wabot_comercial_montos_de_texto($texto) {
  */
 function wabot_comercial_cotizacion($conv, $cfg) {
     $c = $conv['comercial_cotizacion'] ?? null;
-    if (wabot_comercial_cotizacion_valida($c)) return $c;
-    if (!empty($conv['precio_dado']) && trim((string)($conv['precio_cotizado'] ?? '')) !== '') {
-        $anual = trim((string)$conv['precio_cotizado']);
-        $mensual = trim((string)($conv['mensualidad_cotizada'] ?? ''));
-        $plan = wabot_comercial_plan_por_montos($mensual, $anual, $cfg);
-        $lista = wabot_comercial_montos_lista($plan, $cfg);
-        return ['origen' => 'bot', 'plan' => $plan, 'anual' => $anual, 'mensual' => $mensual !== '' ? $mensual : $lista['mensual'],
-                'unico' => trim((string)($conv['precio_unico_cotizado'] ?? '')) ?: $lista['unico'], 'ts' => (int)($conv['precio_cotizado_ts'] ?? 0)];
+    $vacios = ['mensual' => '', 'anual' => '', 'unico' => '', 'inicial' => ''];
+    $historica = wabot_comercial_cotizacion_valida($c) ? $c + $vacios : null;
+    if (!$historica && !empty($conv['precio_dado'])) {
+        $m = ['mensual' => trim((string)($conv['mensualidad_cotizada'] ?? '')), 'unico' => trim((string)($conv['precio_unico_cotizado'] ?? '')),
+              'inicial' => trim((string)($conv['inicial_cotizado'] ?? '')), 'anual' => ''];
+        $modelo = $conv['precio_modelo'] ?? 'anual';
+        $campo = ['inicial' => 'inicial', 'unico_mensual' => 'unico', 'doble' => 'unico', 'mensual' => 'mensual'][$modelo] ?? 'anual';
+        if ($m[$campo] === '') $m[$campo] = trim((string)($conv['precio_cotizado'] ?? ''));
+        if (array_filter($m)) $historica = $m + ['origen' => 'historico', 'plan' => wabot_comercial_plan_por_montos($m['mensual'], $m['anual'], $cfg),
+                                                  'ts' => (int)($conv['precio_cotizado_ts'] ?? 0)];
     }
     foreach (array_reverse((array)($conv['transcript'] ?? [])) as $fila) {
-        if (!in_array((string)($fila['q'] ?? ''), ['bot', 'humano'], true)) continue;
-        $m = wabot_comercial_montos_de_texto((string)($fila['t'] ?? ''));
-        if ($m['anual'] === '' && $m['mensual'] === '' && $m['inicial'] === '') continue;
-        $plan = wabot_comercial_plan_por_montos($m['mensual'], $m['anual'], $cfg);
-        $lista = wabot_comercial_montos_lista($plan, $cfg);
-        return array_merge(['origen' => 'chat', 'plan' => $plan, 'anual' => $m['anual'] !== '' ? $m['anual'] : $lista['anual'],
-                'mensual' => $m['mensual'] !== '' ? $m['mensual'] : $lista['mensual'], 'unico' => $m['unico'] !== '' ? $m['unico'] : $lista['unico'],
-                'ts' => (int)($fila['ts'] ?? 0)],
-            // Pablo le pegó el texto del modelo B a mano: pago inicial y mensualidad, sin anual.
-            $m['inicial'] !== '' ? ['modelo' => 'b', 'inicial' => $m['inicial'], 'anual' => ''] : []);
+        $quien = $fila['q'] ?? '';
+        $ts = (int)($fila['ts'] ?? 0);
+        if ($ts < (int)($conv['session_started_ts'] ?? 0)) break;
+        if ($historica && $ts < (int)($historica['ts'] ?? 0)) break;
+        if ($historica && ($quien !== 'humano' || (($historica['origen'] ?? '') === 'pablo' && $ts === (int)($historica['ts'] ?? 0)))) continue;
+        if (!in_array($quien, ['bot', 'humano'], true)) continue;
+        $m = wabot_comercial_montos_ofrecidos((string)($fila['t'] ?? ''));
+        if (!array_filter($m)) continue;
+        $plan = wabot_comercial_plan_de_oferta($m, $conv, $cfg);
+        return $m + ['origen' => 'chat', 'autor' => $quien, 'plan' => $plan,
+                     'modelo' => $m['inicial'] !== '' ? 'b' : '', 'ts' => $ts];
     }
-    return null;
+    return $historica;
+}
+
+/** Página estándar utilizable para esta modalidad de un acuerdo particular. Un importe puede coincidir entre alcances. */
+function wabot_comercial_pagina_particular($cot, $campo, $cfg) {
+    $plan = $cot['plan'] ?? '';
+    if (!in_array($plan, ['informativa', 'panel'], true)) return '';
+    $tipo = wabot_comercial_plan_tipo($plan);
+    $n = wabot_monto_a_numero($cot[$campo] ?? '');
+    if ($campo === 'inicial') {
+        $total = $plan === 'informativa' ? 80000 : 100000;
+        return $n === $total ? 'inicial' . intdiv($total, 1000) : '';
+    }
+    $pagina = wabot_planes_paginas()[$tipo][$campo] ?? null;
+    if (!$pagina || $n <= 0 || $n !== wabot_monto_a_numero($pagina['monto'])) return '';
+    if (isset($cot['sena']) && in_array($campo, ['anual', 'unico'], true)) {
+        $sena = $cfg['tipos'][$tipo][$campo === 'anual' ? 'sena' : 'sena_unico'] ?? '';
+        if ($cot['sena'] !== $sena) return '';
+    }
+    return $pagina['pagina'];
+}
+
+/** Cotización particular persistida o recuperada del último mensaje comercial de Pablo. */
+function wabot_comercial_cotizacion_particular($conv, $cfg) {
+    $cot = wabot_comercial_cotizacion($conv, $cfg);
+    if (($cot['autor'] ?? '') === 'bot' || (($cot['origen'] ?? '') === 'historico' && empty($conv['comercial_cotizacion']))) return null;
+    return wabot_presupuesto_especial(['comercial_cotizacion' => $cot], $cfg) ? $cot : null;
 }
 
 /** ¿Este texto es la oferta de la demo (la de hoy o las de antes)? */
@@ -596,15 +667,16 @@ function wabot_comercial_info($cfg, $postdemo = false) {
     $l = ['INFORMACIÓN COMERCIAL DE GOKYWEBS (la única fuente válida de precios, plazos, condiciones y funciones)'];
     $l[] = "\nSOLUCIONES Y PLANES (los montos los pone el sistema; vos nunca los escribís):";
     $l[] = '- informativa → plan "informativa" (el más económico). Incluye el desarrollo completo de la web, adaptada para celular, preparada para Google, un cambio por mes (lo hacemos nosotros), hosting, dominio, actualizaciones y soporte técnico. NO tiene panel: el cliente no edita nada solo.';
-    $l[] = '- informativa_panel → plan "con panel": la misma web informativa, pero con panel para que el cliente cambie él mismo textos, fotos y servicios. Corresponde si dice que quiere manejar o actualizar el contenido por su cuenta.';
+    $l[] = '- informativa_panel → plan "con panel": informativa para quien quiere editar sus textos, fotos y servicios.';
     $l[] = '- tienda, catalogo, cursos, inmobiliaria y reservas → plan "con panel". Incluye lo de la informativa más el panel para autogestionar el contenido: agregar y sacar productos, cambiar precios, imágenes, stock, categorías, banners y ver los pedidos en la tienda; cursos, alumnos y ventas en cursos; propiedades en la inmobiliaria; turnos en reservas, con calendario, horarios y, si la quiere, la seña por Mercado Pago para confirmar el turno (en la propuesta, solo lo que el cliente pidió). Las reservas de turnos online, con o sin seña, son siempre del plan con panel: salen lo mismo que una tienda.';
     $l[] = '- Si la web tiene que cobrarle a clientes del exterior (PayPal u otra pasarela internacional, ventas o cursos para otros países), marcá internacional = true: ese precio no se cotiza, lo pasa una persona. Una web que solo se ve desde otros países sin cobrar no es internacional.';
     // En la prueba de precios (31-oct) cada grupo tiene sus modalidades (comercial.modalidades_gpt de ab-precios).
     $modalidades = trim((string)($cfg['comercial']['modalidades_gpt'] ?? ''));
     $l[] = '- ' . ($modalidades !== '' ? $modalidades
         : 'Las dos modalidades de cada plan son anual (seña y el resto al entregar, renovación al cumplir el año) y mensual (suscripción por Mercado Pago, sin permanencia, no son cuotas de la web). Son alternativas, no se suman. Pago único: solo si pidió comprar la web (pago_unico); el mantenimiento del pago único es opcional y aparte.');
+    $l[] = 'Fotos: el cliente las pasa y las agregamos. Solo con panel puede cambiarlas. En tienda maneja productos, pedidos y stock. Para aprender: video tutorial del panel y soporte con plan mensual, sin link ni clases personales.';
     $l[] = '- La tienda: productos con fotos, precios, stock, variantes y categorías, carrito y compra directa, Mercado Pago, transferencia o efectivo, botón de WhatsApp, precios mayoristas y minoristas, productos a pedido con su demora, envíos con Correo Argentino o Andreani integrados (cálculo por código postal), costo por provincia o por zona, fecha y franja horaria de entrega para que el cliente elija, cupones, estadísticas, usuarios. Se pueden cargar miles de productos (si son muchos, que avisen antes). Cursos: programa, fechas, modalidad, inscripción y pago online, videos y material con acceso propio de cada alumno. Inmobiliaria: fichas con fotos, buscador por zona, tipo y precio, consultas por WhatsApp. Cualquier web: formulario de contacto, mapa, Instagram vinculado, reseñas, videos, hasta 3 idiomas, pixel de Meta y Analytics. Con panel, también espacios de publicidad (banners) que el cliente cambia solo.';
-    $l[] = '- Dos webs distintas para el mismo cliente (dos negocios o dos sitios separados): se cotizan juntas con descuento sobre la suma de los dos planes. Marcá solucion (una) y segunda_solucion (la otra): el sistema arma el precio de las dos. Vos nunca escribís esos montos.';
+    $l[] = '- Dos webs distintas del mismo cliente: marcá solucion y segunda_solucion. El sistema suma los planes y aplica el descuento.';
     $l[] = '- Tecnología: desarrollo a medida (HTML, CSS y JavaScript), no WordPress, Tiendanube ni Wix. Se puede tomar una web de referencia visual.';
     $l[] = "\nLO QUE NO ES DE LISTA (accion humano, sin contestar): registro de marca; conexión con Mercado Libre, con el sistema o la API de un proveedor o con un sistema que ya usa; varios vendedores en una web; entrega automática de archivos al pagar; portales con fichas de profesionales o comercios (el de noticias sí es de lista: informativa_panel); apps; sistemas de gestión o CRM; cuotas sin interés; facturación electrónica.";
     $l[] = "LO QUE NO HACEMOS (no se deriva: va la respuesta oficial y seguís con la web): publicidad, redes sociales y marketing → marketing (eso es aparte: la web complementa las redes); diseño de logos → logo; flyers, videos, fotos o imágenes para redes, banners, podcasts o Spotify, recuperar cuentas de Facebook o Instagram, impresiones y tarjetas → no_hacemos.";
@@ -704,7 +776,7 @@ function wabot_comercial_contexto($texto, $conv, $cfg) {
     $cot = wabot_comercial_cotizacion($conv, $cfg);
     if ($cot) {
         $c[] = '- YA LE PASAMOS EL PRECIO' . ($cot['origen'] === 'chat' ? ' (lo mandó una persona del equipo en la charla)' : '')
-            . ': plan ' . ($cot['plan'] === 'informativa' ? 'informativa' : 'con panel') . ', ' . wabot_comercial_cotizacion_resumen($cot)
+            . ': ' . (['informativa' => 'plan informativa', 'internacional' => 'plan internacional', 'panel' => 'plan con panel'][$cot['plan']] ?? 'alcance a confirmar') . ', ' . wabot_comercial_cotizacion_resumen($cot)
             . '. Esos montos se mantienen. No vuelvas a cotizar salvo que pida el precio otra vez (ahí accion cotizar y el sistema repite los mismos planes).'
             . ((function_exists('wabot_presupuesto_especial') && wabot_presupuesto_especial(['comercial_cotizacion' => $cot], $cfg))
                 ? ' Es un presupuesto especial que le pasó Pablo: no lo cambies ni le pases el precio de lista; si pide otro alcance u otra cotización, accion humano.' : '');
@@ -1711,7 +1783,7 @@ function wabot_comercial_oferta_ts($conv, $cfg = null) {
  * otra cosa, no si ya se la volvimos a ofrecer.
  */
 function wabot_comercial_reoferta_corresponde($d, $texto, $conv, $cfg, array $msgs) {
-    if (!$msgs || !empty($conv['comercial_reoferta_ts'])) return false;
+    if (!$msgs || !empty($d['respuesta_material']) || !empty($conv['no_contactar_ts']) || !empty($conv['comercial_reoferta_ts'])) return false;
     // «Mañana te mando un audio y lo vemos»: avisó que vuelve, no se le insiste con la demo (10-nov, la agencia de viajes).
     if ((int)($conv['retomar_ts'] ?? 0) > time()) return false;
     if (($d['intencion'] ?? 'ninguna') !== 'ninguna') return false;
@@ -2127,6 +2199,15 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
             $ajustes[] = 'repite_planes';
         }
     }
+    if ($d['accion'] === 'cotizar' && !empty($conv['comercial_dos_webs'])) {
+        // Para cambiar el alcance de un presupuesto conjunto se necesita una nueva cotización.
+        $mismo = wabot_comercial_pide_precio_otra_vez($texto) && !preg_match('/\b(?:una sola|solo una|agregar|sumar|cambiar|en vez de)\b/u', $t);
+        $d['accion'] = $mismo ? 'responder' : 'humano';
+        $d['mensajes'] = [];
+        $d['info_claves'] = $mismo ? ['precio_referencia'] : [];
+        $d['segunda_solucion'] = null;
+        $d['motivo'] = $mismo ? 'Repitió el presupuesto conjunto' : 'Cambio de alcance del presupuesto conjunto';
+    }
     // La etapa post-demo (1-nov): lo que detectan las reglas (modelo, plan, pago, transferencia, cambios) manda sobre lo que marcó el modelo.
     if (wabot_comercial_estado($conv) === 'postdemo') [$d, $ajustes] = wabot_comercial_validar_postdemo($d, $texto, $conv, $cfg, $ajustes);
     /* 2-dic: un presupuesto especial (Pablo pasó a mano un precio que no es el de lista) no se
@@ -2134,7 +2215,7 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
      * si lo que pide es otra cotización, la ve Pablo. */
     if ($d['accion'] === 'cotizar' && $yaCotizado && function_exists('wabot_presupuesto_especial')
         && wabot_presupuesto_especial(['comercial_cotizacion' => wabot_comercial_cotizacion($conv, $cfg)], $cfg)
-        && !wabot_comercial_pide_precio_otra_vez($texto)) {
+        && !in_array('formulario_sin_oferta', $ajustes, true) && !wabot_comercial_pide_precio_otra_vez($texto)) {
         $d['accion'] = 'humano';
         $d['motivo'] = 'Tiene un presupuesto especial de Pablo y pide otra cotización';
         $d['mensajes'] = [];
@@ -2322,6 +2403,31 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
     if ($d['accion'] === 'responder' && !$negocio && !$d['mensajes'] && !$d['info_claves'] && empty($conv['rubro_preguntado'])) {
         $d['mensajes'] = [trim((string)($cfg['comercial']['pregunta_negocio'] ?? 'Te consulto, a qué te dedicás o qué vendés?'))];
         $ajustes[] = 'pregunta_negocio_fija';
+    }
+    if ($d['accion'] === 'responder' && !preg_match('/\b(?:por donde|a donde|donde (?:te |les )?(?:mando|paso|envio))\b/u', $t) && count($d['info_claves']) <= 1 && substr_count($texto, '?') <= 1
+        && !preg_match('/\b(?:precio|cuanto|cuesta|publicidad|logo|redes|sacan fotos|comprobante|transferencia|recibo|pago|factura|documento)\b/u', $t)) {
+        $solActual = $conv['comercial_solucion'] ?? '';
+        $plan = wabot_comercial_soluciones()[$solActual]['plan'] ?? '';
+        if (($conv['comercial_cotizacion']['origen'] ?? '') === 'bot') $plan = $conv['comercial_cotizacion']['plan'] ?? $plan;
+        if (wabot_conv_sin_panel($conv)) $plan = 'informativa';
+        elseif ($plan === '' && (in_array($conv['tipo'] ?? '', ['ecommerce', 'elearning', 'inmobiliaria'], true) || !empty($conv['landing_con_panel']) || !empty($conv['catalogo']))) $plan = 'panel';
+        $panel = in_array($plan, ['panel', 'internacional'], true);
+        $respuesta = '';
+        if (preg_match('/\b(?:compartir|pasar|mandar|enviar|paso|mando|envio|comparto)(?:te|les)? (?:yo )?(?:(?:las|mis|algunas) )?(?:fotos|imagenes)\b/u', $t)
+            && preg_match('/\b(?:tendria|tengo|tendriamos|debo|hay que|te paso|te mando|les paso|les mando)\b/u', $t) && str_contains($texto, '?')) {
+            $respuesta = 'Claro, nos pasás las imágenes que quieras mostrar y las agregamos a la web.';
+            if ($panel) $respuesta .= ' Después podés cambiarlas cuando quieras desde tu panel.';
+            if ($panel && ($solActual === 'tienda' || ($conv['tipo'] ?? '') === 'ecommerce')) $respuesta .= ' También podés modificar productos y controlar pedidos y stock.';
+        } elseif ($plan !== '' && preg_match('/\b(?:me explicas|me explican|me ensenas|me muestran|tutorial)\b/u', $t)
+            && (str_contains($t, 'panel') || (preg_match('/\b(?:panel|imagenes que quieras mostrar)\b/u', wabot_ctx_ultimo_nuestro($conv)) && preg_match('/\bme (?:explicas|explican)(?: entonces)?$/u', $t)))) {
+            $respuesta = !$panel ? 'En la web sin panel, nos pasás las imágenes y los cambios los hacemos nosotros.' : 'Sí, tenemos un video tutorial que te muestra cómo usar el panel. El plan mensual incluye soporte, así que si te queda alguna duda, nos consultás.';
+        }
+        if ($respuesta !== '') {
+            $d['info_claves'] = [];
+            $d['mensajes'] = [$respuesta];
+            $d['respuesta_material'] = true;
+            $ajustes[] = 'material_de_la_web';
+        }
     }
     return [$d, $ajustes];
 }
@@ -2601,11 +2707,15 @@ function wabot_comercial_postdemo_pago($conv, $cfg, $modalidad = null) {
     $cfg = wabot_ab_cfg($cfg, $conv);
     $pd = (array)($cfg['comercial']['postdemo'] ?? []);
     $cot = wabot_comercial_cotizacion($conv, $cfg);
-    if (!$cot) return null;
+    if (!$cot || !empty($conv['comercial_dos_webs'])) return null;
     $tipo = (string)($conv['tipo'] ?? '');
     if ($tipo === '' || $tipo === 'sistema') $tipo = (string)(wabot_comercial_soluciones()[(string)($conv['comercial_solucion'] ?? '')]['tipo'] ?? '');
     if ($tipo === '' || $tipo === 'sistema') $tipo = wabot_comercial_plan_tipo((string)($cot['plan'] ?? 'panel'));
     $m = (string)($modalidad ?: ($conv['modalidad_elegida'] ?? ''));
+    if ($m === '' && wabot_presupuesto_especial(['comercial_cotizacion' => $cot], $cfg)) {
+        $ofrecidas = array_filter(array_intersect_key($cot, array_flip(['mensual', 'anual', 'unico', 'inicial'])));
+        if (count($ofrecidas) === 1) $m = ['mensual' => 'mensual', 'anual' => 'unico', 'unico' => 'propia', 'inicial' => 'inicial'][array_key_first($ofrecidas)];
+    }
     if ($m === '') $m = trim((string)($cot['inicial'] ?? '')) !== '' ? 'inicial' : 'mensual';
     // En el modelo B lo primero que se paga es siempre el pago inicial; la mensualidad arranca al mes.
     if ($m === 'mensual' && trim((string)($cot['inicial'] ?? '')) !== '') $m = 'inicial';
@@ -2614,6 +2724,7 @@ function wabot_comercial_postdemo_pago($conv, $cfg, $modalidad = null) {
     $n = wabot_monto_a_numero(trim((string)($cot[$campo] ?? '')));
     if ($n <= 0 || $n % 1000 !== 0) return null;
     $pagina = $campo === 'mensual' ? 'mensual' . $n : $campo . intdiv($n, 1000);
+    if (wabot_comercial_cotizacion_particular($conv, $cfg) && wabot_comercial_pagina_particular($cot, $campo, $cfg) !== $pagina) return null;
     if (!is_file(__DIR__ . '/../pago/' . $pagina . '/index.html')) return null;
     $plantilla = trim((string)($pd['link_' . $campo] ?? ''));
     if ($plantilla === '' || strpos($plantilla, '{link}') === false) return null;
@@ -2621,7 +2732,7 @@ function wabot_comercial_postdemo_pago($conv, $cfg, $modalidad = null) {
     $saldo = '';
     if (strpos($plantilla, '{sena}') !== false) {
         if ($campo === 'anual') $sena = trim((string)(wabot_precio_vigente($conv, $cfg, $tipo)['sena'] ?? '')) ?: trim((string)($cfg['tipos'][$tipo]['sena'] ?? ''));
-        if ($campo === 'unico') $sena = trim((string)($cfg['tipos'][$tipo]['sena_unico'] ?? ''));
+        if ($campo === 'unico') $sena = trim((string)($cfg['tipos'][wabot_comercial_plan_tipo((string)$cot['plan'])]['sena_unico'] ?? ''));
         $s = wabot_monto_a_numero($sena);
         if ($s <= 0 || $s >= $n) return null;
         $saldo = wabot_moneda($n - $s);
@@ -2685,6 +2796,15 @@ function wabot_comercial_construir_postdemo($d, $texto, $c, $cfg, array &$resume
      * siempre (el mensual). Con pago inicial (B) hay una sola: el link, directo. */
     $preguntaModalidad = trim((string)($pd['pregunta_modalidad'] ?? ''));
     $unaSola = trim((string)($c['comercial_cotizacion']['inicial'] ?? '')) !== '';
+    $particular = wabot_comercial_cotizacion_particular($c, $cfg);
+    if ($particular) {
+        $opciones = [];
+        foreach (['mensual' => 'mensual', 'anual' => 'anual', 'unico' => 'pago único'] as $campo => $nombre) {
+            if (!empty($particular[$campo])) $opciones[] = $nombre;
+        }
+        $unaSola = !empty($particular['inicial']) || count($opciones) <= 1;
+        if (!$unaSola) $preguntaModalidad = 'Con qué modalidad querés avanzar, ' . implode(', ', array_slice($opciones, 0, -1)) . ' o ' . end($opciones) . '?';
+    }
     $linkOPregunta = function ($modalidad) use (&$msgs, $mandarLink, $c, $preguntaModalidad, $unaSola) {
         if ($modalidad === null && !$unaSola && (string)($c['modalidad_elegida'] ?? '') === '' && $preguntaModalidad !== ''
             && (int)($c['postdemo_pregunto_modalidad_ts'] ?? 0) <= 0) {
@@ -2775,6 +2895,10 @@ function wabot_comercial_planes_texto($solucion, $cotizacion, $cfg, $conPagoUnic
     $plantilla = trim((string)($cfg['comercial'][$bloque] ?? ''));
     $anual = trim((string)($cotizacion['anual'] ?? ''));
     $inicial = trim((string)($cotizacion['inicial'] ?? ''));
+    if (wabot_presupuesto_especial(['comercial_cotizacion' => $cotizacion], $cfg)
+        && ($unico === '' || $anual === '' || empty($cotizacion['mensual']) || $inicial !== '')) {
+        return 'El presupuesto que te pasamos es ' . wabot_comercial_cotizacion_resumen($cotizacion) . '.';
+    }
     if ($plantilla === '' || trim((string)($cotizacion['mensual'] ?? '')) === '') return '';
     /* 2-dic: a una consulta nueva sin preferencia de modalidad, primero el mensual de ese alcance con
      * lo que incluye, y en el mismo mensaje el anual y el pago único (comercial.planes_orden =
@@ -2907,6 +3031,10 @@ function wabot_comercial_info_textos(array $claves, $conv, $cfg, $sinMontos, $te
             if ($porRubro !== '') $una = $porRubro;
         }
         // 2-dic: los valores de referencia de los dos alcances, con los montos de la lista (tipos), al que ya contó su proyecto.
+        if (wabot_presupuesto_especial($conv, $cfg) && ($k === 'precio_referencia' || preg_match('/\{(?:mensualidad|precio|sena|saldo)[^}]*\}/u', $una))) {
+            $out[] = (!empty($conv['comercial_dos_webs']) ? 'El presupuesto por las dos webs es ' : 'El presupuesto que te pasamos es ') . wabot_comercial_cotizacion_resumen($conv['comercial_dos_webs'] ?? $conv['comercial_cotizacion']) . '.';
+            continue;
+        }
         if ($k === 'precio_referencia') {
             $una = strtr(trim((string)($cfg['comercial']['precio_referencia'] ?? '')), [
                 '{mensual_sin_panel}' => (string)($cfg['tipos']['landing']['mensualidad'] ?? ''),
@@ -3013,7 +3141,7 @@ function wabot_comercial_construir($d, $texto, $conv, $cfg) {
             /* Dos webs distintas (Pablo, 10-oct): las dos juntas con el descuento. Si la
              * primera todavía no estaba cotizada, se congela su plan (panel, boceto,
              * respuestas rápidas) sin mandar su bloque: el precio que ve es el de las dos. */
-            if ($dos = wabot_comercial_dos_webs_armar($d, $sol, $c, $cfg)) {
+            if (!wabot_presupuesto_especial(['comercial_cotizacion' => $cot], $cfg) && ($dos = wabot_comercial_dos_webs_armar($d, $sol, $c, $cfg))) {
                 if ($cot) {
                     $resumen['cotizacion'] = $cot;
                 } else {
@@ -3144,7 +3272,7 @@ function wabot_comercial_construir($d, $texto, $conv, $cfg) {
             foreach (wabot_comercial_info_textos($d['info_claves'], $c, $cfg, $cot === null, $texto, true) as $t) $msgs[] = ['t' => $t, 'efecto' => 'info'];
             foreach ($d['mensajes'] as $m) $msgs[] = ['t' => $m, 'efecto' => 'texto'];
             // Acepta la demo y pide otra web en el mismo mensaje (Pablo, 10-oct): el precio de las dos y el formulario.
-            if ($dos = wabot_comercial_dos_webs_armar($d, $sol, $c, $cfg)) {
+            if (!wabot_presupuesto_especial(['comercial_cotizacion' => $cot], $cfg) && ($dos = wabot_comercial_dos_webs_armar($d, $sol, $c, $cfg))) {
                 $resumen['dos_webs'] = $dos['resumen'];
                 $msgs[] = ['t' => $dos['texto'], 'efecto' => 'dos_webs'];
             }
@@ -3309,7 +3437,7 @@ function wabot_comercial_efectos_aplicar(&$conv, array $mensajes, array $resumen
         // Ya congelada con los mismos montos (no cuenta lo leído de la charla: puede ser este mismo mensaje recién anotado).
         $previa = is_array($conv['comercial_cotizacion'] ?? null) ? $conv['comercial_cotizacion'] : null;
         if ($previa && ($previa['plan'] ?? '') === ($cot['plan'] ?? '') && ($previa['mensual'] ?? '') === $cot['mensual']
-            && ($previa['anual'] ?? '') === ($cot['anual'] ?? '') && ($previa['inicial'] ?? '') === ($cot['inicial'] ?? '') && ($previa['modelo'] ?? '') === ($cot['modelo'] ?? '')) return;
+            && ($previa['anual'] ?? '') === ($cot['anual'] ?? '') && ($previa['unico'] ?? '') === ($cot['unico'] ?? '') && ($previa['inicial'] ?? '') === ($cot['inicial'] ?? '') && ($previa['modelo'] ?? '') === ($cot['modelo'] ?? '') && ($previa['sena'] ?? '') === ($cot['sena'] ?? '')) return;
         $cot['origen'] = (string)($cot['origen'] ?? 'bot');
         $cot['ts'] = $ahora;
         $cot['plan'] = (string)($cot['plan'] ?? 'panel');
@@ -3356,7 +3484,10 @@ function wabot_comercial_efectos_aplicar(&$conv, array $mensajes, array $resumen
             && function_exists('wabot_ia_pregunta_negocio') && wabot_ia_pregunta_negocio($t)) {
             $conv['rubro_preguntado'] = true;
         }
-        if ($efecto === 'planes') {
+        if ($efecto === 'planes_editados') {
+            if (empty($conv['tipo']) && wabot_comercial_solucion_estandar($sol)) $conv['tipo'] = wabot_comercial_soluciones()[$sol]['tipo'];
+            wabot_comercial_cotizacion_de_pablo($conv, $t, $cfg);
+        } elseif ($efecto === 'planes') {
             $cot = is_array($resumen['cotizacion'] ?? null) ? $resumen['cotizacion'] : null;
             // Lo que de verdad vio el cliente manda: si el texto trae otros montos (Pablo lo editó), valen esos.
             $visto = wabot_comercial_montos_de_texto($t);
@@ -3461,6 +3592,23 @@ function wabot_comercial_etiqueta($efecto) {
             'pago_avisado' => 'Pago avisado'][(string)$efecto] ?? 'Mensaje';
 }
 
+function wabot_comercial_derivar_pedido_humano(&$conv) {
+    if ((string)($conv['comercial_pausa'] ?? '') !== 'humano' || (string)($conv['comercial_motivo'] ?? '') !== 'Pidió que lo atienda una persona') {
+        $conv['comercial_pausa'] = 'humano';
+        $conv['comercial_pausa_ts'] = time();
+        $conv['comercial_pausa_n'] = count((array)($conv['transcript'] ?? []));
+        $conv['comercial_pausa_cliente_ts'] = (int)$conv['humano_pedido_ts'];
+        $conv['comercial_motivo'] = 'Pidió que lo atienda una persona';
+        wabot_evento_sesion($conv, 'comercial_para_pablo', ['motivo' => $conv['comercial_motivo']]);
+        wabot_log('comercial_humano_pedido', ['tel' => $conv['tel'] ?? '', 'msg' => mb_substr((string)($conv['humano_pedido_texto'] ?? ''), 0, 120)]);
+    }
+    $conv['handoff_pendiente'] = true;
+    $conv['seguimiento_bloqueado'] = true;
+    $conv['form_duda_pablo_ts'] = time();   // hasta que Pablo le conteste, tampoco el recordatorio del formulario
+    $conv['comercial_ultimo'] = ['ts' => time(), 'accion' => 'humano', 'motivo' => 'Pidió que lo atienda una persona',
+                                 'ajustes' => ['humano_pedido'], 'revision' => ['estado' => 'sin_revisar', 'problemas' => [], 'falta' => [], 'pendientes' => []]];
+}
+
 /**
  * El turno en modo automático (flujo_comercial = auto), desde wabot_responder().
  * Mantiene los cortes que no dependen del modelo (proveedor, conocido/laboral/
@@ -3468,6 +3616,10 @@ function wabot_comercial_etiqueta($efecto) {
  * improvisa: si el modelo no pudo, se calla y el chat le queda a Pablo.
  */
 function wabot_comercial_turno($texto, &$conv, $cfg) {
+    if (!empty($conv['humano_pedido_ts'])) {
+        wabot_comercial_derivar_pedido_humano($conv);
+        return [];
+    }
     wabot_turno_preparar($conv, $cfg, time());
     $textoSolo = (string)$texto;
     $texto = wabot_comercial_tanda_pendiente((string)$texto, $conv);
@@ -3478,10 +3630,6 @@ function wabot_comercial_turno($texto, &$conv, $cfg) {
     $conv['ultimo_ts'] = time();
     // Con la demo entregada, este mensaje es su respuesta (la columna del panel y el archivado dependen de la marca).
     if (!empty($conv['presentado_ts']) && function_exists('wabot_presentado_marcar_respuesta')) wabot_presentado_marcar_respuesta($conv);
-    // Pagó: el turno es del onboarding (onboarding.php, 1-nov) hasta que junte lo que falta para la web.
-    if (function_exists('wabot_onboarding_activo') && wabot_onboarding_activo($conv, $cfg)) {
-        return wabot_onboarding_turno($conv, $texto, $cfg);
-    }
     // La pausa por «humano» valía para la pregunta anterior; con este mensaje nuevo se levanta (1-nov).
     if ((string)($conv['comercial_pausa'] ?? '') === 'humano' && wabot_comercial_estado($conv) !== 'humano' && (int)($conv['humano_pedido_ts'] ?? 0) <= 0) {
         $conv['comercial_pausa'] = '';
@@ -3491,26 +3639,9 @@ function wabot_comercial_turno($texto, &$conv, $cfg) {
         $conv['comercial_derivado'] = ['motivo' => mb_substr((string)($conv['comercial_motivo'] ?? ''), 0, 200), 'ts' => time()];
         wabot_log('comercial_pausa_levantada', ['tel' => $conv['tel'] ?? '', 'motivo' => mb_substr((string)($conv['comercial_motivo'] ?? ''), 0, 120)]);
     }
-    /* 2-dic (Guadalupe: «no me gusta hablar con bot, valoro la atención humana»): pidió una persona.
-     * El guion comercial se corta y la charla pasa a Pablo por el mecanismo de siempre (pausa
-     * «humano», pendiente en el panel y en su resumen de pendientes), en silencio: no se le promete
-     * una llamada ni un horario. Queda así hasta que Pablo le escribe (wabot_ctx_anotar lo levanta). */
-    if ((int)($conv['humano_pedido_ts'] ?? 0) > 0 && empty($conv['control_manual'])) {
-        if ((string)($conv['comercial_pausa'] ?? '') !== 'humano' || (string)($conv['comercial_motivo'] ?? '') !== 'Pidió que lo atienda una persona') {
-            $conv['comercial_pausa'] = 'humano';
-            $conv['comercial_pausa_ts'] = time();
-            $conv['comercial_pausa_n'] = count((array)($conv['transcript'] ?? []));
-            $conv['comercial_pausa_cliente_ts'] = (int)$conv['humano_pedido_ts'];
-            $conv['comercial_motivo'] = 'Pidió que lo atienda una persona';
-            wabot_evento_sesion($conv, 'comercial_para_pablo', ['motivo' => $conv['comercial_motivo']]);
-            wabot_log('comercial_humano_pedido', ['tel' => $conv['tel'] ?? '', 'msg' => mb_substr((string)($conv['humano_pedido_texto'] ?? ''), 0, 120)]);
-        }
-        $conv['handoff_pendiente'] = true;
-        $conv['seguimiento_bloqueado'] = true;
-        $conv['form_duda_pablo_ts'] = time();   // hasta que Pablo le conteste, tampoco el recordatorio del formulario
-        $conv['comercial_ultimo'] = ['ts' => time(), 'accion' => 'humano', 'motivo' => 'Pidió que lo atienda una persona',
-                                     'ajustes' => ['humano_pedido'], 'revision' => ['estado' => 'sin_revisar', 'problemas' => [], 'falta' => [], 'pendientes' => []]];
-        return [];
+    // Pagó: el turno es del onboarding (onboarding.php, 1-nov) hasta que junte lo que falta para la web.
+    if (function_exists('wabot_onboarding_activo') && wabot_onboarding_activo($conv, $cfg)) {
+        return wabot_onboarding_turno($conv, $texto, $cfg);
     }
     [$ok, $motivo] = wabot_comercial_elegible($conv, $cfg, 'auto');
     // Con el link del formulario mandado y sin completar, contesta lo simple (22-oct).

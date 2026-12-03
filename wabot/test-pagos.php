@@ -346,7 +346,9 @@ $espA = wabot_pagos_montos_esperados(['tipo' => 'ecommerce', 'ab_grupo' => 'a'] 
 caso('grupo B: el alias espera el pago inicial (sin pago único); grupo A: la seña del único (sin inicial)',
     isset($esp['inicial']) && !isset($esp['unico']) && isset($espA['unico']) && !isset($espA['inicial']), json_encode([$esp, $espA]));
 if ($sinAb !== null) $GLOBALS['WABOT_TEST_SIN_AB'] = $sinAb;
-caso('el poller carga la prueba de precios por su cuenta (seguimiento.php no la carga)', strpos((string)file_get_contents(__DIR__ . '/pagos.php'), "require_once __DIR__ . '/ab-precios.php'") !== false);
+$carga = 'require "pagos.php"; exit(function_exists("wabot_ab_grupo") && function_exists("wabot_comercial_cotizacion_particular") ? 0 : 1);';
+$proceso = proc_open([PHP_BINARY, '-d', 'allow_url_fopen=0', '-r', $carga], [], $pipes, __DIR__);
+caso('el poller por sí solo carga el grupo de precios y la cotización de la charla', is_resource($proceso) && proc_close($proceso) === 0);
 $errF = wabot_pagos_estado(); $errF['pagos']['err1'] = ['id' => 'err1', 'monto' => 5000, 'ts' => $ahora, 'estado' => 'error', 'motivo' => 'x']; wabot_pagos_guardar($errF);
 caso('un pago que falló al confirmarse aparece en la pestaña Clientes', in_array('err1', array_column(wabot_pagos_sin_asignar(), 'id'), true));
 
@@ -454,5 +456,19 @@ caso('si no hay red, el error de curl va en el mensaje', $msg === 'Mercado Pago 
 $msg = $error(function () use ($mpSerie, $dormir) { wabot_pagos_mp_reintentar($mpSerie([[200, null, 0, '']]), '/users/me', $dormir, 60); });
 caso('un 200 que no es JSON sigue siendo un error', strpos($msg, 'Mercado Pago respondió HTTP 200 a /users/me') === 0, $msg);
 $GLOBALS['WABOT_PAGOS_MP_ESPERADO'] = 0;
+
+$cv = conv_nueva('999TESTALIAS', ['tipo' => 'ecommerce']);
+wabot_comercial_cotizacion_de_pablo($cv, 'Para vos, mensual de $23.000', $cfg);
+caso('por alias solo cruza la mensualidad ofrecida, sin seña de lista', wabot_pagos_montos_esperados($cv, $cfg) === ['mensual' => 23000]);
+wabot_comercial_cotizacion_de_pablo($cv, 'Pago único de $245.000', $cfg);
+caso('un precio especial total no especifica la seña transferida', wabot_pagos_montos_esperados($cv, $cfg) === []);
+wabot_comercial_cotizacion_de_pablo($cv, 'Pago inicial de $73.000 y $21.000 por mes', $cfg);
+caso('el primer pago especial vale lo que le pasó Pablo', wabot_pagos_montos_esperados($cv, $cfg) === ['inicial' => 73000]);
+
+$cv['transcript'][] = ['q' => 'humano', 'ts' => time() + 1, 't' => 'Para vos mensual de $24.000'];
+$v = wabot_precio_vigente($cv, $cfg);
+caso('una corrección posterior en el chat prevalece en el panel, los datos de pago y el cruce del alias',
+    $v['mensualidad'] === '$24.000' && $v['precio_unico'] === '' && str_contains(wabot_texto_pago($cv, $cfg), '$24.000')
+    && wabot_pagos_montos_esperados($cv, $cfg) === ['mensual' => 24000]);
 
 todo_ok();

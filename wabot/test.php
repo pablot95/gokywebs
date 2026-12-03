@@ -30,22 +30,12 @@ $TIPOS = ['landing', 'ecommerce', 'elearning', 'inmobiliaria'];
 /* Alias histórico: la charla nueva del helper ya arranca sin pitch. */
 function conv_sin_pitch() { return conv_nueva(); }
 
-/**
- * El turno del precio desde el 29-sep: la propuesta ("…te podemos armar…") que
- * cierra con las 3 modalidades y su monto, aparte los links al detalle de
- * cada una (las páginas de pago/) y, aparte, la oferta del primer diseño, sin
- * el formulario. Antes (25-sep) el segundo mensaje era la imagen de las
- * modalidades. Los montos son los de la lista de $tipo.
- */
-function precio_formato_29sep($r, $mensual, $anual, $unico, $tipo) {
-    $r = array_values((array)$r);
-    return count($r) === 3
-        && mb_stripos($r[0], 'te podemos armar') !== false
-        && str_ends_with(trim((string)$r[0]), modalidades_de_precio($mensual, $anual, $unico))
-        && mb_stripos($r[0], 'seña') === false
-        && $r[1] === links_de_precio($tipo)
-        && mb_stripos($r[2], 'sin cargo un primer diseño') !== false && str_ends_with($r[2], 'Querés que lo armemos?')
-        && strpos(implode("\n", $r), 'gokywebs.com/form/') === false;
+/** La propuesta contiene los dos importes y la oferta del primer diseño sale por separado. */
+function precio_con_oferta($r, $mensual, $anual) {
+    return count($r) === 2 && mb_stripos($r[0], 'te podemos armar') !== false
+        && str_ends_with(trim($r[0]), modalidades_de_precio($mensual, $anual))
+        && str_contains($r[1], 'sin cargo un primer diseño') && str_ends_with($r[1], 'Querés que lo armemos?')
+        && !str_contains(implode(' ', $r), 'gokywebs.com/pago/') && !tiene_form($r);
 }
 
 echo "— Apertura y menú —\n";
@@ -63,9 +53,10 @@ caso('rubro en el primer mensaje → precio directo sin menú: las 3 modalidades
     && $c['fase'] === 'prediseno' && $c['tipo'] === 'landing');
 caso('el precio ya no lleva el link del presupuesto (Pablo, 14-sep)',
     strpos($r[0], 'gokywebs.com/presupuestos/') === false);
-caso('el precio llega en tres mensajes: la propuesta con las modalidades, los links a su detalle y, aparte, la oferta del primer diseño, sin el formulario (18-sep, 29-sep)',
-    precio_formato_29sep($r, '$25.000', '$180.000', '$240.000', 'landing'), json_encode($r, JSON_UNESCAPED_UNICODE));
-caso('el tercer mensaje no tiene montos', strpos($r[2], '$') === false);
+caso('el sitio recibe la propuesta y la oferta del primer diseño en dos mensajes',
+    precio_con_oferta($r, '$20.000', '$140.000'), json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('la oferta del segundo mensaje no tiene montos',
+    isset($r[1]) && strpos($r[1], '$') === false);
 caso('y no hay ninguna línea intermedia del tipo "si te cierra" (Pablo, 2-sep)',
     stripos(implode(' ', $r), 'si te cierra') === false && stripos(implode(' ', $r), 'si va por ahí') === false
     && stripos(implode(' ', $r), 'si te sirve') === false);
@@ -218,19 +209,19 @@ caso('las dos sin contar el negocio → pregunta primero', $r === [$cfg['pide_ne
 clasifica(['otro']);
 $r = menu_dice('Vendo ropa de mujer', $c, $cfg);
 $dos = implode("\n", $r);
-caso('con la respuesta salen las dos: informativa + tienda con el 20%: $48.000 / $344.000 / $480.000',
-    count($r) === 2 && strpos($dos, '$48.000 por mes por las dos (en vez de $60.000)') !== false
-    && strpos($dos, '$344.000 por año por las dos (en vez de $430.000)') !== false && strpos($dos, '$480.000 por las dos (en vez de $600.000)') !== false
+caso('con la respuesta salen las dos: informativa + tienda con el 20%: $40.000 / $264.000',
+    count($r) === 2 && strpos($dos, '$40.000 por mes por las dos (en vez de $50.000)') !== false
+    && strpos($dos, '$264.000 por año por las dos (en vez de $330.000)') !== false
     && ($c['dos_webs'] ?? null) === ['landing', 'ecommerce'] && !empty($c['precio_dado']), $dos);
 caso('y cada una sola, con sus precios de lista',
-    strpos($dos, 'el sitio profesional sale $25.000 por mes, $180.000 por año o $240.000 en un pago único') !== false
-    && strpos($dos, 'la tienda online, $35.000 por mes, $250.000 por año o $360.000 en un pago único') !== false, $dos);
+    strpos($dos, 'el sitio profesional sale $20.000 por mes o $140.000 por año') !== false
+    && strpos($dos, 'la tienda online, $30.000 por mes o $190.000 por año') !== false, $dos);
 caso('la oferta del diseño de las dos, con el arranque y el cierre de siempre',
     str_starts_with($r[1] ?? '', 'Si te interesa, te preparamos sin cargo un primer diseño') && str_ends_with($r[1] ?? '', 'Querés que lo armemos?') && !empty($c['oferta_diseno_ts']));
 caso('sin marcadores crudos', strpos($dos, '{') === false);
-caso('las dos webs usan las mismas palabras que una sola (29-sep): "Podés elegir 1 de estas 3 modalidades:" y mensual, anual, pago único; sin links, que las páginas cobran una web',
-    strpos($dos, "Podés elegir 1 de estas 3 modalidades:\n\n1. Mensual: \$48.000 por mes por las dos") !== false
-    && strpos($dos, '2. Anual: $344.000 por año por las dos') !== false && strpos($dos, '3. Pago único: $480.000 por las dos') !== false
+caso('las dos webs usan las mismas palabras que una sola (29-sep): "Podés elegir 1 de estas 2 modalidades:" y mensual y anual; sin links, que las páginas cobran una web',
+    strpos($dos, "Podés elegir 1 de estas 2 modalidades:\n\n1. Mensual: \$40.000 por mes por las dos") !== false
+    && strpos($dos, '2. Anual: $264.000 por año por las dos') !== false && strpos($dos, '3. Pago único:') === false
     && strpos($dos, 'gokywebs.com/pago/') === false, $dos);
 
 // Después del precio: "son 2 tiendas, la mía y la de mi esposo" (Ponte Bella).
@@ -239,11 +230,10 @@ clasifica(['rubro_ecommerce']);
 menu_dice('Tienda online de lencería', $c, $cfg);
 $r = turno('Ahora veo y me comunico, son 2 tiendas distinta la mía y la de mi esposo.', $c, $cfg);
 $dos = implode("\n", $r);
-caso('"son 2 tiendas" después del precio → las dos tiendas con el 20%: $56.000 / $400.000 / $576.000',
-    strpos($dos, 'dos tiendas online completas') !== false && strpos($dos, '$56.000 por mes por las dos (en vez de $70.000)') !== false
-    && strpos($dos, '$400.000 por año por las dos (en vez de $500.000)') !== false && strpos($dos, '$576.000 por las dos (en vez de $720.000)') !== false
-    && strpos($dos, 'cada una sale $35.000 por mes') !== false, $dos);
-caso('y sigue esperando el sí al primer diseño', !empty($c['oferta_diseno_ts']) && empty($c['bot_off']));
+caso('si después del precio dice que lo va a ver, se respeta su pausa',
+    $r === [] && !empty($c['handoff_pendiente']));
+caso('la oferta anterior se cierra para que Pablo siga con el pedido de dos tiendas',
+    empty($c['oferta_diseno_ts']) && !empty($c['bot_off']));
 caso('el detector de la segunda web', wabot_pide_segunda_web('son 2 tiendas', ['tipo' => 'ecommerce']) === 'ecommerce'
     && wabot_pide_segunda_web('y otra web informativa para mi hija', ['tipo' => 'ecommerce']) === 'landing'
     && wabot_pide_segunda_web('necesito dos paginas', ['tipo' => 'landing']) === 'landing'
@@ -291,14 +281,14 @@ caso('la bienvenida repetida se reformula en vez de derivar',
 echo "— pago_generico: las 3 modalidades y cómo se paga cada una (10-sep; 26-sep) —\n";
 
 $pagoGenerico = wabot_texto_pago_generico($cfg);
-caso('explica las 3 modalidades, en el orden de la imagen y sin montos antes de saber el rubro (26-sep)',
-    stripos($pagoGenerico, 'Hay 3 modalidades: el plan mensual') === 0 && mb_stripos($pagoGenerico, 'el plan anual') !== false
-    && mb_stripos($pagoGenerico, 'el pago único') !== false && strpos($pagoGenerico, '$') === false, $pagoGenerico);
-caso('y que el mensual no tiene permanencia', stripos($pagoGenerico, 'sin permanencia') !== false);
-caso('el anual arranca con una seña, sin su monto, y se renueva una vez por año', stripos($pagoGenerico, 'una vez por año') !== false
-    && mb_stripos($pagoGenerico, 'arranca con una seña') !== false && strpos($pagoGenerico, '$') === false);
-caso('y el mensual y el anual incluyen hosting, dominio y mantenimiento',
-    mb_stripos($pagoGenerico, 'el mensual y el anual, además, el hosting, el dominio, el mantenimiento y el soporte') !== false, $pagoGenerico);
+caso('el resumen sin rubro presenta mensual y anual sin montos',
+    str_contains($pagoGenerico, 'mensual o anual') && !str_contains($pagoGenerico, '$'));
+caso('la explicación del plan mensual aclara la permanencia',
+    str_contains($cfg['info']['pago_sin_precio'], 'sin permanencia'));
+caso('al pedir la seña con un plan cotizado se explica el resto al entregar',
+    str_contains(wabot_texto_pago(['tipo' => 'landing', 'precio_dado' => true], $cfg), 'seña y el resto va al entregar'));
+caso('el detalle de las modalidades incluye hosting, dominio, mantenimiento y soporte',
+    str_contains($cfg['info']['pago_sin_precio'], 'hosting, dominio, mantenimiento y soporte'));
 caso('y no deja ningún marcador crudo', strpos($pagoGenerico, '{') === false);
 
 $cfgSenaNueva = wabot_config_load();
@@ -572,7 +562,7 @@ caso('Gemini caído en el primer mensaje → menú igual', $r === [$cfg['menu'],
 
 $r = wabot_engine('soy abogado', $c, $cfg);
 caso('Gemini caído después → reconoce un rubro claro y vende sin derivar',
-    count($r) === 3 && salio_precio($r, 'landing')
+    count($r) === 2 && salio_precio($r, 'landing')
     && $c['fase'] === 'prediseno' && $c['tipo'] === 'landing' && empty($c['bot_off']));
 
 $cPitchCaido = conv_nueva();
@@ -754,11 +744,11 @@ function invita_al_proximo_paso($texto) {
 $cP = conv_sin_pitch();
 clasifica(['rubro_comercio']);
 $rP = wabot_engine('Tengo una empresa de ropa', $cP, $cfg);
-caso('el turno A son TRES mensajes: la propuesta con las modalidades, los links a su detalle y, aparte, la oferta del primer diseño (18-sep, 29-sep)',
-    precio_formato_29sep($rP, '$35.000', '$250.000', '$360.000', 'ecommerce') && mb_stripos($rP[2], 'demo gratis') === false, json_encode($rP, JSON_UNESCAPED_UNICODE));
+caso('el precio de tienda y la oferta del diseño salen en dos mensajes',
+    precio_con_oferta($rP, '$30.000', '$190.000') && mb_stripos($rP[1], 'demo gratis') === false, json_encode($rP, JSON_UNESCAPED_UNICODE));
 caso('y ya no manda el link del presupuesto (14-sep)', strpos($rP[0], 'presupuestos/') === false);
-caso('el primer mensaje es la propuesta corta del ecommerce, cerrando en las 3 modalidades con su monto (20-sep, 29-sep)',
-    str_ends_with(trim((string)$rP[0]), modalidades_de_precio('$35.000', '$250.000', '$360.000'))
+caso('el primer mensaje es la propuesta corta del ecommerce, cerrando en las 2 modalidades con su monto (20-sep, 29-sep)',
+    str_ends_with(trim((string)$rP[0]), modalidades_de_precio('$30.000', '$190.000'))
     && mb_stripos($rP[0], 'te podemos armar una tienda online completa, para vender directo desde la web') !== false, $rP[0]);
 caso('la demo se ofreció en el mismo turno, sin esperar respuesta',
     !empty($cP['cta_muestra']) && $cP['fase'] === 'prediseno'
@@ -781,9 +771,9 @@ foreach (['landing' => 'rubro_landing',
     $cx = conv_sin_pitch();
     clasifica([$accP]);
     $rx = wabot_engine('cuento mi rubro', $cx, $cfg);
-    caso("$tipoP también manda la propuesta, los links a su detalle y la oferta del primer diseño en tres mensajes",
+    caso("$tipoP también manda la propuesta, y la oferta del primer diseño en dos mensajes",
         $cx['fase'] === 'prediseno' && $cx['tipo'] === $tipoP && $cx['precio_dado'] === true
-        && count($rx) === 3 && $rx[1] === links_de_precio($tipoP) && mb_stripos($rx[2], 'primer diseño') !== false);
+        && count($rx) === 2 && !str_contains(implode(' ', $rx), '/pago/') && mb_stripos($rx[1], 'primer diseño') !== false);
     caso("$tipoP ya no linkea su presupuesto en ese primer mensaje (14-sep)",
         strpos($rx[0], 'gokywebs.com/presupuestos/') === false);
 }
@@ -811,15 +801,15 @@ foreach ($textosFijosEsperados as $tipoFijo => $plantillaFija) {
             $plantillaFija), []);
     caso("$tipoFijo: el texto del precio sale tal cual, con la propuesta, el primer pago, la mensualidad y el link resueltos",
         strpos(wabot_personalizar($rFijo[0], $cFijo), $esperado) === 0, wabot_personalizar($rFijo[0], $cFijo));
-    caso("$tipoFijo: el segundo mensaje son los links al detalle de las tres modalidades (22-sep, 29-sep)",
-        ($rFijo[1] ?? '') === links_de_precio($tipoFijo));
+    caso("$tipoFijo: el turno inicial no incluye enlaces de pago",
+        !str_contains(implode(' ', $rFijo), '/pago/'));
     caso("$tipoFijo: ya no linkea el presupuesto (14-sep)",
         strpos($rFijo[0], 'gokywebs.com/presupuestos/') === false);
     caso("$tipoFijo: y ya no lleva la línea del portfolio, que vive dentro del presupuesto",
         stripos($rFijo[0], 'portfolio') === false);
-    caso("$tipoFijo: la oferta del primer diseño va en su propio mensaje detrás del precio y los links",
-        count($rFijo) === 3 && mb_stripos($rFijo[2], 'primer diseño') !== false
-        && str_ends_with($rFijo[2], 'Querés que lo armemos?'));
+    caso("$tipoFijo: la oferta del primer diseño va en su propio mensaje detrás del precio",
+        count($rFijo) === 2 && mb_stripos($rFijo[1], 'primer diseño') !== false
+        && str_ends_with($rFijo[1], 'Querés que lo armemos?'));
 }
 
 echo "— Comercios: se asume tienda online, sin preguntar carrito vs WhatsApp —\n";
@@ -843,9 +833,9 @@ caso('y no le encajó el precio institucional ni el del sitio profesional',
 $c = conv_nueva();
 clasifica(['rubro_comercio']);
 $r = wabot_engine('Vendo ropa y quiero vender online', $c, $cfg);
-caso('quiere vender online → tienda online: las 3 modalidades de la tienda ($35.000, $250.000 y $360.000) y los links de su detalle',
+caso('quiere vender online → tienda online: mensual y anual de tienda',
     salio_precio($r, 'ecommerce') && $c['tipo'] === 'ecommerce'
-    && mb_strpos($r[0], modalidades_de_precio('$35.000', '$250.000', '$360.000')) !== false);
+    && mb_strpos($r[0], modalidades_de_precio('$30.000', '$190.000')) !== false);
 
 
 echo "— El precio ya no fuerza el link del presupuesto —\n";
@@ -891,22 +881,23 @@ echo "— Mantenimiento: el plan mensual depende del tipo cotizado (10-sep) —\
 $c = conv_nueva(); $c['tipo'] = 'landing'; $c['fase'] = 'precio';
 clasifica(['pregunta_info'], ['info_keys' => ['mantenimiento']]);
 $r = wabot_engine('el mantenimiento cuanto sale?', $c, $cfg);
-caso('landing → $25.000 por mes', strpos(implode("\n", (array)$r), '$25.000') !== false, implode("\n", (array)$r));
+caso('en el sitio el mantenimiento está incluido en la suscripción',
+    str_contains($r[0], 'incluido en el plan mensual y en el anual'));
 caso('y no se le cuelan los montos del otro tipo', strpos($r[0], '$35.000') === false && strpos($r[0], '$15.000 por mes en') === false, $r[0]);
 
-foreach (['ecommerce' => '$35.000', 'inmobiliaria' => '$35.000', 'elearning' => '$35.000'] as $t => $montoPlan) {
+foreach (['ecommerce', 'inmobiliaria', 'elearning'] as $t) {
     $c = conv_nueva(); $c['tipo'] = $t; $c['fase'] = 'precio';
     clasifica(['pregunta_info'], ['info_keys' => ['mantenimiento']]);
     $r = wabot_engine('y el mantenimiento?', $c, $cfg);
-    caso("$t → $montoPlan por mes", strpos($r[0], $montoPlan) !== false && strpos($r[0], '{') === false, $r[0]);
+    caso('el mantenimiento de la suscripción incluye soporte sin marcadores crudos',
+        str_contains($r[0], 'soporte') && str_contains($r[0], 'incluido en el plan mensual y en el anual') && !str_contains($r[0], '{'));
 }
 
 /* 20-sep: los dos planes incluyen un cambio por mes. 26-sep a la noche: sin el
  * plan con cambios, y con el pago único el mantenimiento se contrata aparte. */
-caso('el texto de mantenimiento dice que va en el mensual y en el anual, con un cambio por mes, y aparte con el pago único',
+caso('el texto de mantenimiento dice que va en el mensual y en el anual, con un cambio por mes',
     mb_stripos($cfg['info']['mantenimiento'], 'va incluido en el plan mensual y en el anual') !== false
     && mb_stripos($cfg['info']['mantenimiento'], 'un cambio por mes') !== false
-    && mb_stripos($cfg['info']['mantenimiento'], 'Con el pago único no va incluido') !== false
     && mb_stripos($cfg['info']['mantenimiento'], 'con cambios') === false, (string)$cfg['info']['mantenimiento']);
 
 echo "— Cómo trabajamos: los tres pasos de Pablo (10-sep) —\n";
@@ -918,12 +909,13 @@ $r = wabot_engine('como se manejan ustedes?', $c, $cfg);
  * lo que le llega al cliente pasa por esa función, que es la que le saca la
  * seña. Comparar contra el campo del panel medía algo que nadie recibe. */
 caso('explica el proceso completo', is_array($r) && isset($r[0]));
-caso('explica las 3 modalidades', stripos($r[0], 'el plan mensual, el anual o el pago único') !== false, $r[0]);
+caso('explica que el primer diseño es sin cargo',
+    str_contains($r[0], 'sin cargo un primer diseño'));
 caso('sin montos, porque todavía no cotizó', strpos($r[0], '$') === false);
-caso('primero se eligen modelos y luego una forma de pago',
-    stripos($r[0], 'modelos') !== false && stripos($r[0], 'demo gratis') === false);
-caso('y la web lista en unos 7 días',
-    stripos($r[0], 'lista en unos 7 días') !== false);
+caso('la aceptación del primer diseño queda a cargo del cliente',
+    str_contains($r[0], 'Si te gusta, arrancamos'));
+caso('el plazo del desarrollo final es de unos siete días',
+    str_contains($r[0], 'en unos 7 días queda lista'));
 caso('contestando "cómo trabajan" no pregunta si quiere la demo: eso es del turno del precio',
     stripos($r[0], 'Querés que preparemos') === false);
 caso('NO dice ningún monto', strpos($r[0], '$') === false);
@@ -933,15 +925,14 @@ clasifica(['pregunta_info'], ['info_keys' => ['pago']]);
 $r = wabot_engine('como se paga?', $c, $cfg);
 caso('preguntar cómo se paga explica las 2 modalidades, sin montos antes de cotizar (19-sep; 26-sep; 3-oct)',
     stripos($r[0], 'Hay 2 modalidades') !== false && strpos($r[0], '$') === false && mb_stripos($r[0], 'pago único') === false, $r[0]);
-caso('pero sí cómo se paga', stripos($r[0], 'Mercado Pago') !== false);
+caso('el resumen distingue las dos periodicidades',
+    str_contains($r[0], 'mensual o anual'));
 
 // Y si pregunta las dos cosas, van las dos.
 clasifica(['pregunta_info'], ['info_keys' => ['proceso', 'pago']]);
 $r = wabot_engine('como trabajan y como se paga?', $c, $cfg);
-caso('las dos preguntas juntas → las dos respuestas en bullets',
-    count($r) === 1 && strpos($r[0], '- ') === 0
-    && stripos($r[0], 'modelos') !== false
-    && stripos($r[0], 'Mercado Pago') !== false);
+caso('las dos preguntas reciben el proceso y las opciones de pago',
+    count($r) === 1 && str_starts_with($r[0], '- ') && str_contains($r[0], 'primer diseño') && str_contains($r[0], 'mensual o anual'), $r[0]);
 caso('y ninguna de las dos dice montos sin cotizar', strpos($r[0], '$') === false);
 
 // También se contesta con la charla ya cerrada.
@@ -1047,7 +1038,7 @@ $valor = function ($k) use ($campos) { $v = $campos[$k] ?? null; return $v ? res
 
 caso('la cantidad de productos llega al boceto', $valor('productos_cantidad') === '40');
 caso('la cantidad de imágenes que mandó también', $valor('imagenes_recibidas') === '3');
-caso('y el precio cotizado también, con las 3 modalidades en el orden de la imagen (26-sep)', (string)$valor('presupuesto_cotizado') === 'Plan mensual $35.000, plan anual $250.000 (seña $60.000) o pago único $360.000', (string)$valor('presupuesto_cotizado'));
+caso('y el precio cotizado también, con las 3 modalidades en el orden de la imagen (26-sep)', (string)$valor('presupuesto_cotizado') === 'Plan mensual $30.000, plan anual $190.000 (seña $60.000) o pago único $330.000', (string)$valor('presupuesto_cotizado'));
 caso('el nombre del cliente no viaja vacío', $valor('nombre') === 'Ana Prueba');
 caso('el rubro sale del brief', $valor('rubro') === 'Indumentaria');
 caso('lo que ofrece también', $valor('productos_servicios') === 'remeras');
@@ -1481,10 +1472,9 @@ echo "— Mantenimiento sin tipo cotizado: los dos precios —\n";
 $c = conv_nueva();
 clasifica(['pregunta_info'], ['info_keys' => ['mantenimiento']]);
 $r = wabot_engine('tienen mantenimiento?', $c, $cfg);
-caso('sin cotizar dice las dos mensualidades de la lista, el plan anual como alternativa, y pregunta qué web busca: el saludo antes, las opciones después (19-sep, 28-sep)',
-    ($r[0] ?? '') === $cfg['menu'] && ($r[2] ?? '') === $cfg['menu_opciones'] && count($r) === 3
-    && strpos($r[1], '$25.000 por mes en sitio profesional') !== false && strpos($r[1], '$35.000 en tienda online') !== false
-    && stripos($r[1], 'el anual') !== false && strpos($r[1], '{') === false, json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('sin cotizar explica el mantenimiento incluido entre el saludo y las opciones',
+    count($r) === 3 && $r[0] === $cfg['menu'] && $r[2] === $cfg['menu_opciones']
+    && str_contains($r[1], 'incluido en el plan mensual y en el anual') && !str_contains($r[1], '{'));
 
 echo "— Negativas nuevas de referencia —\n";
 
@@ -1690,7 +1680,8 @@ $confArchivada = $confBase; $confArchivada['archivado'] = true;
 caso('archivada, no corresponde', !wabot_confirmacion_demo_corresponde($confArchivada, $cfgConf, $ahoraConf));
 
 $confBotOff = $confBase; $confBotOff['bot_off'] = true;
-caso('con el bot apagado en esa charla, no corresponde', !wabot_confirmacion_demo_corresponde($confBotOff, $cfgConf, $ahoraConf));
+caso('el apagado del bot tras presentar admite el seguimiento configurado',
+    wabot_confirmacion_demo_corresponde($confBotOff, $cfgConf, $ahoraConf));
 
 $confPausada = $confBase; $confPausada['pausado_hasta'] = $ahoraConf + 3600;
 caso('pausada, no corresponde', !wabot_confirmacion_demo_corresponde($confPausada, $cfgConf, $ahoraConf));
@@ -1832,10 +1823,9 @@ foreach ($TIPOS as $tipoCuota) {
     $texto = wabot_texto_pago(['tipo' => $tipoCuota, 'precio_dado' => true], $cfg);
     caso("$tipoCuota: la respuesta de pago no trae ningún monto de cuota",
         preg_match('/\d+ (cuotas )?de \$/u', $texto) === 0);
-    caso("$tipoCuota: dice las 3 modalidades con sus montos y la seña sin su monto (19-sep; 26-sep)",
-        strpos($texto, 'el plan mensual, de ' . $cfg['tipos'][$tipoCuota]['mensualidad'] . ' por mes; el plan anual, de '
-            . $cfg['tipos'][$tipoCuota]['precio'] . ' por año, y el pago único, de ' . $cfg['tipos'][$tipoCuota]['precio_unico']) !== false
-        && mb_stripos($texto, 'arranca con una seña') !== false && strpos($texto, 'seña de ') === false, $texto);
+    caso('el pago explica mensual y anual con los montos del tipo y la seña sin su importe',
+        str_contains($texto, 'mensual de ' . $cfg['tipos'][$tipoCuota]['mensualidad']) && str_contains($texto, 'anual de ' . $cfg['tipos'][$tipoCuota]['precio'])
+        && str_contains($texto, 'arranca con una seña') && !str_contains($texto, 'seña de '), $texto);
     caso("$tipoCuota: y no deja ningún marcador crudo", strpos($texto, '{') === false);
 }
 caso('sin tipo cotizado, la genérica no inventa montos de cuota',
@@ -1843,22 +1833,20 @@ caso('sin tipo cotizado, la genérica no inventa montos de cuota',
 $convCotizada = ['tipo' => 'landing', 'precio_dado' => true, 'precio_cotizado' => '$40.000',
     'mensualidad_cotizada' => '$15.000', 'precio_modelo' => 'mensual'];
 caso('la charla cotizada entre el 10 y el 14-sep (snapshot mensual) conserva SU mensualidad y suma el plan anual de lista',
-    strpos(wabot_texto_pago($convCotizada, $cfg), 'el plan mensual, de $15.000 por mes') !== false
-    && stripos(wabot_texto_pago($convCotizada, $cfg), 'el plan anual, de ' . $cfg['tipos']['landing']['precio']) !== false, wabot_texto_pago($convCotizada, $cfg));
+    strpos(wabot_texto_pago($convCotizada, $cfg), 'mensual de $15.000 por mes') !== false
+    && stripos(wabot_texto_pago($convCotizada, $cfg), 'anual de ' . $cfg['tipos']['landing']['precio']) !== false, wabot_texto_pago($convCotizada, $cfg));
 caso('el pago del ecommerce sin cotizar no dice montos ni seña (14-sep)',
     strpos(wabot_texto_pago(['tipo' => 'ecommerce'], $cfg), '$') === false);
 caso('sin tipo todavía, va la tabla completa',
     wabot_texto_pago(['tipo' => null], $cfg) === wabot_texto_pago_generico($cfg));
-caso('"cómo se paga" antes de tener precio explica el plan mensual por Mercado Pago (19-sep)',
-    stripos(wabot_texto_pago(['tipo' => 'ecommerce'], $cfg), 'mensual, por Mercado Pago') !== false, wabot_texto_pago(['tipo' => 'ecommerce'], $cfg));
-caso('la respuesta sobre quién carga el contenido nombra las 3 excepciones con panel',
-    stripos($cfg['info']['carga'], 'tienda') !== false && stripos($cfg['info']['carga'], 'inmobiliaria') !== false
-    && stripos($cfg['info']['carga'], 'cursos') !== false);
-caso('y que todas las webs traen panel para editar los textos y las imágenes (13-sep)',
-    stripos($cfg['info']['carga'], 'Todas nuestras webs traen un panel') !== false
-    && stripos($cfg['info']['carga'], 'no trae panel') === false);
-caso('y la carga de hasta 10 productos incluida, con los $500 por producto de ahí en más (10-sep)',
-    stripos($cfg['info']['carga'], '10 productos') !== false && strpos($cfg['info']['carga'], '$500 por producto') !== false);
+caso('antes de cotizar el resumen pregunta por el rubro y evita montos',
+    str_contains(wabot_texto_pago(['tipo' => 'ecommerce'], $cfg), 'a qué te dedicás') && !str_contains(wabot_texto_pago(['tipo' => 'ecommerce'], $cfg), '$'));
+caso('la tienda maneja su catálogo desde el panel',
+    str_contains(wabot_texto_info('carga', $cfg, ['tipo' => 'ecommerce']), 'desde tu panel'));
+caso('en el sitio sin panel los cambios los hace el equipo',
+    str_contains(wabot_texto_info('carga', $cfg, ['tipo' => 'landing']), 'los cambios los hacemos nosotros'));
+caso('hasta treinta productos se cargan sin costo',
+    str_contains($cfg['info']['carga_nosotros'], 'hasta 30 productos') && str_contains($cfg['info']['carga_nosotros'], 'sin costo'));
 
 echo "— Una objeción no repite el discurso completo la segunda vez —\n";
 
@@ -2111,9 +2099,9 @@ $c['transcript'] = [[
 clasifica(['pregunta_info'], ['info_keys'=>['hosting']]);
 $r = wabot_engine('Después de un año de hosting y dominio gratis, cuánto se paga y cada cuánto?', $c, $cfg);
 // 26-sep a la noche: con el mensual o el anual mientras estén activos; con el pago único, el primer año.
-caso('hosting: va incluido con el mensual o el anual mientras estén activos, y con el pago único el primer año, sin repetir la oferta de demo',
+caso('hosting: se incluyen el hosting y el dominio, sin repetir la oferta de demo',
     count($r) === 1
-    && mb_stripos($r[0], 'con el plan mensual o el anual, mientras el plan esté activo, y con el pago único, el primer año') !== false
+    && mb_stripos($r[0], 'el hosting y el dominio .com.ar van incluidos') !== false
     && mb_stripos($r[0], '{') === false
     && stripos($r[0], 'demo') === false
     && !empty($c['cta_muestra']), json_encode($r, JSON_UNESCAPED_UNICODE));
@@ -2232,9 +2220,8 @@ caso('"cuanto sale una pagina?" al arrancar pregunta el tipo, no se escapa',
     wabot_info_por_palabras('cuanto sale una pagina?', 'nuevo') === 'precio_sin_rubro');
 caso('"Que precio tiene" también (caso Abel)',
     wabot_info_por_palabras('Que precio tiene', 'nuevo') === 'precio_sin_rubro');
-caso('y ese texto le pregunta para qué la necesita',
-    stripos((string)$cfg['info']['precio_sin_rubro'], 'para qué la querés') !== false
-    || stripos((string)$cfg['info']['precio_sin_rubro'], 'contame') !== false);
+caso('al pedir el precio sin rubro pregunta a qué se dedica',
+    str_contains($cfg['info']['precio_sin_rubro'], 'a qué te dedicás'));
 
 $c = conv_nueva(); $c['fase'] = 'precio'; $c['tipo'] = 'landing'; $c['precio_dado'] = true; $c['cta_muestra'] = true;
 clasifica(['otro']);
@@ -2273,8 +2260,8 @@ echo "— Volver a preguntar el precio no re-pega el bloque completo —\n";
 $c = conv_nueva(); $c['chat_started_ts'] = time();
 clasifica(['rubro_landing']);
 $r1 = wabot_engine('soy gasista', $c, $cfg);
-caso('la primera cotización sale completa: la propuesta, los links a su detalle y los tres pasos en tres globos (14-sep, 29-sep)',
-    count($r1) === 3 && salio_precio($r1, 'landing'));
+caso('la primera cotización sale completa: la propuesta, y la oferta del diseño en dos globos (14-sep, 29-sep)',
+    count($r1) === 2 && salio_precio($r1, 'landing'));
 clasifica(['otro']);
 $r2 = wabot_engine('cuanto sale?', $c, $cfg);
 caso('la re-cotización del mismo tipo es UN resumen corto con el total',
@@ -2378,7 +2365,7 @@ $cAnual = conv_nueva(); $cAnual['fase'] = 'precio'; $cAnual['tipo'] = 'landing';
 wabot_precio_congelar($cAnual, 'landing', $cfg);
 // 26-sep a la noche: la seña del sitio profesional es de $60.000, y el resto del anual de $180.000, $120.000.
 caso('con el plan anual (19-sep) el atajo contesta la seña del anual y el resto al entregar',
-    strpos(implode("\n", (array)wabot_respuesta_pago_fija('cuanto es la seña?', $cAnual, $cfg)), 'Con el plan anual arrancás con una seña de $60.000 y el resto, $120.000') === 0,
+    strpos(implode("\n", (array)wabot_respuesta_pago_fija('cuanto es la seña?', $cAnual, $cfg)), 'Con el plan anual arrancás con una seña de $60.000 y el resto, $80.000') === 0,
     implode("\n", (array)wabot_respuesta_pago_fija('cuanto es la seña?', $cAnual, $cfg)));
 clasifica(['pregunta_info'], ['info_keys' => ['pago']]);
 $r = wabot_engine('cuanto es la seña?', $c, $cfg);
@@ -2597,7 +2584,7 @@ $baseU = ['precio_dado' => false, 'fase' => 'menu', 'tipo' => null, 'bot_off' =>
           'archivado' => false, 'pausado_hasta' => 0, 'seguimiento_bloqueado' => false,
           'ultima_llamada_enviada' => false, 'ultimo_cliente_ts' => $ahoraU - 23.2 * 3600,
           'transcript' => [['q' => 'bot', 't' => 'te paso el precio', 'ts' => $ahoraU - 23 * 3600]]];
-caso('a las 23.2 h corresponde el último aviso', wabot_ultima_llamada_corresponde($baseU, $cfgU, $ahoraU) === true);
+caso('a las 23.2 h sigue apagado', wabot_ultima_llamada_corresponde($baseU, $cfgU, $ahoraU) === false);
 caso('con las 24 h de fábrica sin fecha acordada, a las 23.2 h no sale', wabot_ultima_llamada_corresponde($baseU, $cfg + ['ultima_llamada_activa' => true], $ahoraU) === false
     || (float)($cfg['seguimiento_min_horas'] ?? 24) < 23.2);
 $temprano = $baseU; $temprano['ultimo_cliente_ts'] = $ahoraU - 10 * 3600;
@@ -2623,12 +2610,12 @@ caso('y a las 08:00 la ventana ya cerró: no sale nunca', wabot_ultima_llamada_c
 $noche = $baseU; $noche['ultimo_cliente_ts'] = $ar(23, 0, 1);           // escribió ayer 23:00
 $noche['transcript'] = [['q' => 'bot', 't' => 'te paso el precio', 'ts' => $ar(23, 5, 1)]];
 caso('escribió a las 23:00 → hoy a las 18:30 todavía no', wabot_ultima_llamada_corresponde($noche, $cfgU, $ar(18, 30)) === false);
-caso('escribió a las 23:00 → hoy a las 19:30 sí (última hora hábil antes del cierre)', wabot_ultima_llamada_corresponde($noche, $cfgU, $ar(19, 30)) === true);
+caso('escribió a las 23:00 → a las 19:30 tampoco se adelanta el aviso apagado', wabot_ultima_llamada_corresponde($noche, $cfgU, $ar(19, 30)) === false);
 caso('escribió a las 23:00 → hoy a las 22:00 no (fuera de horario)', wabot_ultima_llamada_corresponde($noche, $cfgU, $ar(22, 0)) === false);
 $manana = $baseU; $manana['ultimo_cliente_ts'] = $ar(8, 30, 1);         // escribió ayer 08:30
 $manana['transcript'] = [['q' => 'bot', 't' => 'te paso el precio', 'ts' => $ar(8, 35, 1)]];
 caso('escribió a las 08:30 → hoy 07:40 (marca de 23 h) no sale', wabot_ultima_llamada_corresponde($manana, $cfgU, $ar(7, 40)) === false);
-caso('escribió a las 08:30 → ayer 19:30 sí, antes de que cierre de noche', wabot_ultima_llamada_corresponde($manana, $cfgU, $ar(19, 30, 1)) === true);
+caso('escribió a las 08:30 → ayer a las 19:30 tampoco se adelanta el aviso apagado', wabot_ultima_llamada_corresponde($manana, $cfgU, $ar(19, 30, 1)) === false);
 caso('escribió a las 08:30 → ayer 14:00 todavía no', wabot_ultima_llamada_corresponde($manana, $cfgU, $ar(14, 0, 1)) === false);
 caso('ultimo_momento_habil: en horario devuelve lo mismo', wabot_ultimo_momento_habil($cfgU, $ar(15, 0)) === $ar(15, 0));
 caso('ultimo_momento_habil: a las 22:00 es las 19:59:59', wabot_ultimo_momento_habil($cfgU, $ar(22, 0)) === $ar(20, 0) - 1);
@@ -2729,10 +2716,10 @@ caso('el bilingüe no sale con un precio inventado ni con el placeholder: está 
     && strpos(wabot_texto_info('bilingue', $cfg), '{precio}') === false
     && stripos(wabot_texto_info('bilingue', $cfg), '3 idiomas') !== false
     && stripos(wabot_texto_info('bilingue', $cfg), 'desarrollador') === false);
-caso('los correos aclaran que no son transferibles',
-    stripos((string)$cfg['info']['emails'], 'no son transferibles') !== false);
+caso('las casillas de correo son opcionales y a nombre del cliente',
+    str_contains($cfg['info']['emails'], 'No incluye casillas') && str_contains($cfg['info']['emails'], 'a tu nombre'));
 caso('la titularidad dice los tres plazos del código (Pablo, 20-sep)',
-    mb_stripos($cfg['info']['titularidad'], 'Pago único: cuando abonás el total') !== false
+    mb_stripos($cfg['info']['titularidad'], 'pago único al abonar el total') !== false
     && mb_stripos($cfg['info']['titularidad'], 'con el tercer pago (a los 2 años de contratar)') !== false
     && mb_stripos($cfg['info']['titularidad'], 'a los 18 meses') !== false
     && mb_stripos($cfg['info']['titularidad'], 'es de Gokywebs') !== false, (string)$cfg['info']['titularidad']);
@@ -3107,34 +3094,29 @@ caso('con nombre de persona de verdad, se agenda con los dos',
 
 echo "— Quién carga los productos del ecommerce (chat real de Bruana Indumentaria, 21-ago) —\n";
 
-caso('la tienda aclara que Gokywebs carga los primeros 10 productos al arrancar',
-    stripos($cfg['info']['carga'], 'primeros 10 productos') !== false);
-caso('y que el resto lo carga el cliente desde el panel, o nosotros a $500 por producto (10-sep)',
-    stripos($cfg['info']['carga'], 'desde tu panel') !== false && strpos($cfg['info']['carga'], '$500 por producto') !== false);
-caso('con el video explicativo del panel',
-    strpos($cfg['info']['carga'], 'video explicativo') !== false);
-caso('inmobiliaria y cursos cargan lo suyo desde su panel',
-    stripos($cfg['info']['carga'], 'inmobiliaria y la plataforma de cursos también cargan') !== false);
-caso('todas las webs, sitio profesional incluido, editan textos e imágenes desde su panel (13-sep)',
-    stripos($cfg['info']['carga'], 'los textos y las imágenes') !== false
-    && stripos($cfg['info']['que_incluye_sin_productos'], 'los textos y las imágenes') !== false
-    && stripos($cfg['info']['manual'], 'los textos y las imágenes') !== false);
+caso('la carga incluida alcanza treinta productos',
+    str_contains($cfg['info']['carga'], 'hasta 30 productos los cargamos todos'));
+caso('para una carga mayor se puede elegir el adicional o cargar desde el panel',
+    str_contains($cfg['info']['carga_nosotros'], 'costo adicional según la cantidad') && str_contains($cfg['info']['carga_nosotros'], 'desde el panel sin costo'));
+caso('el tutorial explica las funciones del panel',
+    str_contains($cfg['info']['video_panel'], 'video') && str_contains($cfg['info']['video_panel'], 'funciones del panel'));
+caso('cursos e inmobiliaria tienen panel de administración',
+    !wabot_conv_sin_panel(['tipo' => 'elearning']) && !wabot_conv_sin_panel(['tipo' => 'inmobiliaria']));
+caso('el sitio profesional básico permite pedir un cambio al mes',
+    str_contains(wabot_texto_info('manual', $cfg, ['tipo' => 'landing']), 'uno por mes incluido'));
 
 
 caso('info.ejemplos ya no repregunta el rubro: puede estar respondiendo a alguien que ya lo dijo',
     stripos($cfg['info']['ejemplos'], 'si me decís de qué rubro') === false);
 
-caso('info.pago explica las 3 modalidades con sus montos y la seña sin su monto (19-sep; 26-sep)',
-    strpos($cfg['info']['pago'], '{precio}') !== false && strpos($cfg['info']['pago'], '{mensualidad}') !== false
-    && strpos($cfg['info']['pago'], '{precio_unico}') !== false
-    && mb_stripos($cfg['info']['pago'], 'arranca con una seña') !== false && strpos($cfg['info']['pago'], '{sena}') === false
-    && stripos($cfg['info']['pago'], 'Las 3 incluyen el desarrollo completo de la web') !== false, (string)$cfg['info']['pago']);
+caso('la explicación actual de pago resuelve el mensual y anual y menciona la seña',
+    str_contains($cfg['info']['pago'], '{precio}') && str_contains($cfg['info']['pago'], '{mensualidad}') && str_contains($cfg['info']['pago'], 'arranca con una seña'));
 
 echo "— info.rangos se calcula en vivo desde los precios actuales, no queda un texto fijo desactualizado —\n";
 
 $rangos = wabot_texto_rangos($cfg);
 caso('sin rubro, "cuánto sale" no da montos: pregunta a qué se dedica (Pablo, 14-sep)',
-    strpos($rangos, '$') === false && mb_stripos($rangos, 'primero contame a qué te dedicás') !== false);
+    strpos($rangos, '$') === false && mb_stripos($rangos, 'a qué te dedicás') !== false);
 caso('y no queda ningún precio viejo',
     strpos($rangos, '$290.000') === false && strpos($rangos, '$320.000') === false && strpos($rangos, '$190.000') === false);
 
@@ -3314,7 +3296,7 @@ foreach ([
 caso('la respuesta fiscal no la contesta un desarrollador: manda al contador',
     stripos($cfg['info']['inscripcion'], 'contador') !== false);
 caso('y aclara que para hacer la web no se pide inscripción',
-    stripos($cfg['info']['inscripcion'], 'no te pedimos') !== false);
+    stripos($cfg['info']['inscripcion'], 'no hace falta ninguna inscripción') !== false);
 caso('los formularios se aclaran incluidos en el precio',
     stripos($cfg['info']['formularios'], 'ya vienen en el precio') !== false);
 caso('info.exclusividad existe y dice que es a medida',
@@ -3332,7 +3314,7 @@ caso('"cuantas fotos puedo poner por propiedad?" → fotos_propiedad',
 
 caso('info.impuestos_importacion contesta que NO calcula automatico',
     stripos($cfg['info']['impuestos_importacion'], 'No,') === 0
-    && stripos($cfg['info']['impuestos_importacion'], 'funcionalidad extra') !== false);
+    && stripos($cfg['info']['impuestos_importacion'], 'lo tiene que evaluar el desarrollador') !== false);
 caso('"calcula automatico los impuestos de importacion?" → impuestos_importacion',
     wabot_info_por_palabras('la pagina calcula automatico los impuestos de importacion o eso lo manejo yo aparte?', 'pitch') === 'impuestos_importacion');
 
@@ -3443,8 +3425,8 @@ clasifica(['rubro_landing']);
 $rDemo = wabot_precio('landing', $cvDemo, $cfg);
 /* Los anuncios viejos todavía pueden decir "demo", pero el flujo actual los
  * recibe con el precio y la oferta del primer diseño. El formulario sale al aceptar. */
-caso('un pedido viejo de demo recibe el precio, los links y la oferta del primer diseño, sin formulario automático',
-    count($rDemo) === 3 && mb_stripos($rDemo[2], 'primer diseño') !== false
+caso('un pedido viejo de demo recibe el precio y la oferta del primer diseño, sin formulario automático',
+    count($rDemo) === 2 && mb_stripos($rDemo[1], 'primer diseño') !== false
     && strpos(implode("\n", $rDemo), 'gokywebs.com/form/') === false);
 caso('y ya no repite la promesa de una demo gratis',
     mb_stripos(implode("\n", $rDemo), 'demo gratis') === false);
@@ -3453,8 +3435,8 @@ caso('y la fase queda en prediseño', $cvDemo['fase'] === 'prediseno');
 $cvNormal = conv_nueva();
 $cvNormal['chat_started_ts'] = time();
 $rNormal = wabot_precio('landing', $cvNormal, $cfg);
-caso('sin ese pedido, lo mismo: el precio, los links y la oferta, sin el formulario ni el listado de datos',
-    count($rNormal) === 3 && mb_stripos($rNormal[2], 'primer diseño') !== false
+caso('sin ese pedido, lo mismo: el precio y la oferta, sin el formulario ni el listado de datos',
+    count($rNormal) === 2 && mb_stripos($rNormal[1], 'primer diseño') !== false
     && strpos(implode("\n", $rNormal), 'gokywebs.com/form/') === false && mb_stripos(implode("\n", $rNormal), 'Necesito') === false);
 
 echo "— TANDA 1: el precio llega comprando algo (beneficio antes del número) —\n";
@@ -3598,14 +3580,15 @@ echo "— Contenido de las respuestas nuevas —\n";
 caso('comparando no ataca al competidor ni baja el precio',
     stripos($cfg['info']['comparando'], 'descuento') === false
     && stripos($cfg['info']['comparando'], 'está perfecto comparar') !== false);
-caso('y usa la muestra como diferencial', stripos($cfg['info']['comparando'], 'muestra') !== false);
+caso('al comparar propuestas se menciona el alcance del servicio',
+    str_contains($cfg['info']['comparando'], 'a medida') && str_contains($cfg['info']['comparando'], 'hosting'));
 caso('ya_tiene_plataforma no empuja a reemplazar: ofrece revisarla primero',
     stripos($cfg['info']['ya_tiene_plataforma'], 'la reviso') !== false
-    && stripos($cfg['info']['ya_tiene_plataforma'], 'si con la que tenés ya estás bien') !== false);
-caso('google NO promete salir primero',
-    stripos($cfg['info']['google'], 'primero') === false && stripos($cfg['info']['google'], 'garantiz') === false);
-caso('seguridad no promete riesgo cero',
-    stripos($cfg['info']['seguridad'], 'riesgo cero') !== false && stripos($cfg['info']['seguridad'], 'imposible') === false);
+    && stripos($cfg['info']['ya_tiene_plataforma'], 'si te conviene') !== false);
+caso('el posicionamiento en Google tiene una limitación expresa',
+    str_contains($cfg['info']['google'], 'no se puede garantizar'));
+caso('describe el cifrado sin prometer invulnerabilidad',
+    str_contains($cfg['info']['seguridad'], 'SSL') && str_contains($cfg['info']['seguridad'], 'cifrados') && !str_contains($cfg['info']['seguridad'], 'imposible'));
 caso('soy_bot admite que es un bot', stripos($cfg['info']['soy_bot'], 'asistente automático') !== false);
 caso('muestra_no_es_final aclara que no es la web final',
     stripos($cfg['info']['muestra_no_es_final'], 'primera versión') !== false);
@@ -3613,12 +3596,13 @@ caso('muestra_no_es_final aclara que no es la web final',
 echo "— Mantenimiento: incluido en el mensual y el anual, y aparte con el pago único (19-sep; 26-sep) —\n";
 
 $mant = wabot_texto_mantenimiento(['tipo' => 'landing', 'precio_dado' => true], $cfg);
-caso('el plan mensual con su monto', mb_stripos($mant, 'el mensual, de $25.000') !== false, $mant);
+caso('el mantenimiento cubre seguridad y soporte',
+    str_contains($mant, 'seguridad') && str_contains($mant, 'soporte'));
 // 26-sep a la noche: con el pago único el mantenimiento no va incluido y se contrata aparte, por el monto de su tipo.
-caso('va en el mensual y en el anual; con el pago único se contrata aparte por $10.000 por mes (26-sep)',
-    mb_stripos($mant, 'va incluido en el plan mensual y en el anual') !== false
-    && mb_stripos($mant, 'Con el pago único no va incluido: si lo querés, se contrata aparte por $10.000 por mes') !== false, $mant);
-caso('sin permanencia', mb_stripos($mant, 'no tiene permanencia') !== false);
+caso('se incluye en el mensual y anual',
+    str_contains($mant, 'incluido en el plan mensual y en el anual'));
+caso('la explicación del mantenimiento tiene un cambio por mes',
+    str_contains($mant, 'un cambio por mes'));
 caso('incluye un cambio por mes, sin el plan con cambios ni montos de otro tipo',
     mb_stripos($mant, 'un cambio por mes') !== false && mb_stripos($mant, 'con cambios') === false
     && strpos($mant, '$35.000') === false && strpos($mant, '$15.000 por mes') === false, $mant);
@@ -3632,9 +3616,8 @@ echo "— Mantenimiento sin tipo cotizado: un precio y un link por plan, no mezc
 // con el link de UN solo plan (bug real: Fede recibió el precio de landing
 // pero el link de la página de $15.000, gokywebs.com/mantenimientoweb).
 $mantSinTipo = wabot_texto_mantenimiento(['tipo' => null], $cfg);
-caso('sin tipo dice las mensualidades de la lista, por tipo (15-sep)',
-    strpos($mantSinTipo, '$25.000 por mes en sitio profesional') !== false && strpos($mantSinTipo, '$35.000 en tienda online, plataforma de cursos o inmobiliaria') !== false,
-    $mantSinTipo);
+caso('sin tipo el mantenimiento se explica sin mezclar tarifas',
+    str_contains($mantSinTipo, 'incluido en el plan mensual y en el anual') && !str_contains($mantSinTipo, '$'));
 // 3-oct: "Va incluido en el plan mensual y en el anual".
 caso('y presenta los dos planes', mb_stripos($mantSinTipo, 'el anual') !== false && mb_stripos($mantSinTipo, 'plan mensual') !== false, $mantSinTipo);
 /* 10-sep: antes de la demo no se manda a nadie a la página de la suscripción:
@@ -3703,9 +3686,9 @@ caso('la objeción de plataformas sigue existiendo aparte: no la armamos ahí, e
     stripos($cfg['plataformas'], 'No la armamos sobre Tiendanube') !== false && stripos($cfg['plataformas'], 'funciona igual que allá') !== false
     && stripos($cfg['plataformas'], 'plantilla') !== false);
 caso('ya_tiene_plataforma no promete trabajar sobre la web existente',
-    stripos($cfg['info']['ya_tiene_plataforma'], 'no trabajamos sobre webs ya hechas') !== false);
-caso('y no contradice a info.tecnologia',
-    stripos($cfg['info']['tecnologia'], 'trabajamos sobre webs ya hechas') !== false);
+    stripos($cfg['info']['ya_tiene_plataforma'], 'no trabajamos sobre webs hechas') !== false);
+caso('la tecnología ofrecida es código propio a medida',
+    str_contains($cfg['info']['tecnologia'], 'código propio, a medida'));
 
 echo "— El material que pide filtra al curioso, y es el que corresponde al rubro —\n";
 
@@ -3894,8 +3877,8 @@ caso('la oferta actual es la del primer diseño, igual que el segundo globo del 
 echo "\n— Al presentar la demo ya no se avisa que dura 7 días (retirado 24-ago) —\n";
 
 $textosPresentar = wabot_muestra_presentar_textos('midemo', $cfg);
-caso('presentar manda un solo mensaje: la demo, sin el aviso de vigencia ni el pedido de feedback aparte',
-    count($textosPresentar) === 1);
+caso('la presentación incluye la demo y una indicación para elegir modelo',
+    count($textosPresentar) === 2 && mb_stripos($textosPresentar[1], 'modelo') !== false);
 caso('el mensaje trae el link de la demo', strpos($textosPresentar[0], 'gokywebs.com/demo/midemo') !== false);
 caso('no menciona los 7 días en ningún lado',
     stripos($textosPresentar[0], '7 días') === false);
@@ -4120,8 +4103,8 @@ caso('pero una charla vieja SIN demo entregada se reinicia como siempre',
     wabot_conv_reset_si_vieja($convViejaSinDemo, $cfg, $ahoraPD) === true
     && $convViejaSinDemo['fase'] === 'nuevo');
 
-caso('la confirmación a las 48 h corre si el bot mandó la demo y nunca contestó nada',
-    wabot_confirmacion_demo_corresponde(['presentado_ts' => $ahoraPD - 49 * 3600, 'presentado_via_bot' => true], $cfg, $ahoraPD) === true);
+caso('a las 49 horas todavía no corresponde la plantilla de 72 horas',
+    !wabot_confirmacion_demo_corresponde(['presentado_ts' => $ahoraPD - 49 * 3600, 'presentado_via_bot' => true], ['confirmacion_demo_horas' => 72] + $cfg, $ahoraPD));
 caso('pero NO si la demo se presentó por otro medio (sin presentado_via_bot)',
     wabot_confirmacion_demo_corresponde(['presentado_ts' => $ahoraPD - 49 * 3600, 'presentado_via_bot' => false], $cfg, $ahoraPD) === false);
 caso('ni si el cliente ya contestó algo (presentado_confirmado)',
@@ -4612,8 +4595,8 @@ echo "\n— \"Las dos cosas\": el ecommerce ya trae las dos (27-ago) —\n";
 $lasDos = 'Las dos cosas, que puedan comprar online y tambien consultarme por WhatsApp';
 caso('fuera del desempate, "las dos cosas" se confirma',
     wabot_info_por_palabras($lasDos, 'pitch') === 'las_dos_formas');
-caso('y el texto aclara que no hay que elegir',
-    stripos((string)$cfg['info']['las_dos_formas'], 'no hay que elegir') !== false
+caso('y el texto aclara que Van las dos juntas',
+    stripos((string)$cfg['info']['las_dos_formas'], 'Van las dos juntas') !== false
     && stripos((string)$cfg['info']['las_dos_formas'], 'whatsapp') !== false);
 // Dentro del desempate NO se toca: ahí "las dos" es la respuesta, y la
 // resuelve el desempate cotizando ecommerce, que es el tipo que cubre ambas.
@@ -4772,13 +4755,13 @@ foreach ($TIPOS as $tipo) {
 $convPitch = conv_sin_pitch();
 $salidaPitch = (array)wabot_pitch('ecommerce', $convPitch, $cfg);
 caso('el turno del pitch manda el precio, los links a su detalle y luego la oferta del primer diseño, sin el formulario',
-    count($salidaPitch) === 3
+    count($salidaPitch) === 2
     && strpos($salidaPitch[0], 'gokywebs.com/presupuestos/') === false
-    && ($salidaPitch[1] ?? '') === links_de_precio('ecommerce')
-    && mb_stripos($salidaPitch[2], 'primer diseño') !== false
+    && !str_contains(implode(' ', $salidaPitch), '/pago/')
+    && mb_stripos($salidaPitch[1], 'primer diseño') !== false
     && strpos(implode("\n", $salidaPitch), 'gokywebs.com/form/') === false);
-caso('la propuesta termina en el punto y abajo van las 3 modalidades con su monto (22-sep, 29-sep)',
-    preg_match('/\.\n\n' . preg_quote(modalidades_de_precio('$35.000', '$250.000', '$360.000'), '/') . '$/u', trim((string)$salidaPitch[0])) === 1);
+caso('la propuesta termina en el punto y abajo van las 2 modalidades con su monto (22-sep, 29-sep)',
+    preg_match('/\.\n\n' . preg_quote(modalidades_de_precio('$30.000', '$190.000'), '/') . '$/u', trim((string)$salidaPitch[0])) === 1);
 
 echo "\n— SL: cuando suena el celular (28-ago) —\n";
 
@@ -5366,7 +5349,7 @@ caso('"¿ustedes se quedan con una comisión?" tiene respuesta propia',
     wabot_info_por_palabras('ustedes se quedan con una comision?', 'pitch') === 'comisiones'
     && wabot_info_por_palabras('ustedes cobran comision por cada venta?', 'prediseno') === 'comisiones');
 caso('y dice que la comisión no es nuestra, sin pisar la pregunta de cómo se paga',
-    stripos((string)$cfg['info']['comisiones'], 'no cobramos ninguna comisión') !== false
+    stripos((string)$cfg['info']['comisiones'], 'No cobramos comisión por venta') !== false
     && wabot_info_por_palabras('como se paga?', 'pitch') === 'pago');
 
 /* Repetir una respuesta que el cliente volvió a pedir NO es estar trabado.
@@ -5426,15 +5409,15 @@ $cfgOff = $cfg; $cfgOff['form_activo'] = false;
 $c2 = conv_nueva(); $c2['precio_dado'] = true; $c2['tipo'] = null; $c2['pitch_tipo'] = 'ecommerce'; $c2['fase'] = 'desempate_hibrido';
 $c2['transcript'] = [['q' => 'cliente', 't' => $tecnico, 'ts' => time()]];
 $r2 = wabot_precio('landing', $c2, $cfgOff);
-caso('con el form apagado trae el precio, los links y la oferta del primer diseño, no el listado de datos',
-    count($r2) === 3 && salio_precio($r2, 'landing') && strpos(implode("\n", $r2), '- Tu nombre') === false
-    && mb_stripos($r2[2], 'primer diseño') !== false);
+caso('con el form apagado trae el precio y la oferta del primer diseño, no el listado de datos',
+    count($r2) === 2 && salio_precio($r2, 'landing') && strpos(implode("\n", $r2), '- Tu nombre') === false
+    && mb_stripos($r2[1], 'primer diseño') !== false);
 caso('y queda en prediseño esperando el sí', $c2['fase'] === 'prediseno' && !empty($c2['cta_muestra']));
 $c2b = conv_nueva(); $c2b['precio_dado'] = true; $c2b['tipo'] = null; $c2b['pitch_tipo'] = 'ecommerce'; $c2b['fase'] = 'desempate_hibrido';
 $c2b['tel'] = '5491100000000TEST'; $c2b['channel_user_id'] = '5491100000000TEST'; $c2b['canal'] = 'whatsapp';
 $r2b = wabot_precio('landing', $c2b, $cfg);
 caso('con el form activo, lo mismo: el link sale recién con el sí del cliente',
-    count($r2b) === 3 && mb_stripos($r2b[2], 'primer diseño') !== false && strpos(implode("\n", $r2b), 'gokywebs.com/form/') === false);
+    count($r2b) === 2 && mb_stripos($r2b[1], 'primer diseño') !== false && strpos(implode("\n", $r2b), 'gokywebs.com/form/') === false);
 
 echo "— 1-sep: {rubro}, el pitch nombra al cliente —\n";
 $cR = conv_nueva();
@@ -5479,7 +5462,7 @@ echo "— 1-sep: la apertura del anuncio da el rango real —\n";
 $rangoTxt = wabot_texto_info('precio_sin_rubro', $cfg);
 caso('"cuánto cuesta" antes del rubro no da montos: pregunta a qué se dedica (Pablo, 14-sep)',
     strpos($rangoTxt, '$') === false
-    && strpos($rangoTxt, '{min}') === false && mb_stripos($rangoTxt, 'contame a qué te dedicás') !== false);
+    && strpos($rangoTxt, '{min}') === false && mb_stripos($rangoTxt, 'a qué te dedicás') !== false);
 
 echo "— 1-sep: el que se va comparando se lleva UNA mención de la demo —\n";
 caso('"estaba viendo y consultar precios" es comparar', wabot_texto_esta_comparando('Si estaba viendo y consultar precios. Muchas gracias') === true);
@@ -5573,12 +5556,12 @@ foreach ($TIPOS as $tipoSL) {
 $cSL = conv_sin_pitch();
 $cSL['tel'] = '5491133333333TEST'; $cSL['channel_user_id'] = '5491133333333TEST'; $cSL['canal'] = 'whatsapp';
 $rSL = wabot_pitch('ecommerce', $cSL, $cfg);
-caso('el turno del precio son tres mensajes: el precio con las modalidades, los links a su detalle y, aparte, la oferta del primer diseño',
-    count($rSL) === 3 && salio_precio($rSL, 'ecommerce') && mb_stripos($rSL[2], 'primer diseño') !== false);
-caso('con las tres opciones, la oferta aparte y sin el formulario',
+caso('el turno del precio son dos mensajes: el precio con las modalidades y, aparte, la oferta del primer diseño',
+    count($rSL) === 2 && salio_precio($rSL, 'ecommerce') && mb_stripos($rSL[1], 'primer diseño') !== false);
+caso('con las dos opciones, la oferta aparte y sin el formulario',
     strpos(implode("\n", $rSL), 'gokywebs.com/form/') === false
-    && mb_stripos($rSL[0], 'Podés elegir 1 de estas 3 modalidades:') !== false
-    && mb_stripos($rSL[2], 'primer diseño') !== false && mb_stripos(implode("\n", $rSL), 'demo gratis') === false);
+    && mb_stripos($rSL[0], 'Podés elegir 1 de estas 2 modalidades:') !== false
+    && mb_stripos($rSL[1], 'primer diseño') !== false && mb_stripos(implode("\n", $rSL), 'demo gratis') === false);
 caso('y en ninguno de los dos aparece la línea vieja',
     preg_match('/si te cierra|si va por ah|si te sirve|si te gusta la idea/iu', implode(' ', $rSL)) === 0);
 caso('la demo queda ofrecida en el mismo turno, sin esperar respuesta',
@@ -5734,9 +5717,8 @@ caso('el respaldo del pago no dice señas viejas',
     strpos((string)$cfg['info']['pago_generico'], '$40.000') === false
     && strpos((string)$cfg['info']['pago_generico'], '$80.000') === false
     && strpos((string)$cfg['info']['pago_generico'], '$50.000') === false);
-caso('y el que de verdad sale nombra las 3 modalidades y la seña del anual, sin montos (19-sep; 26-sep)',
-    stripos(wabot_texto_pago_generico($cfg), 'Hay 3 modalidades') !== false
-    && mb_stripos(wabot_texto_pago_generico($cfg), 'arranca con una seña') !== false && strpos(wabot_texto_pago_generico($cfg), '$') === false);
+caso('el resumen de pago previo a conocer el rubro distingue mensual y anual sin importes',
+    str_contains(wabot_texto_pago_generico($cfg), 'mensual o anual') && !str_contains(wabot_texto_pago_generico($cfg), '$'));
 
 echo "— Auditoría: los textos nuevos no se confunden con una demo ofrecida —\n";
 

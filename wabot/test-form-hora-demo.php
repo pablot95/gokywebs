@@ -147,7 +147,7 @@ wabot_presentar_auto_correr($cfgAuto, $ar('2026-11-01', 9), $props, $presentar, 
 caso('sale a las 9', ($marcas['T']['demo_ok'] ?? false) === true);
 
 $props['X'] = ['createdAt' => $iso($ar('2026-11-01', 9)), 'demoProgramadaAt' => $iso($ar('2026-11-01', 14)), 'nombre_negocio' => 'Pan Paula', 'telefono' => '1150000016'];
-$r = wabot_presentar_auto_correr(['presentar_hora_elegida' => false], $ar('2026-11-01', 15), $props, $presentar, $marcar, $hayDemo, $avisar);
+$r = wabot_presentar_auto_correr(['presentar_auto' => false, 'presentar_hora_elegida' => false], $ar('2026-11-01', 15), $props, $presentar, $marcar, $hayDemo, $avisar);
 caso('con presentar_hora_elegida: false no sale ninguna', !empty($r['apagado']) && !isset($marcas['X']));
 
 if ($esperaPrevia !== false) file_put_contents($espera, $esperaPrevia); else @unlink($espera);

@@ -270,7 +270,7 @@ $r = turno('Me gustó mucho, quedó linda', $c, $cfg);
 caso('le gustó sin elegir modelo → se le pregunta cuál (Pablo: «Cuál de los dos modelos te gustó más?»)', $r === ['Me alegro!', PREGUNTA_MODELO] && (int)($c['postdemo_pregunto_modelo_ts'] ?? 0) > 0, json_encode($r, JSON_UNESCAPED_UNICODE));
 oa([dc(['accion' => 'esperar'])]);
 $r = turno('El 1', $c, $cfg);
-caso('«El 1» aunque el modelo quiera esperar → «Perfecto, tomamos el modelo 1» y el link', $r === ['Perfecto, tomamos el modelo 1', LINK_MENSUAL_30] && ($c['modelo_elegido'] ?? '') === '1', json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('«El 1» aunque el modelo quiera esperar → «Perfecto, tomamos el modelo 1» sin cobrar', empty($c['postdemo_link_pago_ts']) && $r === ['Perfecto, tomamos el modelo 1'] && ($c['modelo_elegido'] ?? '') === '1', json_encode($r, JSON_UNESCAPED_UNICODE));
 caso('el modelo lo supo (se lo preguntamos, no repetir)', strpos(contexto_pedido(), 'ya se lo preguntamos') !== false);
 oa([dc(['quiere_avanzar' => true, 'mensajes' => ['Dale']])]);
 $cYa = cv_demo('ecommerce', ['postdemo_pregunto_modelo_ts' => time() - 600]);
@@ -343,7 +343,7 @@ echo "— 7. Cambios a la demo, «lo veo y te aviso», rechazo —\n";
 $c = cv_demo('ecommerce');
 oa([dc(['modelo_elegido' => '1', 'quiere_avanzar' => true, 'mensajes' => ['Sí, el color lo cambiamos sin problema']])]);
 $r = turno("Perfecto el tema del color de la página se puede cambiar no.?\nMe gustó el modelo 1", $c, $cfg);
-caso('pide un cambio y elige modelo → se toma el modelo, la respuesta de los cambios (Pablo), lo del modelo y el link', $r === ['Perfecto, tomamos el modelo 1', $cfg['info']['cambios_demo'], 'Sí, el color lo cambiamos sin problema', LINK_MENSUAL_30], json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('pide un cambio y elige modelo → se toma el modelo, la respuesta de los cambios (Pablo), lo del modelo, sin cobrar', empty($c['postdemo_link_pago_ts']) && $r === ['Perfecto, tomamos el modelo 1', $cfg['info']['cambios_demo'], 'Sí, el color lo cambiamos sin problema'], json_encode($r, JSON_UNESCAPED_UNICODE));
 caso('y el cambio queda anotado en la ficha', strpos((string)($c['cambios_pedidos'] ?? ''), 'color de la página') !== false && in_array('postdemo_cambios', (array)($c['comercial_ultimo']['ajustes'] ?? []), true));
 oa([dc(['pide_cambios' => true, 'mensajes' => ['Sí, el logo lo cambiamos']])]);
 $r = turno('Otra pregunta me podés cambiar el diseño del logo?', $c, $cfg);
@@ -463,14 +463,14 @@ oa([dc(['modelo_elegido' => '2', 'quiere_avanzar' => true, 'mensajes' => []])]);
 wabot_procesar_entrante(['channel_user_id' => $tel, 'conversation_key' => $tel, 'id' => uniqid('pd.1'), 'canal' => 'whatsapp', 'texto' => 'El modelo 2', 'nombre' => 'Marta', 'media' => null], $cfg);
 $cvd = wabot_conv_load($tel);
 // Al mandar, los links salen con https:// (25-oct), por eso el texto enviado no es idéntico al bloque.
-caso('el webhook manda «Perfecto, tomamos el modelo 2» y el link, y guarda la charla', count($GLOBALS['WABOT_TEST_ENVIADOS']) === 2 && str_ends_with((string)($GLOBALS['WABOT_TEST_ENVIADOS'][1][1] ?? ''), 'gokywebs.com/pago/mensual30000')
+caso('el webhook manda solo «Perfecto, tomamos el modelo 2» y guarda la elección', count($GLOBALS['WABOT_TEST_ENVIADOS']) === 1
     && ($GLOBALS['WABOT_TEST_ENVIADOS'][0][1] ?? '') === 'Perfecto, tomamos el modelo 2'
-    && ($cvd['modelo_elegido'] ?? '') === '2' && (int)($cvd['postdemo_link_pago_ts'] ?? 0) > 0 && !empty($cvd['presentado_confirmado']), json_encode($GLOBALS['WABOT_TEST_ENVIADOS'], JSON_UNESCAPED_UNICODE));
+    && ($cvd['modelo_elegido'] ?? '') === '2' && empty($cvd['postdemo_link_pago_ts']) && !empty($cvd['presentado_confirmado']), json_encode($GLOBALS['WABOT_TEST_ENVIADOS'], JSON_UNESCAPED_UNICODE));
 $GLOBALS['WABOT_TEST_ENVIADOS'] = [];
 oa([dc(['mensajes' => ['no']])]);
 wabot_procesar_entrante(['channel_user_id' => $tel, 'conversation_key' => $tel, 'id' => uniqid('pd.2'), 'canal' => 'whatsapp', 'texto' => 'Listo, ya pagué. Te mando el comprobante', 'nombre' => 'Marta', 'media' => null], $cfg);
 $cvd = wabot_conv_load($tel);
-caso('«ya pagué» por el webhook → el acuse, la columna Pago y pendiente para Pablo', count($GLOBALS['WABOT_TEST_ENVIADOS']) === 1 && ($GLOBALS['WABOT_TEST_ENVIADOS'][0][1] ?? '') === PAGO_AVISADO
+caso('«ya pagué» por el webhook → el acuse, la columna Pago y pendiente para Pablo', count($GLOBALS['WABOT_TEST_ENVIADOS']) === 1 && preg_match('/^(?:Perfecto|Genial|Buenísimo), revisamos el pago y te confirmamos por acá\.$/u', $GLOBALS['WABOT_TEST_ENVIADOS'][0][1] ?? '')
     && wabot_conv_grupo($cvd) === 'pago' && !empty($cvd['handoff_pendiente']) && count(pedidos()) === 0, json_encode($GLOBALS['WABOT_TEST_ENVIADOS'], JSON_UNESCAPED_UNICODE));
 @unlink(wabot_conv_path($tel)); @unlink(wabot_cola_path($tel));
 

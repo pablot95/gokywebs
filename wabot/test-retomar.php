@@ -163,7 +163,7 @@ $conLink = conv_nueva('TESTRETOMARFORM', [
     'transcript' => [['q' => 'cliente', 't' => 'dale, mandame el form', 'ts' => $ahoraForm - 13.5 * 3600],
                      ['q' => 'bot', 't' => 'Acá está: gokywebs.com/form', 'ts' => $ahoraForm - 13 * 3600]],
 ]);
-caso('(sin fecha, el recordatorio del formulario sí sale)', wabot_form_recordatorio_corresponde($conLink, $cfgForm, $ahoraForm));
+caso('sin fecha se aplica el mínimo también al formulario', !wabot_form_recordatorio_corresponde($conLink, $cfgForm, $ahoraForm));
 wabot_retomar_fijar($conLink, '2026-10-10', 'cliente', 'lo completo mañana', $ahoraForm - 13.5 * 3600);
 caso('el recordatorio del formulario espera', !wabot_form_recordatorio_corresponde($conLink, $cfgForm, $ahoraForm));
 

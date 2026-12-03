@@ -174,7 +174,7 @@ caso('ningún texto del bot pide CUIT, factura ni dominio', !preg_grep('/cuit|fa
 
 // De punta a punta por el borde común: el flujo comercial en automático cede el turno.
 $GLOBALS['WABOT_TEST_FLUJO_COMERCIAL'] = 'auto';
-$c8 = conv_nueva('5491111TEST09', ['nombre' => 'Flor', 'tipo' => 'ecommerce', 'presentado_ts' => $ahora - 90000, 'ultimo_cliente_ts' => $ahora - 600, 'modelo_elegido' => '1', 'control_manual' => true]);
+$c8 = conv_nueva('5491111TEST09', ['nombre' => 'Flor', 'tipo' => 'ecommerce', 'presentado_ts' => $ahora - 90000, 'ultimo_cliente_ts' => $ahora - 600, 'modelo_elegido' => '1', 'control_manual' => false]);
 wabot_pago_confirmar($c8, ['id' => 'p8', 'monto' => 30000, 'ts' => $ahora - 300, 'tipo' => 'suscripcion', 'modo' => 'monto_avisado'], 'mensual', $cfg, $deps);
 $out = turno('flor@gmail.com', $c8, $cfg);
 caso('por wabot_responder (flujo auto): el onboarding toma el turno y pasa a las imágenes', $c8['onboarding']['paso'] === 'imagenes' && count($out) === 1 && dice($out, 'imagenes', $cfg), json_encode($out));

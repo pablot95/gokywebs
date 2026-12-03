@@ -465,7 +465,7 @@ Si preferís, también podés pagarla {anual} por año, con lo mismo incluido, o
 
 Incluye {incluye}. Con el primer pago arrancamos con la personalización y el desarrollo completo.
 
-También podés pagarla por mes, {mensual} por mes y sin permanencia mínima, o con un pago único de {unico}, que incluye el primer año de hosting y dominio (después se renuevan y el mantenimiento es opcional).",
+También podés pagar {mensual} por mes y sin permanencia mínima, o con un pago único de {unico}, que incluye el primer año de hosting y dominio (después se renuevan y el mantenimiento es opcional).",
             'incluye_informativa' => 'desarrollo completo, adaptada para celulares, preparada para Google, hosting, dominio, mantenimiento, soporte y un cambio por mes',
             'incluye_panel' => 'desarrollo completo, panel para autogestionar contenido, hosting, dominio, mantenimiento, soporte y un cambio por mes',
         ],
@@ -480,7 +480,7 @@ También podés pagarla por mes, {mensual} por mes y sin permanencia mínima, o 
         /* Ejemplos por rubro (contexto-comercial.php): {ejemplos} son trabajos del portfolio
          * (portfolio/data.js, estado online) que coinciden con el rubro. Si no hay ninguno, se dice
          * sin afirmar que nunca se hizo. Textos míos. */
-        'ejemplos_rubro' => 'Sí, mirá: {ejemplos}. Son webs que entregamos y están funcionando. Hay más en gokywebs.com/portfolio',
+        'ejemplos_rubro' => 'Sí, mirá: {ejemplos}. Son trabajos que entregamos. Hay más en gokywebs.com/portfolio',
         'ejemplos_sin_rubro' => 'De ese rubro puntual no tengo un ejemplo a mano para pasarte ahora. En gokywebs.com/portfolio hay webs que ya entregamos, y si querés te armamos sin cargo una demo para tu negocio, así ves cómo quedaría.',
         /* Proyectos que cobran a clientes del exterior (PayPal u otra pasarela):
          * $40.000 por mes (Pablo, 9-oct a la noche). El anual sale del caso que
@@ -1139,7 +1139,7 @@ Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
      * tardes" según la hora. */
     'seguimiento_sin_precio' => '{saludo}, queríamos saber si seguías con interés de hacer la página web. Te compartimos el portfolio con páginas que realizamos y están en funcionamiento: gokywebs.com/portfolio, para que puedas ver un poco nuestros trabajos.',
     'seguimiento_sin_precio_sin_portfolio' => '{saludo}, queríamos saber si seguías con interés de hacer la página web.',
-    'ultima_llamada_activa' => true,
+    'ultima_llamada_activa' => false,
     'ultima_llamada_horas' => 23,
     /* Recordatorio del formulario (Pablo, 4-oct): a las 12 h de mandarle el
      * link (el bot o Pablo, desde el panel o el celular), si todavía no lo

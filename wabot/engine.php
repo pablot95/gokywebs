@@ -8,6 +8,7 @@
  */
 
 require_once __DIR__ . '/lib.php';
+require_once __DIR__ . '/comercial.php';
 require_once __DIR__ . '/rubros-sugeridos.php';
 
 /**
@@ -2153,11 +2154,18 @@ function wabot_texto_dice_sin_web($texto) {
 }
 
 function wabot_pide_llamada($texto) {
+    foreach (wabot_ctx_frases_propias($texto) as $frase) {
+        if (wabot_frase_pide_llamada($frase)) return true;
+    }
+    return false;
+}
+
+function wabot_frase_pide_llamada($texto) {
     $t = wabot_normalizar_frase($texto);
     if ($t === '') return false;
 
     // "no me llames", "no me llamen mas" es lo contrario: eso es una baja.
-    if (preg_match('/\bno\b.{0,14}\b(me llames|me llamen|llamar|llamen|llames)\b/u', $t)) return false;
+    if (preg_match('/\bno\b.{0,24}\b(me llames|me llamen|llamar|llamen|llames|hablar|charlar|conversar)\b/u', $t)) return false;
 
     /* El que ATIENDE, da clases o trabaja por llamada está contando SU
      * servicio: "soy psicóloga, atiendo por videollamada", "doy clases de
@@ -3503,33 +3511,7 @@ function wabot_handoff_causa_explicita($texto) {
     $t = wabot_normalizar_frase($texto);
     if ($t === '') return null;
 
-    /* "agente", "operador", "representante" y "encargado" son las palabras que
-     * usa el que quiere dejar de hablar con el bot, tanto como "persona".
-     * Faltaban: "Se puede hablar con un agente" quedó sin reconocer y el bot
-     * siguió pidiéndole los colores de la marca (27-ago). Ignorar un pedido de
-     * humano es la falla más cara que puede tener el bot. */
-    $humano = '(persona|humano|asesor|alguien|pablo|vendedor|agente|operador|representante|encargado|responsable|desarrollador)';
-    /* "prefiero" y el pronombre pegado al verbo ("hablarLO con alguien") son de
-     * la batería del 27-ago: "Es algo complejo, prefiero hablarlo con alguien
-     * técnico" no matcheaba ninguna de estas y el bot siguió preguntando el
-     * rubro. Ni "prefiero" estaba entre los verbos de intención, ni "hablarlo"
-     * entra en un \bhablar\b. */
-    if (preg_match('/\b(quiero|queria|quisiera|me gustaria|nos gustaria|necesito|prefiero|preferiria|puedo|podria|podrias|podes|se puede|quiero que me)\b.{0,35}\b(hablar|hablarlo|hablarla|comunicar|atender|llamar|pasar)\b.{0,35}\b' . $humano . '\b/u', $t)
-        || preg_match('/\b(pasame|derivame|comunicate)\b.{0,25}\b' . $humano . '\b/u', $t)
-        || preg_match('/\bme\s+(pasas|derivas|comunicas)\b.{0,25}\b' . $humano . '\b/u', $t)
-        || preg_match('/\b(hablar|hablarlo|hablarla|comunicarme|contactarme|charlar)\s+con\s+(un[ao]?\s+)?' . $humano . '\b/u', $t)
-        || preg_match('/\bque\s+me\s+(atienda|llame|contacte|escriba)\s+(pablo|una persona|alguien|un asesor|un agente)\b/u', $t)
-        /* "Quiero un operador", "necesito una persona": el verbo de hablar se
-         * elide porque se da por obvio. Acá NO valen "vendedor", "asesor" ni
-         * "desarrollador": el cliente puede estar contando que necesita uno
-         * para SU negocio ("necesito un vendedor para mi local"), y con el
-         * verbo elidido no hay forma de distinguirlo. Se pide además que el
-         * mensaje sea corto: el que pide humano lo pide y punto, no lo mete
-         * adentro de un párrafo sobre su empresa. */
-        || (mb_strlen($t) <= 42
-            && preg_match('/\b(quiero|necesito|dame|paseme|pasame)\s+(un|una|con un|con una)\s+(persona|humano|agente|operador|representante|encargado)\b/u', $t))) {
-        return 'pide_humano';
-    }
+    if (wabot_ctx_pide_humano($texto)) return 'pide_humano';
 
     /* "Quiero avanzar con la demo" o "quiero arrancar con una web" no son
      * intención de pago: son el cliente entrando al embudo, y derivarlos ahí
@@ -5930,6 +5912,7 @@ function wabot_texto_info($clave, $cfg, $conv = null) {
     $variante = is_array($conv) ? wabot_info_variante_por_tipo($clave, (string)($conv['tipo'] ?? '')) : null;
     // La informativa sin panel (9-oct, noche): qué incluye y quién hace los cambios.
     if (wabot_conv_sin_panel($conv) && in_array($clave, ['que_incluye', 'carga', 'manual'], true)) $variante = $clave . '_sitio';
+    if ($clave === 'video_panel' && wabot_conv_sin_panel($conv)) $variante = 'manual_sitio';
     if ($variante !== null && trim((string)($cfg['info'][$variante] ?? '')) !== '') $texto = (string)$cfg['info'][$variante];
     if (strpos($texto, '{mensualidad_panel}') !== false) $texto = str_replace('{mensualidad_panel}', wabot_mensualidad_panel($cfg), $texto);
     /* info.proceso son los tres pasos, y desde el 11-sep su paso 2 dice el
@@ -6086,6 +6069,10 @@ function wabot_texto_hosting($conv, $cfg, $mensaje = '') {
  * conserva las condiciones del pago único que se le prometieron.
  */
 function wabot_texto_pago($conv, $cfg) {
+    $cot = $conv['comercial_dos_webs'] ?? wabot_comercial_cotizacion_particular($conv, $cfg);
+    if ($cot) {
+        return 'El presupuesto que te pasamos es ' . wabot_comercial_cotizacion_resumen($cot) . '.';
+    }
     $tipo = (string)($conv['tipo'] ?? '');
     if ($tipo === '' || !isset($cfg['tipos'][$tipo]) || empty($conv['precio_dado'])) {
         $generico = wabot_texto_pago_generico($cfg);
@@ -6230,6 +6217,16 @@ function wabot_precio_vigente($conv, $cfg, $tipo = null) {
             $v['precio_unico'] = $vigente($conv['precio_unico_cotizado'] ?? '', $v['precio_unico']);
         }
     }
+    $cot = ($conv['tipo'] ?? '') === $tipo ? wabot_comercial_cotizacion_particular($conv, $cfg) : null;
+    if ($cot) {
+        $v['presupuesto_especial'] = true;
+        $v['precio'] = (string)($cot['anual'] ?? '');
+        $v['mensualidad'] = (string)($cot['mensual'] ?? '');
+        $v['precio_unico'] = (string)($cot['unico'] ?? '');
+        $lista = wabot_comercial_montos_lista((string)($cot['plan'] ?? ''), $cfg);
+        $v['sena'] = $cot['sena'] ?? ($v['precio'] !== '' && $v['precio'] === $lista['anual'] ? $lista['sena'] : '');
+        if ($v['sena'] === 'a confirmar') $v['sena'] = '';
+    }
     // El plan con cambios y el mantenimiento después del primer año salen siempre de lista.
     $v['mensualidad_cambios'] = trim((string)($t['mensualidad_cambios'] ?? ''));
     $v['mantenimiento']       = trim((string)($t['mantenimiento'] ?? ''));
@@ -6259,7 +6256,7 @@ function wabot_monto_congelado($congelado, $lista) {
 /** El pago único de ESTA charla (wabot_precio_vigente), o el de lista si el arreglo no lo trae. */
 function wabot_precio_unico_vigente($v, $cfg) {
     $unico = trim((string)($v['precio_unico'] ?? ''));
-    if ($unico !== '') return $unico;
+    if ($unico !== '' || !empty($v['presupuesto_especial'])) return $unico;
     return trim((string)($cfg['tipos'][(string)($v['tipo'] ?? '')]['precio_unico'] ?? ''));
 }
 
@@ -6780,7 +6777,8 @@ function wabot_planes_links_texto($tipo, $conv, $cfg) {
     foreach (wabot_planes_paginas_de($tipo, $conv, $cfg) as $modalidad => $pagina) {
         $links['{link_' . $modalidad . '}'] = 'gokywebs.com/pago/' . $pagina['pagina'];
     }
-    return trim(strtr($plantilla, $links));
+    $texto = trim(strtr($plantilla, $links));
+    return str_contains($texto, '{link_') ? '' : $texto;
 }
 
 function wabot_precio_con_servicio($precioTexto, $tipo, $conv, $cfg) {

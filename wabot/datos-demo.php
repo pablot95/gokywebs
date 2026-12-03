@@ -382,6 +382,7 @@ function wabot_datos_demo_aplicar_delega(array $d, $textoCliente, $conv) {
 
 /** Un renglón que seguro no trae datos: un acuse, un pedido de tiempo, una postergación o una pregunta corta. */
 function wabot_datos_demo_linea_sin_datos($linea) {
+    if (preg_match('/^(?:(?:ok|dale|bueno) )?(?:ya )?(?:junto|juntamos|preparo|preparamos) (?:todo|los datos) y (?:te|les) (?:lo |los )?(?:mando|paso|envio)(?: gracias)?$/u', wabot_ctx_norm($linea))) return true;
     $t = wabot_datos_demo_norm($linea);
     if ($t === '') return true;
     if (mb_strlen($t) <= 14 && preg_match('/^(ok|oka|okey|dale|si|sip|listo|genial|buenisimo|perfecto|gracias|muchas gracias|joya|bueno|va|ya|ahi va|ahora|ahi te paso|ya te paso)( ' . wabot_datos_demo_acuse_cola() . ')?$/u', $t)) return true;
@@ -640,15 +641,34 @@ function wabot_datos_demo_espera_indice() {
     return is_array($idx) ? $idx : [];
 }
 function wabot_datos_demo_espera_marcar($conv, $ts) {
-    $idx = wabot_datos_demo_espera_indice();
-    $idx[wabot_conversation_key($conv)] = (int)$ts;
-    @file_put_contents(wabot_datos_demo_espera_archivo(), json_encode($idx), LOCK_EX);
+    return wabot_datos_demo_espera_actualizar(wabot_conversation_key($conv), (int)$ts);
 }
 function wabot_datos_demo_espera_quitar($clave) {
-    $idx = wabot_datos_demo_espera_indice();
-    if (!array_key_exists((string)$clave, $idx)) return;
-    unset($idx[(string)$clave]);
-    @file_put_contents(wabot_datos_demo_espera_archivo(), json_encode($idx), LOCK_EX);
+    return wabot_datos_demo_espera_actualizar($clave, null);
+}
+function wabot_datos_demo_espera_actualizar($clave, $ts) {
+    $archivo = wabot_datos_demo_espera_archivo();
+    wabot_ensure_dirs();
+    $lock = @fopen($archivo . '.lock', 'c');
+    if (!$lock) return false;
+    try {
+        if (!flock($lock, LOCK_EX)) return false;
+        clearstatcache(true, $archivo);
+        $idx = is_file($archivo) ? json_decode((string)@file_get_contents($archivo), true) : [];
+        if (!is_array($idx)) {
+            wabot_log('error', ['donde' => 'datos_demo_indice', 'msg' => 'Índice de esperas ilegible']);
+            return false;
+        }
+        if ($ts === null) {
+            if (!array_key_exists($clave, $idx)) return true;
+            unset($idx[$clave]);
+        } else {
+            $idx[$clave] = $ts;
+        }
+        return wabot_json_guardar_atomico($archivo, $idx);
+    } finally {
+        wabot_lock_soltar($lock);
+    }
 }
 
 /** El último mensaje del cliente: el silencio se cuenta desde ahí. */
@@ -731,7 +751,7 @@ function wabot_datos_demo_espera_sin_datos(&$conv, $ahora = null) {
      * que después le pide los datos (contexto-comercial.php). */
     $frenoCtx = function_exists('wabot_seguimiento_freno') ? wabot_seguimiento_freno($conv, null, $ahora, 'datos_demo') : '';
     // Una fecha («en un rato», «el viernes te paso todo») no cancela el pedido: lo corre hasta esa fecha (wabot_datos_demo_espera_vencida).
-    if ($frenoCtx !== '' && $frenoCtx !== 'retomar') return false;
+    if (!in_array($frenoCtx, ['', 'retomar', 'min_horas'], true)) return false;
     $conv['datos_demo_parcial'] = ['_sin_datos' => true] + wabot_datos_demo_normalizar(['es_datos' => true]);
     $conv['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($conv);
     $conv['datos_demo_espera_ts'] = $ahora;
@@ -763,7 +783,8 @@ function wabot_datos_demo_espera_vencida($conv, $cfg, $ahora) {
     // Pidió tiempo («aguantame», «ahora te paso»): hasta esa hora no se arma nada.
     if ((int)($conv['datos_demo_espera_hasta_ts'] ?? 0) > $ahora) return false;
     // Dio una fecha para seguir («el viernes te paso todo», o Pablo: «lo vemos el lunes»): hasta esa fecha no se le pide nada (2-dic).
-    if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($conv, $ahora)) return false;
+    if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($conv, $ahora)
+        && (!empty($conv['datos_demo_parcial']['_sin_datos']) || wabot_datos_demo_faltan($conv, $conv['datos_demo_parcial']))) return false;
     $desde = max((int)$conv['datos_demo_espera_ts'], wabot_datos_demo_ultimo_cliente_ts($conv));
     return $ahora - $desde >= wabot_datos_demo_espera_min($cfg) * 60;
 }
@@ -873,11 +894,12 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
     $material = wabot_datos_demo_material_recibido($conv);
     // La espera en blanco de «ya te paso» (2-dic) la reemplaza el material que llega.
     $enBlanco = $esperando && !empty($conv['datos_demo_parcial']['_sin_datos']);
-    if ((!$esperando || $enBlanco) && $material > (int)($conv['datos_demo_material_n'] ?? 0)) {
+    if ($material > (int)($conv['datos_demo_material_n'] ?? 0)) {
         if ($enBlanco) $esperando = false;
         $ahoraM = time();
         $conv['datos_demo_material_n'] = $material;
-        $conv['datos_demo_parcial'] = ['_material' => true] + wabot_datos_demo_normalizar(['es_datos' => true]);
+        $conv['datos_demo_parcial'] = ['_material' => true] + (array)($conv['datos_demo_parcial'] ?? []) + wabot_datos_demo_normalizar(['es_datos' => true]);
+        unset($conv['datos_demo_parcial']['_sin_datos']);
         $conv['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($conv);
         $conv['datos_demo_espera_ts'] = $ahoraM;
         wabot_datos_demo_espera_marcar($conv, $ahoraM);
@@ -1028,17 +1050,18 @@ function wabot_datos_demo_en_silencio(&$conv, $cfg, $ahora = null) {
  * Devuelve los mensajes que salieron.
  */
 function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
+    if (wabot_cola_tiene(wabot_conversation_key($cv))) return [];
     $d = $cv['datos_demo_parcial'];
     /* La validación de justo antes de mandar (2-dic): con un no, un pago, un pedido de fecha o de
      * una persona, o «lo hablo con mi socio», el recordatorio de los datos no sale. Si no había
      * mandado nada se cancela la espera; si había mandado datos, la ficha se arma en silencio. */
     $frenoCtx = function_exists('wabot_seguimiento_freno') ? wabot_seguimiento_freno($cv, $cfg, $ahora, 'datos_demo') : '';
-    if ($frenoCtx === 'retomar') {
+    if ($frenoCtx === 'retomar' && (!empty($d['_sin_datos']) || wabot_datos_demo_faltan($cv, $d))) {
         // Hay una fecha acordada: la espera queda como está y se vuelve a mirar pasada esa fecha.
         wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
         return [];
     }
-    if ($frenoCtx !== '' && (!empty($d['_sin_datos']) || in_array($frenoCtx, ['rechazo', 'pago'], true))) {
+    if ($frenoCtx !== '' && $frenoCtx !== 'min_horas' && (!empty($d['_sin_datos']) || in_array($frenoCtx, ['rechazo', 'no_contactar', 'pago'], true))) {
         unset($cv['datos_demo_espera_ts'], $cv['datos_demo_leido_filas'], $cv['datos_demo_espera_hasta_ts'], $cv['datos_demo_parcial'], $cv['datos_demo_anotado_pend']);
         wabot_datos_demo_espera_quitar(wabot_conversation_key($cv));
         wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
@@ -1064,6 +1087,32 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
      * cliente no se le escribe nada. Antes salía «Para arrancar me falta…» o «Perfecto, con eso
      * armamos la demo» encima de lo que Pablo estaba contestando a mano (revisión del 10-nov). */
     $callado = wabot_datos_demo_bot_callado($cv, $cfg);
+    // La extracción puede llevar tiempo. La próxima pasada leerá también la nueva tanda.
+    if (wabot_cola_tiene(wabot_conversation_key($cv))) return [];
+    $faltaWsp = wabot_canal($cv) === 'instagram' && empty($cv['telefono_wsp']) && !wabot_extraer_celular($d['whatsapp'] ?? '');
+    $faltan = wabot_datos_demo_faltan($cv, $d);
+    $faltaContacto = $faltan || $faltaWsp;
+    // Confirmar una ficha que se acaba de completar con datos recibidos es parte de esa entrega.
+    $tipoSalida = !$faltaContacto && empty($d['_sin_datos']) ? 'entrega' : 'datos_demo';
+    $frenoCtx = wabot_seguimiento_freno($cv, $cfg, $ahora, $tipoSalida);
+    if ($faltaContacto && ($frenoCtx !== '' || wabot_ventana_restante($cv, $ahora) <= 0)) {
+        // Un pedido que no salió no debe contar como enviado. Conservá el material para el próximo turno.
+        $cv['datos_demo_parcial'] = $d;
+        $cv['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($cv);
+        if ($faltaWsp && !$faltan) {
+            // Si manda el número espontáneamente, se puede completar la ficha en ese turno.
+            $cv['datos_demo_espera_wsp'] = 1;
+            $cv['handoff_pendiente'] = true;
+            wabot_datos_demo_espera_quitar(wabot_conversation_key($cv));
+        }
+        if ($frenoCtx !== '') wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
+        if (wabot_ventana_restante($cv, $ahora) <= 0) {
+            unset($cv['datos_demo_espera_ts'], $cv['datos_demo_anotado_pend']);
+            wabot_datos_demo_espera_quitar(wabot_conversation_key($cv));
+            $cv['handoff_pendiente'] = true;
+        }
+        return [];
+    }
     $msgs = wabot_datos_demo_resolver($d, $cv, $cfg, $ahora);
     if ($frenoCtx !== '') {
         // Había mandado datos: la ficha queda armada, pero no se le escribe encima de lo que dijo.
@@ -1085,36 +1134,40 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
         wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'motivo' => 'callado', 'ficha' => !empty($cv['lead_creado']), 'sin_mandar' => count($msgs)]);
         $msgs = [];
     }
+    $enviados = [];
     foreach ($msgs as $m) {
         $m = trim((string)$m);
         if ($m === '') continue;
+        if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, $tipoSalida, 'datos_demo') || wabot_ventana_restante($cv, $ahora) <= 0) break;
         if (wabot_enviar($cv, $m)) {
+            $enviados[] = $m;
             $cv['auto_ultimo_ts'] = $ahora;
             wabot_conv_transcript($cv, 'bot', $m);
         }
     }
     wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'minutos' => $desde > 0 ? round(($ahora - $desde) / 60) : null,
-                                    'releido' => $releido, 'mensajes' => count($msgs), 'ficha' => !empty($cv['lead_creado'])]);
+                                    'releido' => $releido, 'mensajes' => count($enviados), 'ficha' => !empty($cv['lead_creado'])]);
     unset($cv['datos_demo_anotado_pend']);   // la confirmación (o el pedido de lo que falta) ya reemplaza el acuse
-    return $msgs;
+    return $enviados;
 }
 
 /** ¿Le toca el «Anotado!…»? Mandó datos, sigue la espera larga y ya lleva WABOT_DATOS_DEMO_ANOTADO_MIN sin escribir (2-dic). */
 function wabot_datos_demo_anotado_toca($cv, $cfg, $ahora) {
     if (empty($cv['datos_demo_anotado_pend']) || !empty($cv['datos_demo_anotado_ts'])) return false;
     if (!wabot_datos_demo_espera_sigue($cv) || wabot_datos_demo_bot_callado($cv, $cfg)) return false;
-    if (function_exists('wabot_seguimiento_freno') && wabot_seguimiento_freno($cv, $cfg, $ahora, 'datos_demo') !== '') return false;
+    if (function_exists('wabot_seguimiento_freno') && wabot_seguimiento_freno($cv, $cfg, $ahora, 'entrega') !== '') return false;
     return $ahora - wabot_datos_demo_ultimo_cliente_ts($cv) >= WABOT_DATOS_DEMO_ANOTADO_MIN * 60;
 }
 
 /** Manda el acuse una sola vez. Devuelve los mensajes que salieron. */
 function wabot_datos_demo_anotado_mandar(&$cv, $cfg, $ahora) {
-    unset($cv['datos_demo_anotado_pend']);
-    $cv['datos_demo_anotado_ts'] = $ahora;
+    if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'entrega', 'acuse_datos') || wabot_ventana_restante($cv, $ahora) <= 0) return [];
     $texto = trim((string)($cfg['datos_demo_anotado'] ?? ''));
     if ($texto === '') $texto = 'Anotado! Si tenés algo más para sumar (logo, fotos, colores), mandalo por acá. Te confirmo cuando arrancamos con la demo.';
     $texto = trim(wabot_personalizar($texto, $cv));
     if (!wabot_enviar($cv, $texto)) return [];
+    unset($cv['datos_demo_anotado_pend']);
+    $cv['datos_demo_anotado_ts'] = $ahora;
     $cv['auto_ultimo_ts'] = $ahora;
     wabot_conv_transcript($cv, 'bot', $texto);
     wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'motivo' => 'anotado']);
@@ -1150,7 +1203,16 @@ function wabot_datos_demo_espera_correr($cfg = null, $ahora = null, &$convs = nu
         $clave = (string)$clave;
         if (stripos($clave, 'TEST') !== false && empty($GLOBALS['WABOT_TEST_SIN_RED'])) { wabot_datos_demo_espera_quitar($clave); continue; }
         $cv = wabot_conv_load($clave);
-        if (!wabot_datos_demo_espera_sigue($cv)) { wabot_datos_demo_espera_quitar($clave); continue; }
+        if (!wabot_datos_demo_espera_sigue($cv)) {
+            $lock = wabot_lock_tomar($clave);
+            if (!$lock) continue;
+            try {
+                if (!wabot_datos_demo_espera_sigue(wabot_conv_load($clave))) wabot_datos_demo_espera_quitar($clave);
+            } finally {
+                wabot_lock_soltar($lock);
+            }
+            continue;
+        }
         if (!wabot_datos_demo_espera_vencida($cv, $cfg, $ahora)) {
             if (!wabot_datos_demo_anotado_toca($cv, $cfg, $ahora)) continue;
             $lock = wabot_lock_tomar($clave);

@@ -126,13 +126,13 @@ echo "— 0. Configuración y textos —\n";
 caso('los plazos son ajustes del panel (seguimiento_min_horas, seguimiento_evaluando_dias)', in_array('seguimiento_min_horas', wabot_ajustes_claves(), true) && in_array('seguimiento_evaluando_dias', wabot_ajustes_claves(), true));
 $panel = (string)file_get_contents(__DIR__ . '/admin.php');
 caso('y el panel los muestra y los guarda', strpos($panel, 'name="seguimiento_min_horas"') !== false && strpos($panel, 'name="seguimiento_evaluando_dias"') !== false
-    && strpos($panel, "\$cfg['seguimiento_min_horas'] = max(0, min(720") !== false && strpos($panel, 'wabot_estado_comercial_nombre(wabot_estado_comercial($conv, $cfg))') !== false);
+    && strpos($panel, "\$cfg['seguimiento_min_horas'] = max(24, min(720") !== false && strpos($panel, 'wabot_estado_comercial_nombre(wabot_estado_comercial($conv, $cfg))') !== false);
 caso('de fábrica: 24 h sin fecha acordada y 3 días para «lo hablo con mi socio»', wabot_seguimiento_min_horas(wabot_textos_default()) === 24.0 && wabot_seguimiento_evaluando_dias(wabot_textos_default()) === 3.0);
 caso('el texto «te escribo por última vez» ya no existe en los textos', stripos(json_encode(wabot_textos_default(), JSON_UNESCAPED_UNICODE), 'por última vez') === false);
 $nuevos = [$cfg['comercial']['planes_mensual']['mensual'], $cfg['comercial']['planes_mensual']['anual'], $cfg['comercial']['pregunta_negocio_alcance'],
            $cfg['comercial']['precio_referencia'], $cfg['comercial']['ejemplos_rubro'], $cfg['comercial']['ejemplos_sin_rubro']];
 caso('los textos nuevos no llevan «¿» ni «¡»', strpos(implode(' ', $nuevos), '¿') === false && strpos(implode(' ', $nuevos), '¡') === false);
-caso('los doce estados comerciales están definidos', count(wabot_estados_comerciales()) === 12 && wabot_estado_comercial_nombre('retomar_fecha') === 'Retomar en fecha acordada');
+caso('el estado de evaluación vencida se distingue en el panel', isset(wabot_estados_comerciales()['evaluacion_vencida']) && wabot_estado_comercial_nombre('retomar_fecha') === 'Retomar en fecha acordada');
 
 echo "— 1. Rechazo por falta de dinero —\n";
 caso('«No gracias no puedo afrontar los costos» es un no por plata', wabot_ctx_rechazo('No gracias no puedo afrontar los costos') === 'dinero');
@@ -342,7 +342,7 @@ oa([dc(['accion' => 'esperar'])]);
 turno('Ok ya junto todo y te lo mando. Gracias', $c, $cfg);
 caso('hay un recordatorio de datos en cola', !empty($c['datos_demo_espera_ts']) && empty($c['retomar_ts']));
 $copia = $c;
-caso('(control) sin el pago, a la hora le saldría un mensaje', count(cron_datos($copia, $cfg, 2)) === 1, $J(enviados()));
+caso('aun sin pago, a las dos horas no se insiste', cron_datos($copia, $cfg, 2) === [], $J(enviados()));
 $c['pago_confirmado_ts'] = time();   // lo que deja wabot_pago_confirmar (pagos.php) o el botón del panel
 caso('con el pago confirmado, el recordatorio en cola no sale', cron_datos($c, $cfg, 2) === [] && empty($c['datos_demo_espera_ts']), $J(enviados()));
 caso('y queda anotado que se frenó por el pago', ($c['seguimiento_frenado']['motivo'] ?? '') === 'pago', $J($c['seguimiento_frenado'] ?? null));
@@ -351,7 +351,7 @@ caso('ni última llamada, ni plantilla de las 72 h, ni la de interesados', !wabo
 caso('estado: Pago confirmado / desarrollo', wabot_estado_comercial($c, $cfg) === 'pago_confirmado');
 $sin = cv('5491100009109TEST', ['ultimo_cliente_ts' => time() - 23.2 * 3600, 'fase' => 'menu', 'transcript' => [
     ['q' => 'cliente', 't' => 'Hola, quiero una página web', 'ts' => time() - 23.2 * 3600], ['q' => 'bot', 't' => 'Te consulto, a qué te dedicás?', 'ts' => time() - 23.2 * 3600 + 30]]]);
-caso('(control) a ese mismo contacto sin pago y con el mínimo en 0 sí le saldría el aviso', wabot_ultima_llamada_corresponde($sin, $cfg0, time()));
+caso('una configuración vieja con mínimo 0 tampoco habilita el aviso', !wabot_ultima_llamada_corresponde($sin, $cfg0, time()));
 caso('con las 24 h de fábrica no sale nada antes de las 24 h', !wabot_ultima_llamada_corresponde($sin, $cfg, time()) && wabot_seguimiento_freno($sin, $cfg, time(), 'texto') === 'min_horas');
 $sin['pago_avisado_ts'] = time() - 3600;
 caso('y si avisó que pagó, tampoco', !wabot_ultima_llamada_corresponde($sin, $cfg0, time()));
@@ -377,7 +377,7 @@ caso('cuando Pablo le escribe, el pedido queda cumplido', empty($c['humano_pedid
 echo "— 10. Mensaje de Pablo que cambia lo acordado —\n";
 $c = cv('5491100009110TEST', ['fase' => 'menu', 'ultimo_cliente_ts' => time() - 23.2 * 3600, 'transcript' => [
     ['q' => 'cliente', 't' => 'Hola, quiero una página web', 'ts' => time() - 23.2 * 3600], ['q' => 'bot', 't' => 'Te consulto, a qué te dedicás?', 'ts' => time() - 23.2 * 3600 + 30]]]);
-caso('(control) antes de que Pablo escriba, el aviso correspondería', wabot_ultima_llamada_corresponde($c, $cfg0, time()));
+caso('antes de que Pablo escriba, el aviso también está apagado', !wabot_ultima_llamada_corresponde($c, $cfg0, time()));
 wabot_conv_transcript($c, 'humano', 'Hola! Quedate tranquila, sin apuro, avisame cuando quieras y lo vemos');
 caso('Pablo le dijo «sin apuro, avisame»: queda anotado como lo acordado', (int)($c['pablo_espera_ts'] ?? 0) > 0 && (int)($c['ctx_reevaluar_ts'] ?? 0) > 0);
 caso('lo que estaba por salir ya no sale (texto y plantilla)', !wabot_ultima_llamada_corresponde($c, $cfg0, time() + 600)
@@ -395,7 +395,7 @@ $c3 = cv_con_pedido();
 oa([dc(['accion' => 'esperar'])]);
 turno('Ok ya junto todo y te lo mando. Gracias', $c3, $cfg);
 $copia = $c3;
-caso('(control) con un recordatorio de datos en cola, a la hora saldría', count(cron_datos($copia, $cfg, 1.1)) === 1, $J(enviados()));
+caso('el recordatorio de datos espera el mínimo', cron_datos($copia, $cfg, 1.1) === [], $J(enviados()));
 wabot_conv_transcript($c3, 'humano', 'Tranqui, sin apuro, mandalo cuando puedas');
 caso('si Pablo le dijo «sin apuro, mandalo cuando puedas», el bot no le escribe encima a la hora', cron_datos($c3, $cfg, 1.1) === [] && ($c3['seguimiento_frenado']['motivo'] ?? '') === 'pablo', $J([enviados(), $c3['seguimiento_frenado'] ?? null]));
 $c4 = cv_cotizada();
@@ -444,7 +444,7 @@ caso('si pide otra cotización, no se le pasa el de lista: lo ve Pablo', $r === 
 $cl = cv('5491100009113TEST');
 wabot_conv_transcript($cl, 'cliente', 'Vendo ropa');
 wabot_comercial_cotizacion_de_pablo($cl, "Podés elegir entre dos planes:\n\n1) Plan anual: \$190.000\n2) Plan mensual: \$30.000", $cfg);
-caso('si Pablo pega a mano los planes de lista, no es un presupuesto especial (y el pago único de lista queda)', !wabot_presupuesto_especial($cl, $cfg) && ($cl['comercial_cotizacion']['unico'] ?? '') === '$330.000', $J($cl['comercial_cotizacion'] ?? null));
+caso('si Pablo ofrece dos modalidades de lista no se agrega una tercera', wabot_presupuesto_especial($cl, $cfg) && $cl['comercial_cotizacion']['unico'] === '', $J($cl['comercial_cotizacion'] ?? null));
 caso('las dos webs juntas también son un presupuesto especial', wabot_presupuesto_especial(['comercial_dos_webs' => ['anual' => '$280.000', 'mensual' => '$40.000']], $cfg));
 caso('el precio de lista no lo es', !wabot_presupuesto_especial(['comercial_cotizacion' => wabot_comercial_cotizacion_nueva('panel', $cfg)], $cfg));
 
@@ -513,5 +513,189 @@ caso('las instrucciones ya no asumen que «clases virtuales» es una plataforma 
 caso('el precio es por web salvo el bloque conjunto', mb_stripos($ins, 'El precio de lista es por web') !== false && strpos((string)$cfg['comercial']['dos_webs_planes'], 'por las dos') !== false);
 caso('las integraciones con sistemas externos no se confirman: se derivan', mb_stripos($ins, 'no prometas sincronización') !== false);
 caso('los servicios que no hacemos siguen con su respuesta (publicidad, redes, logo, fotos)', stripos((string)$cfg['info']['marketing'], 'no hacemos') !== false && stripos((string)$cfg['info']['logo'], 'Logos no hacemos') !== false && stripos((string)$cfg['info']['no_hacemos'], 'no lo hacemos') !== false);
+
+foreach (['Mi negocio ofrece atención personalizada', 'No necesito hablar con una persona, podemos seguir por acá',
+          'Quiero que en la web diga: llamame', 'Mi socio dijo «pasame con Pablo»', 'Quiero que mis clientes puedan hablar con una persona'] as $texto) {
+    caso($texto . ' no deriva la charla', !wabot_ctx_pide_humano($texto));
+}
+$c = cv();
+oa([]);
+caso('«Pasame con Pablo» deja el chat pendiente sin llamar al modelo ni contestar', turno('Pasame con Pablo', $c, $cfg) === [] && !empty($c['handoff_pendiente']) && pedidos() === []);
+$ts = time() - 4 * 86400;
+$c = cv();
+wabot_ctx_anotar($c, 'cliente', 'Lo hablo con mi socio', $ts);
+foreach (['Gracias por la info', 'Mil gracias por tu tiempo', 'Buen día', 'Gracias por tu mensaje, te responderemos lo antes posible'] as $texto) {
+    wabot_ctx_anotar($c, 'cliente', $texto, $ts + 3600);
+    caso($texto . ' conserva la evaluación original', ($c['evaluando_ts'] ?? 0) === $ts);
+}
+caso('al día tres queda pendiente de retomar sin habilitar por sí solo una plantilla', wabot_estado_comercial($c, $cfg, $ts + 3*86400) === 'evaluacion_vencida'
+    && wabot_seguimiento_freno($c, $cfg, $ts + 3*86400, 'plantilla') === '' && !wabot_seguimiento_interesado_corresponde($c, $cfg, $ts + 3*86400));
+$c['retomar_ts'] = $ts + 86400;
+$c['retomar_marcado_ts'] = $ts;
+caso('el plazo explícito sustituye los tres días', wabot_seguimiento_freno($c, $cfg, $ts + 3600) === 'retomar' && wabot_seguimiento_freno($c, $cfg, $ts + 86401) === '');
+wabot_ctx_anotar($c, 'cliente', 'No me escriban más', $ts);
+foreach (['Buen día', 'Cuánto cuesta la web?', 'Ya decidimos avanzar'] as $texto) {
+    wabot_ctx_anotar($c, 'cliente', $texto, time());
+    caso($texto . ' respeta el pedido de no recibir seguimientos', wabot_seguimiento_freno($c, $cfg, time(), 'plantilla') === 'no_contactar');
+}
+caso('rechazar el mensual no rechaza la web', wabot_ctx_rechazo('No me interesa el mensual, quiero pago único') === '');
+caso('un agradecimiento junto a un rechazo por dinero no es autorespuesta', wabot_ctx_rechazo('No tengo plata, gracias por tu mensaje') === 'dinero');
+foreach (['pago único de $240.000' => 'unico', 'mensual de $23.000' => 'mensual', 'anual de $150.000' => 'anual'] as $texto => $k) {
+    $c = cv();
+    $c['transcript'][] = ['q' => 'humano', 't' => 'Para vos ' . $texto, 'ts' => $ts];
+    $fallback = wabot_comercial_cotizacion($c, $cfg);
+    $ok = wabot_comercial_cotizacion_de_pablo($c, 'Para vos ' . $texto, $cfg);
+    $cot = wabot_comercial_cotizacion($c, $cfg);
+    $bloque = wabot_comercial_planes_texto('tienda', $cot, $cfg);
+    caso($texto . ' se recupera, se guarda y sale solo', $ok && wabot_comercial_cotizacion_valida($cot) && wabot_presupuesto_especial($c, $cfg)
+        && $cot[$k] === $fallback[$k] && substr_count($bloque, '$') === 1 && str_contains($bloque, $cot[$k]));
+}
+$c = cv();
+$c['comercial_cotizacion'] = wabot_comercial_cotizacion_nueva('panel', $cfg);
+$c['transcript'][] = ['q' => 'humano', 't' => 'Para vos pago único de $240.000', 'ts' => $c['comercial_cotizacion']['ts'] + 1];
+$recuperada = wabot_comercial_cotizacion($c, $cfg);
+caso('la oferta humana posterior se recupera sobre una cotización vieja del bot', $recuperada['unico'] === '$240.000' && $recuperada['mensual'] === '');
+caso('un cambio extra con abono no reemplaza el precio de la web', !wabot_comercial_cotizacion_de_pablo($c, 'Los cambios extra salen $10.000 por mes', $cfg));
+$dos = 'Plan mensual: $30.000. Plan anual: $190.000. Pago único de ';
+wabot_comercial_cotizacion_de_pablo($c, $dos . '$330.000', $cfg);
+caso('actualizar solo el pago único reemplaza el valor y repetirlo es idempotente', wabot_comercial_cotizacion_de_pablo($c, $dos . '$240.000', $cfg)
+    && !wabot_comercial_cotizacion_de_pablo($c, $dos . '$240.000', $cfg) && $c['precio_unico_cotizado'] === '$240.000');
+foreach (['tienda', 'informativa_panel', 'informativa'] as $sol) {
+    $c = cv_cotizada([], $sol);
+    oa([dc(['accion' => 'responder', 'mensajes' => ['Respuesta genérica']])]);
+    $r = implode(' ', turno('Y yo te tendría que compartir las fotos que quiero que estén? Porque tengo algunas fotos de lo que hice.', $c, $cfg));
+    caso($sol . ' acepta las fotos y describe solo sus funciones', str_contains($r, 'agregamos') && str_contains($r, 'panel') === ($sol !== 'informativa') && str_contains($r, 'stock') === ($sol === 'tienda'), $r);
+    if ($sol === 'informativa') {
+        oa([dc(['accion' => 'responder', 'mensajes' => ['Te enseño personalmente a usar tu panel']])]);
+        $r = implode(' ', turno('Vos me explicás entonces', $c, $cfg));
+        caso('en la web sin panel los cambios los hace el equipo', str_contains($r, 'los cambios los hacemos nosotros') && !str_contains($r, 'tutorial'), $r);
+        continue;
+    }
+    oa([dc(['accion' => 'responder', 'mensajes' => ['Te doy una capacitación personal']])]);
+    $r = implode(' ', turno('Ah buenísimo. Vos me explicás entonces', $c, $cfg));
+    caso($sol . ' explica el tutorial y soporte mensual', str_contains($r, 'video tutorial') && str_contains($r, 'mensual incluye soporte') && !preg_match('~https?:|capacitación~u', $r), $r);
+}
+
+// El cron tiene el candado. Otro proceso ejecuta las dos operaciones del webhook: encola y no logra tomarlo.
+$c = cv_con_pedido(['nombre_negocio' => 'Pisada Urbana']);
+oa([dc(['accion' => 'esperar'])]);
+turno('Dale, después te paso fotos', $c, $cfg);
+caso('a la hora arma con los datos sabidos sin insistir ni escribir', cron_datos($c, $cfg, 1.1) === [] && !empty($c['lead_creado']));
+$clave = 'TESTCOLADIC' . getmypid();
+$c = cv($clave);
+$lock = wabot_lock_tomar($clave);
+try {
+    $codigo = 'require $argv[1]; wabot_cola_encolar($argv[2], "No me escriban más", "No me escriban más"); exit(wabot_lock_tomar($argv[2]) ? 1 : 0);';
+    $p = proc_open([PHP_BINARY, '-r', $codigo, __DIR__ . '/lib.php', $clave], [], $pipes);
+    caso('el proceso entrante deja el rechazo en cola mientras el cron tiene el candado', is_resource($p) && proc_close($p) === 0 && wabot_cola_tiene($clave));
+    foreach (['datos_demo', 'plantilla', 'oferta', 'entrega'] as $tipo) {
+        caso('cola bloquea ' . $tipo . ' antes de enviar y conserva el mensaje', !wabot_seguimiento_validar_envio($c, $cfg, time(), $tipo, $tipo)
+            && $c['seguimiento_frenado']['motivo'] === 'mensaje_pendiente' && wabot_cola_tiene($clave));
+    }
+    $tanda = wabot_cola_drenar($clave);
+    wabot_ctx_anotar($c, 'cliente', $tanda[0]['t'], time());
+    caso('una vez drenado, el rechazo frena por su contenido', !wabot_seguimiento_validar_envio($c, $cfg, time(), 'plantilla', 'demo') && $c['seguimiento_frenado']['motivo'] === 'no_contactar');
+} finally {
+    wabot_lock_soltar($lock);
+    @unlink(wabot_cola_path($clave));
+}
+foreach (['No quiero que me escriban más', 'Por favor no vuelvan a contactarme',
+          'No quiero más mensajes automáticos', str_repeat('Te cuento mi situación. ', 30) . 'No me contacten más'] as $mensaje) {
+    $cv = cv();
+    oa([]);
+    $salio = turno($mensaje, $cv, $cfg);
+    caso('baja explícita incluso con contexto: ' . mb_substr($mensaje, -28),
+        $salio === [] && pedidos() === [] && !empty($cv['no_contactar_ts']));
+}
+foreach (['Que el botón diga «no me escriban más»', 'No me manden más fotos, pasame el precio'] as $mensaje) {
+    caso('el contenido o un límite a las fotos no es una baja: ' . $mensaje, wabot_ctx_rechazo($mensaje) === '');
+}
+foreach (['No necesito presupuesto, pasame con Pablo', 'Hay alguien que me pueda atender?', 'Me gustaría que me llame Pablo'] as $mensaje) {
+    caso('pedido de atención directa: ' . $mensaje, wabot_ctx_pide_humano($mensaje) && wabot_handoff_causa_explicita($mensaje) === 'pide_humano');
+}
+foreach (['No necesito hablar con una persona', 'Quiero que en la web diga: llamame', 'Mi socio dijo «pasame con Pablo»'] as $mensaje) {
+    caso('el motor alternativo también respeta la negación o la cita', wabot_handoff_causa_explicita($mensaje) !== 'pide_humano' && !wabot_pide_llamada($mensaje));
+}
+$cv = cv();
+$ts = time() - 48 * 3600;
+wabot_ctx_anotar($cv, 'humano', 'Sin apuro, avisame', $ts);
+wabot_ctx_anotar($cv, 'cliente', 'Muchas gracias por la info', $ts + 60);
+$cv['ultimo_cliente_ts'] = $ts + 60;
+caso('el agradecimiento respeta también la espera acordada por Pablo', wabot_seguimiento_freno($cv, $cfg, time(), 'plantilla') === 'pablo');
+wabot_ctx_anotar($cv, 'cliente', 'Ya decidimos avanzar', time());
+caso('una decisión nueva permite retomar', empty($cv['pablo_espera_ts']));
+$cv = cv_cotizada();
+$cv['ultimo_ts'] = time() - 10 * 86400;
+$cv['retomar_ts'] = time() + 7 * 86400;
+caso('una fecha futura conserva el proyecto y su cotización tras diez días', !wabot_conv_reset_si_vieja($cv, ['reset_dias' => 7]) && !empty($cv['comercial_cotizacion']));
+$cv = cv();
+$cv['session_started_ts'] = time();
+$cv['transcript'][] = ['q' => 'humano', 'ts' => time() - 300, 't' => 'Para vos pago único de $240.000'];
+caso('un proyecto nuevo no hereda una oferta de otra sesión', wabot_comercial_cotizacion($cv, $cfg) === null);
+
+$cv = cv_cotizada();
+$cv['comercial_dos_webs'] = ['soluciones' => ['informativa', 'tienda'], 'mensual' => '$37.000', 'anual' => '$279.000'];
+oa([dc(['accion' => 'cotizar', 'solucion' => 'tienda'])]);
+$salio = implode(' ', turno('Cuánto era por las dos webs?', $cv, $cfg));
+caso('repite el presupuesto conjunto histórico aunque el modelo elija solo tienda',
+    str_contains($salio, '$37.000') && str_contains($salio, '$279.000') && !str_contains($salio, '$30.000'), $salio);
+caso('el pago de dos webs no usa el enlace de una sola', wabot_comercial_postdemo_pago($cv, $cfg, 'mensual') === null);
+$cv = cv_cotizada();
+caso('un comentario de mantenimiento no reemplaza el presupuesto', !wabot_comercial_cotizacion_de_pablo($cv, 'El mantenimiento cuesta $10.000 por mes', $cfg));
+$m = wabot_comercial_montos_ofrecidos('Para vos pago único de $240.000, la mensualidad sigue en $23.000 y el mantenimiento opcional sale $10.000 por mes');
+caso('reconoce las dos modalidades ofrecidas y separa el extra', $m['unico'] === '$240.000' && $m['mensual'] === '$23.000');
+caso('la consulta directa por el tutorial de la web sin panel explica quién hace los cambios', str_contains(wabot_texto_info('video_panel', $cfg, ['tipo' => 'landing']), 'los cambios los hacemos nosotros'));
+
+$c = cv_con_pedido();
+$c['retomar_ts'] = time() + 4 * 86400;
+$c['datos_demo_parcial'] = dd(['nombre_negocio' => 'Peluquería Sol', 'resumen' => 'Cortes y color']);
+$c['datos_demo_espera_ts'] = time();
+$c['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($c);
+caso('si la ficha está completa, la fecha futura frena el mensaje y permite prepararla', cron_datos($c, $cfg, 2) === [] && !empty($c['lead_creado']));
+
+require_once __DIR__ . '/respuestas-rapidas.php';
+$cv = cv_cotizada();
+wabot_comercial_cotizacion_de_pablo($cv, 'Para vos pago único de $245.000', $cfg);
+$catalogo = [['titulo' => 'Planes', 'items' => ['Plan mensual: {ecommerce_mensual}', 'Activá con gokywebs.com/pago/unico330', 'Contame sobre tu negocio']]];
+$vista = json_encode(wabot_respuestas_rapidas_visibles($catalogo, $cv, $cfg), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+caso('el panel ofrece el importe especial y conserva las respuestas sin precios', str_contains($vista, '$245.000') && str_contains($vista, 'Contame sobre tu negocio')
+    && !str_contains($vista, 'unico330') && !str_contains($vista, '$30.000'));
+
+foreach (['Gracias por toda la info', 'Te agradezco mucho por toda la información'] as $agradecimiento) {
+    $cv = cv();
+    wabot_ctx_anotar($cv, 'humano', 'Sin apuro, avisame', 100);
+    wabot_ctx_anotar($cv, 'cliente', $agradecimiento, 110);
+    caso('el mensaje de cortesía conserva la espera acordada: ' . $agradecimiento, ($cv['pablo_espera_ts'] ?? 0) === 100);
+}
+caso('descartar la consulta al socio no abre una espera', !wabot_ctx_evalua('No necesito hablarlo con mi socio, quiero avanzar'));
+$extras = [['titulo' => 'Otros', 'items' => ['El dominio extra cuesta $18.000', 'Elegí acá: gokywebs.com/webcompleta']]];
+$especial = ['tipo' => 'ecommerce', 'comercial_cotizacion' => ['origen' => 'pablo', 'plan' => 'panel', 'unico' => '$245.000']];
+$vista = json_encode(wabot_respuestas_rapidas_visibles($extras, $especial, $cfg), JSON_UNESCAPED_SLASHES);
+caso('un presupuesto especial conserva el extra guardado y oculta el checkout estándar', str_contains($vista, '$18.000') && !str_contains($vista, 'webcompleta'));
+
+caso('una petición directa de no escribir alcanza sin decir «más»', wabot_ctx_rechazo('Por favor no me escriban') === 'no_contactar');
+caso('pedir que no escriban más tarde no cancela todo contacto', wabot_ctx_rechazo('No me escriban más tarde, ahora puedo hablar') !== 'no_contactar');
+caso('rechazar contratar una modalidad permite elegir otra', wabot_ctx_rechazo('No quiero contratar el mensual, quiero el pago único') === '');
+caso('rechazar la contratación no reactiva la venta', wabot_ctx_rechazo('No quiero contratar') === 'no_interesa');
+$cv = cv();
+wabot_ctx_anotar($cv, 'cliente', 'No me interesa', 100);
+wabot_ctx_anotar($cv, 'cliente', "Mi socio dijo 'quiero avanzar'", 110);
+caso('citar la decisión de otro no reabre el rechazo', ($cv['rechazo_ts'] ?? 0) === 100);
+
+$cv = cv_cotizada();
+wabot_comercial_cotizacion_de_pablo($cv, 'Para la tienda, pago único de $240.000', $cfg);
+caso('el descuento de la tienda no dirige al checkout de la web sin panel aunque coincida el total',
+    wabot_comercial_postdemo_pago($cv, $cfg, 'propia') === null && !wabot_planes_paginas_corresponde('ecommerce', $cv, $cfg, ['unico']));
+wabot_comercial_cotizacion_de_pablo($cv, 'Para la tienda, plan anual de $245.000', $cfg);
+caso('un anual a medida no hereda la seña de lista', wabot_precio_vigente($cv, $cfg)['sena'] === '' && $cv['sena_cotizada'] === '');
+
+wabot_comercial_cotizacion_de_pablo($cv, 'Para vos plan anual de $190.000, seña de $35.000', $cfg);
+caso('una seña explícita distinta queda en la charla y frena el checkout que cobra más', wabot_precio_vigente($cv, $cfg)['sena'] === '$35.000'
+    && wabot_comercial_postdemo_pago($cv, $cfg, 'unico') === null && !wabot_planes_paginas_corresponde('ecommerce', $cv, $cfg, ['anual']));
+
+wabot_comercial_cotizacion_de_pablo($cv, 'Para la tienda, mensual de $30.000', $cfg);
+$pago = wabot_comercial_postdemo_pago($cv, $cfg);
+caso('si la única modalidad coincide con el alcance y el cobro, conserva su enlace', ($pago['pagina'] ?? '') === 'mensual30000'
+    && wabot_planes_paginas_corresponde('ecommerce', $cv, $cfg, ['mensual']) && !wabot_planes_paginas_corresponde('ecommerce', $cv, $cfg, ['anual']));
 
 todo_ok();

@@ -754,7 +754,7 @@ function wabot_push_reaviso_correr($ahora = null, $convs = null, $enviar = null)
     foreach ($items as $i) $estado[$i['clave']] = $ahora;
     // Lo de más de una semana ya no puede volver a entrar (tope de 3 días).
     $estado = array_filter($estado, function ($ts) use ($ahora) { return (int)$ts > $ahora - 7 * 86400; });
-    @file_put_contents(WABOT_PUSH_REAVISO, json_encode($estado), LOCK_EX);
+    if (!wabot_json_guardar_atomico(WABOT_PUSH_REAVISO, $estado)) wabot_log('error', ['donde' => 'push_reaviso_guardar']);
     wabot_log('push_reaviso', ['charlas' => array_column($items, 'clave'), 'dispositivos' => $n]);
     $res['enviado'] = true;
     $res['detalle'] = array_column($items, 'clave');

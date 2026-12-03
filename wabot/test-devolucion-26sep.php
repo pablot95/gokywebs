@@ -50,7 +50,7 @@ caso('la propuesta nombra el catálogo y es la del sitio profesional, sin sus li
     mb_stripos($r[0] ?? '', 'con el catálogo de tus productos') !== false
     && salio_precio($r, 'landing') && count($r) === 2, $r[0] ?? '');
 caso('avisa que la carga la puede hacer él o nosotros por un costo (texto de Pablo, 28-sep)',
-    mb_stripos($r[0] ?? '', 'Los productos los podés cargar vos desde el panel. Si querés que hagamos nosotros la carga, tiene un costo de $') !== false, $r[0] ?? '');
+    mb_stripos($r[0] ?? '', 'Los productos los podés cargar vos desde el panel. Si son hasta 30, los cargamos nosotros sin costo') !== false, $r[0] ?? '');
 caso('la oferta del primer diseño habla del catálogo', mb_stripos($r[1] ?? '', 'tu catálogo') !== false, $r[1] ?? '');
 caso('la ficha lo anota como catálogo dicho por el cliente',
     wabot_ficha($c)['necesidad'] === 'catalogo' && !empty(wabot_ficha($c)['catalogo_explicito']));

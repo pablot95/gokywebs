@@ -44,16 +44,36 @@ function wabot_ctx_ultimo_nuestro($conv) {
     return '';
 }
 
+/** Excluye citas y consignas sobre el contenido del sitio antes de interpretar un pedido. */
+function wabot_ctx_frases_propias($texto) {
+    $texto = preg_replace('/«[^»]*»|“[^”]*”|"[^"]*"|‘[^’]*’|(?<!\w)\'[^\'\n]+\'(?!\w)/u', ' ', wabot_ctx_texto_propio($texto));
+    $frases = preg_split('/[.!?;,\n]+|\bpero\b/iu', $texto);
+    return array_filter($frases, static function ($frase) {
+        return !preg_match('/\b(?:que (?:en (?:la (?:web|pagina)|el boton) )?(?:diga|digan|aparezca)|texto del boton|me dijo|dice que|la frase|mis clientes|los clientes|puedan hablar)\b/u', wabot_ctx_norm($frase));
+    });
+}
+
+function wabot_ctx_no_contactar($texto) {
+    foreach (wabot_ctx_frases_propias($texto) as $frase) {
+        $t = wabot_ctx_norm($frase);
+        if (preg_match('/^(?:(?:hola|por favor) )*no (?:me|nos) (?:escribas|escriban|contactes|contacten)(?: mas)?(?: por favor| gracias)?$/u', $t)) return true;
+        if (preg_match('/\b(?:no (?:me |nos )?(?:escribas|escriban|contactes|contacten|molestes|molesten) mas(?! (?:tarde|temprano))|no (?:quiero|queremos) que (?:me|nos) (?:escriban|escribas|contacten|contactes)(?: mas)?|no (?:vuelvas|vuelvan) a (?:contactarme|contactarnos|escribirme|escribirnos)|(?:deja|dejen) de (?:escribirme|mandarme mensajes|contactarme))\b/u', $t)
+            || preg_match('/\bno (?:me |nos )?(?:mandes|manden|envies|envien) (?:mas )?(?:mensajes|seguimientos)\b|\bno (?:quiero|queremos) (?:recibir )?mas (?:mensajes|seguimientos)\b/u', $t)) return true;
+    }
+    return false;
+}
+
 /**
  * ¿Dice que no? Devuelve 'dinero' (no puede pagarla ahora), 'no_interesa' o ''.
  * Angosto a propósito: «es caro?» o «y en cuotas?» son objeciones que se contestan, no un no.
  */
 function wabot_ctx_rechazo($texto, $conv = null) {
     $texto = wabot_ctx_texto_propio($texto);
-    $t = wabot_ctx_norm($texto);
-    if ($t === '' || mb_strlen($t) > 400) return '';
-    // La respuesta automática de WhatsApp Business («En este momento no podemos responder…») no es del cliente.
-    if (preg_match('/\b(gracias por (tu|su) mensaje|gracias por (comunicarte|comunicarse|escribirnos|contactarnos|contactarte)|no podemos (responder|atender|contestar)|te responderemos|le responderemos|a la brevedad|lo antes posible|horario de atencion)\b/u', $t)) return '';
+    $t = wabot_ctx_norm(implode(' ', wabot_ctx_frases_propias($texto)));
+    if (wabot_ctx_no_contactar($texto)) return 'no_contactar';
+    if ($t === '' || mb_strlen($t) > 400 || wabot_ctx_autorespuesta($t)) return '';
+    // Rechazar una modalidad no cierra la venta. Seguí evaluando el resto de la frase.
+    $t = preg_replace('/\bno (?:(?:me|nos) interesa|(?:quiero|queremos)(?: seguir con| contratar| elegir| pagar)?) (?:el |la |un |una )?(?:plan |pago |suscripcion )?(?:mensual|anual|unic[oa]|suscripcion|cuotas)\b/u', '', $t);
     $plata = '(costo|costos|gasto|gastos|pagar\w*|afrontar\w*|plata|dinero|presupuesto|precio|precios|valor|valores|inversion|bolsillo|economicamente)';
     /* Por plata: nunca una pregunta («no puedo pagar con Mercado Pago?») ni un problema con el medio
      * de pago («no puedo pagar, el link me da error»): eso se contesta. */
@@ -68,10 +88,9 @@ function wabot_ctx_rechazo($texto, $conv = null) {
         || preg_match('/\b(ahora|hoy|por ahora|x ahora|por el momento|x el momento|en este momento) no (puedo|podemos|llego|llegamos)( (avanzar|hacerl[oa]|encarar\w*|contratar\w*|invertir|seguir|arrancar|empezar))?( (muchas |igual |pero |mil )?gracias)?$/u', $t))) {
         return 'dinero';
     }
-    if (preg_match('/\bno (me|nos) interesa\b|\bno estoy interesad[oa]\b|\bno (quiero|queremos) (avanzar|seguir|continuar|la web|nada|hacerla|hacerlo)\b/u', $t)
+    if (preg_match('/\bno (me|nos) interesa\b|\bno estoy interesad[oa]\b|\bno (quiero|queremos) (avanzar|seguir|continuar|contratar(?:la|lo)?|arrancar|empezar|la web|nada|hacerla|hacerlo)\b/u', $t)
         || preg_match('/\bno voy a (avanzar|seguir|continuar|hacerla|hacerlo|contratar)\b|\bno vamos a (avanzar|seguir|continuar|hacerla|hacerlo|contratar)\b/u', $t)
         || preg_match('/\b(lo|la) (dejo|dejamos) (ahi|asi|por ahora)\b|\bdejalo (ahi|asi)\b|\bdejemoslo (ahi|asi)\b/u', $t)
-        || preg_match('/\bno (me|nos) (escriban|escribas|manden|mandes|contacten|molesten) mas\b/u', $t)
         || preg_match('/\bya (la |lo )?(hice|hicimos|contrate|contratamos|resolvi|resolvimos|consegui|conseguimos) (con|por) (otro|otra)\b/u', $t)
         // «Por ahora no» como respuesta, no «por el momento no lo tengo registrado» (está contestando otra cosa).
         || (!$esPregunta && (preg_match('/\b(por ahora|x ahora|por el momento|x el momento|de momento) no( (muchas |igual |pero |mil )?gracias)?$/u', $t)
@@ -100,6 +119,7 @@ function wabot_ctx_evalua($texto) {
         if (mb_strpos($f, '?') !== false || mb_strpos($f, '¿') !== false) continue;
         $t = wabot_ctx_norm($f);
         if ($t === '') continue;
+        if (preg_match('/\bno (?:necesito|necesitamos|tengo que|tenemos que|hace falta) (?:hablar|charlar|consultar|pensar|ver|evaluar)(?:lo|la)?\b/u', $t)) continue;
         // «Ya lo pudimos ver con mi pareja, quedó re bien»: ya lo vio, no lo está por ver.
         if (preg_match('/\bya (lo |la |los |las )?(vi|vimos|hable|hablamos|charle|charlamos|consulte|consultamos|pude|pudimos|estuve|estuvimos)\b/u', $t)) continue;
         if (preg_match('/\b(lo|la|los|las) (hablo|ablo|hablamos|ablamos|charlo|charlamos|consulto|consultamos|converso|conversamos|pienso|pensamos|analizo|analizamos|evaluo|evaluamos|decido|decidimos|medito|veo con|vemos con|miro y|miramos y|veo y|vemos y|reviso y|revisamos y)\b/u', $t)
@@ -115,22 +135,33 @@ function wabot_ctx_evalua($texto) {
     return false;
 }
 
-/** ¿Pide que lo atienda una persona? («no me gusta hablar con bot, valoro la atención humana», «me pueden llamar?») */
+/** Fórmulas de ausencia con una señal de respuesta diferida. Un agradecimiento solo no alcanza. */
+function wabot_ctx_autorespuesta($t) {
+    return (bool)preg_match('/\b(respuesta automatica|mensaje automatico|no (?:podemos|estamos disponibles para) (?:responder|atender|contestar)|(?:te|le) responderemos|te respondemos a la brevedad)\b/u', $t);
+}
+
 function wabot_ctx_pide_humano($texto) {
-    $t = wabot_ctx_norm(wabot_ctx_texto_propio($texto));
-    if ($t === '' || mb_strlen($t) > 400) return false;
-    $persona = '(persona|humano|humana|alguien|asesor|asesora|vendedor|vendedora|desarrollador|dueno|duena|encargado|encargada|responsable|representante|operador|operadora|ser humano)';
-    return (bool)(preg_match('/\b(hablar|hablo|comunicarme|contactarme|atienda|atiendan|atender|pasame|pasarme|pasen|derivame|derivenme|comunicame)\b.{0,30}\b(con|a) (una |un |el |la |alguna |algun )?' . $persona . '\b/u', $t)
-        || preg_match('/\b(atencion|trato) (humana|humano|personalizada|personal|de una persona)\b/u', $t)
-        || preg_match('/\bno (me gusta|quiero|queremos|deseo) (hablar|seguir|chatear|tratar) con (un |una |el |la )?(bot|bots|robot|robots|maquina|ia|inteligencia artificial|contestador)\b/u', $t)
-        || preg_match('/\b(persona|alguien) (real|de verdad|de carne y hueso)\b/u', $t)
-        || preg_match('/\b(me|nos) (pueden|podes|podrian|podrias|puede|podria) llamar\b|\bllam(ame|enme|arme)\b|\b(quiero|prefiero|necesito) (una )?(llamada|llamado|videollamada|hablar por telefono)\b/u', $t));
+    $persona = '(?:una? |la |el |algun[a]? )?(?:persona|human[oa]|alguien|asesor[a]?|vendedor[a]?|desarrollador|duen[oa]|encargad[oa]|responsable|representante|agente|operador[a]?|pablo)';
+    foreach (wabot_ctx_frases_propias($texto) as $frase) {
+        $t = wabot_ctx_norm($frase);
+        if (preg_match('/\bno (?:me gusta|quiero|queremos|deseo) (?:hablar|seguir|chatear|tratar) con (?:un |una |el |la )?(?:bot|robot|maquina|ia|inteligencia artificial|contestador)\b/u', $t)) return true;
+        if (preg_match('/\b(?:no (?:necesito|hace falta|quiero|queremos|preciso|prefiero|me llames|me llamen)|sin necesidad de)\b/u', $t)) continue;
+        if (preg_match('/\b(?:pasame|pasenme|pasarme|pasarme por favor|derivame|derivenme|comunicame|me pasas|me comunicas|me podes pasar|me pueden pasar) (?:con |a )?' . $persona . '\b/u', $t)
+            || preg_match('/(?:^(?:hola )?|\b(?:quiero|queremos|necesito|queria|quisiera|preferiria|prefiero|puedo|podria|me gustaria|se puede) )(?:hablar(?:lo|la)?|charlar|comunicarme|contactarme) con ' . $persona . '\b/u', $t)
+            || preg_match('/\b(?:que me (?:atienda|llame|contacte|escriba)|me puede atender|me atiende|puede atenderme) ' . $persona . '\b/u', $t)
+            || preg_match('/^(?:hola )?(?:quiero|necesito|dame) (?:un|una) (?:persona|humano|agente|operador|representante|encargado)(?: por favor)?$/u', $t)
+            || preg_match('/\b(?:quiero|necesito|prefiero|me gustaria) que me llamen\b|\bhay alguien que (?:me pueda atender|pueda atenderme)\b/u', $t)
+            || preg_match('/(?:^|\b(?:quiero|necesito|prefiero) )(?:atencion (?:humana|personalizada)|una persona real)(?: por favor)?$/u', $t)
+            || preg_match('/\b(?:me|nos) (?:pueden|podes|podrian|podrias|puede|podria) llamar\b|^(?:hola |por favor )*(?:llamame|llamenme)\b|\b(?:quiero|prefiero|necesito) (?:una? )?(?:llamada|llamado|videollamada|hablar por telefono)\b/u', $t)) return true;
+    }
+    return false;
 }
 
 /** ¿Es solo un acuse? Un «ok», un «gracias», un pulgar o un «sí» suelto: no acepta ni rechaza nada por sí mismo. */
 function wabot_ctx_es_acuse($texto) {
     $t = wabot_ctx_norm($texto);
     if ($t === '') return true;   // una reacción, un emoji, un sticker
+    if (preg_match('/^(?:(?:bueno|dale|perfecto|buenisimo|muchas|mil) )*(?:gracias|te agradezco(?: mucho)?)(?: por (?:tod[oa] )?(?:la (?:info|informacion|respuesta|ayuda)|(?:tu|su) (?:mensaje|tiempo|respuesta)|todo)| igual)?(?: (?:saludos|(?:un )?abrazo))?$/u', $t)) return true;
     if (mb_strlen($t) > 40 || mb_strpos((string)$texto, '?') !== false) return false;
     return (bool)preg_match('/^((ok|oka|okey|okay|okis|dale|listo|gracias|muchas gracias|mil gracias|genial|perfecto|perfe|buenisimo|barbaro|joya|excelente|bueno|bien|esta bien|de nada|saludos|un saludo|abrazo|un abrazo|igualmente|si+|sip|sisi|claro|entendido|copado|de una|va|vale)\s?)+$/u', $t);
 }
@@ -151,6 +182,14 @@ function wabot_ctx_pablo_espera($texto) {
     return count(explode(' ', $t)) <= 4 && (bool)preg_match('/\btranqui\w*\b/u', $t);
 }
 
+function wabot_ctx_reabrir_rechazo(&$conv) {
+    unset($conv['rechazo_ts'], $conv['rechazo_motivo'], $conv['rechazo_texto']);
+    if (($conv['comercial_pausa'] ?? '') === 'rechazo' && ($conv['cierre'] ?? '') === 'rechazo') {
+        unset($conv['comercial_pausa'], $conv['comercial_pausa_ts'], $conv['cierre']);
+        if (empty($conv['control_manual']) && empty($conv['bot_off'])) $conv['seguimiento_bloqueado'] = false;
+    }
+}
+
 /**
  * Lo que deja anotado cada mensaje, apenas entra a la charla (wabot_conv_transcript). Un mensaje
  * nuevo del cliente o de Pablo obliga a mirar de nuevo todo lo que estaba por salir.
@@ -160,12 +199,18 @@ function wabot_ctx_anotar(&$conv, $quien, $texto, $ts) {
     $ts = (int)$ts;
     if ($quien === 'cliente') {
         $conv['ctx_reevaluar_ts'] = $ts;
-        if ($texto === '') return;
+        if (empty($conv['no_contactar_ts']) && !empty($conv['rechazo_ts']) && wabot_ctx_rechazo($conv['rechazo_texto'] ?? '') === 'no_contactar') {
+            $conv['no_contactar_ts'] = $conv['rechazo_ts'];
+        }
+        $propio = wabot_ctx_norm(implode(' ', wabot_ctx_frases_propias($texto)));
+        $rechazo = wabot_ctx_rechazo($texto, $conv);
+        if ($texto === '' || ($rechazo !== 'no_contactar' && wabot_ctx_autorespuesta(wabot_ctx_norm($texto)))) return;
+        if (!wabot_ctx_es_acuse($texto) && !preg_match('/^(?:hola|buen dia|buenas(?: tardes| noches)?)$/u', wabot_ctx_norm($texto))) unset($conv['pablo_espera_ts']);
         if (wabot_ctx_pide_humano($texto)) {
             $conv['humano_pedido_ts'] = $ts;
             $conv['humano_pedido_texto'] = mb_substr($texto, 0, 160);
         }
-        $rechazo = wabot_ctx_rechazo($texto, $conv);
+        if ($rechazo === 'no_contactar') $conv['no_contactar_ts'] = $ts;
         if ($rechazo !== '') {
             $conv['rechazo_ts'] = $ts;
             $conv['rechazo_motivo'] = $rechazo;
@@ -176,9 +221,12 @@ function wabot_ctx_anotar(&$conv, $quien, $texto, $ts) {
             $conv['evaluando_ts'] = $ts;
             $conv['evaluando_texto'] = mb_substr($texto, 0, 160);
             wabot_ctx_cancelar_espera_datos($conv, 'evaluando');
-        } elseif (!wabot_ctx_es_acuse($texto) && mb_strlen(wabot_ctx_norm($texto)) >= 6) {
-            // Volvió con algo concreto (una pregunta, los datos, «quiero avanzar»): lo anterior ya no vale.
-            unset($conv['rechazo_ts'], $conv['rechazo_motivo'], $conv['rechazo_texto'], $conv['evaluando_ts'], $conv['evaluando_texto']);
+        } elseif (preg_match('/\b(?:quiero|queremos|decidi|decidimos|vamos a) (?:avanzar|contratar|arrancar|empezar)|\b(?:armala|hagamosla|ya lo decidimos)\b/u', $propio)) {
+            wabot_ctx_reabrir_rechazo($conv);
+            unset($conv['evaluando_ts'], $conv['evaluando_texto']);
+        } elseif (str_contains($texto, '?') && preg_match('/\b(?:precio|pagar|pago|cuotas|plan|demo|web|cuanto|mensual|anual)\b/u', $propio)) {
+            // Una consulta comercial reabre el diálogo, incluso mientras evalúa.
+            wabot_ctx_reabrir_rechazo($conv);
         }
         return;
     }
@@ -227,7 +275,7 @@ function wabot_ctx_cancelar_espera_datos(&$conv, $motivo) {
 /** Horas mínimas desde el último mensaje del cliente antes de un seguimiento sin fecha acordada (Ajustes: seguimiento_min_horas). */
 function wabot_seguimiento_min_horas($cfg) {
     $h = is_array($cfg) && array_key_exists('seguimiento_min_horas', $cfg) ? (float)$cfg['seguimiento_min_horas'] : 24.0;
-    return max(0.0, min(720.0, $h));
+    return max(24.0, min(720.0, $h));
 }
 
 /** Días que se respeta un «lo hablo con mi socio y te aviso» antes de volver a escribirle (Ajustes: seguimiento_evaluando_dias). */
@@ -243,11 +291,18 @@ function wabot_ctx_ultimo_ts($conv, $quien) {
     return 0;
 }
 
+function wabot_ctx_evaluacion_activa($conv, $cfg, $ahora) {
+    $ts = (int)($conv['evaluando_ts'] ?? 0);
+    // Una fecha acordada en ese turno o después ya tiene su propio vencimiento.
+    if ($ts <= 0 || ((int)($conv['retomar_ts'] ?? 0) > 0 && (int)($conv['retomar_marcado_ts'] ?? 0) >= $ts)) return false;
+    return $ahora - $ts < wabot_seguimiento_evaluando_dias($cfg) * 86400;
+}
+
 /**
  * ¿Algo del contexto frena un seguimiento automático? Devuelve el motivo o '' si puede salir.
  * $tipo: 'texto' (un mensaje libre del bot antes de la demo), 'oferta' (el seguimiento de la oferta
  * que mandó Pablo), 'plantilla' (las de Meta de las 18 h) o 'datos_demo' (el recordatorio de los
- * datos que el cliente quedó en pasar; no espera seguimiento_min_horas: él aceptó la demo).
+ * datos que el cliente quedó en pasar). 'entrega' confirma material recibido o entrega una demo solicitada.
  *
  *   pago       ya pagó (o avisó que pagó): deja de ser un prospecto;
  *   rechazo    dijo que no (plata, no le interesa): nada comercial hasta que vuelva a escribir;
@@ -265,26 +320,21 @@ function wabot_seguimiento_freno($cv, $cfg, $ahora = null, $tipo = 'texto') {
         $cfg = $cfgDefecto;
     }
     if (!empty($cv['pago_confirmado_ts']) || !empty($cv['pago_recibido_ts']) || !empty($cv['pago_avisado_ts'])) return 'pago';
+    if (!empty($cv['no_contactar_ts'])) return 'no_contactar';
     if ((int)($cv['rechazo_ts'] ?? 0) > 0 || (string)($cv['comercial_pausa'] ?? '') === 'rechazo'
         || in_array((string)($cv['cierre'] ?? ''), ['sin_interes', 'baja', 'rechazo'], true)) return 'rechazo';
     if ((int)($cv['humano_pedido_ts'] ?? 0) > 0) return 'humano';
     if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($cv, $ahora)) return 'retomar';
-    $evalua = (int)($cv['evaluando_ts'] ?? 0);
-    if ($evalua > 0 && $ahora - $evalua < wabot_seguimiento_evaluando_dias($cfg) * 86400) return 'evaluando';
+    if (wabot_ctx_evaluacion_activa($cv, $cfg, $ahora)) return 'evaluando';
     $cliente = function_exists('wabot_ultimo_cliente_ts') ? (int)wabot_ultimo_cliente_ts($cv) : (int)($cv['ultimo_cliente_ts'] ?? 0);
-    if ($tipo === 'datos_demo') {
-        // El recordatorio de los datos: lo único de Pablo que lo frena es que le haya dicho que no hay apuro.
-        $espera = (int)($cv['pablo_espera_ts'] ?? 0);
-        return ($espera > 0 && $espera >= $cliente && $ahora - $espera < wabot_seguimiento_evaluando_dias($cfg) * 86400) ? 'pablo' : '';
-    }
     // 'oferta' es el seguimiento de la oferta que mandó el propio Pablo: su mensaje no lo frena.
     if ($tipo === 'texto') {
         $pablo = max((int)($cv['pablo_ultimo_ts'] ?? 0), wabot_ctx_ultimo_ts($cv, 'humano'));
         if ($pablo > 0 && $pablo >= $cliente) return 'pablo';
     }
     $espera = (int)($cv['pablo_espera_ts'] ?? 0);
-    if ($espera > 0 && $espera >= $cliente && $ahora - $espera < wabot_seguimiento_evaluando_dias($cfg) * 86400) return 'pablo';
-    if ($cliente > 0 && $ahora - $cliente < wabot_seguimiento_min_horas($cfg) * 3600) return 'min_horas';
+    if ($espera > 0 && $ahora - $espera < wabot_seguimiento_evaluando_dias($cfg) * 86400) return 'pablo';
+    if ($tipo !== 'entrega' && $cliente > 0 && $ahora - $cliente < wabot_seguimiento_min_horas($cfg) * 3600) return 'min_horas';
     return '';
 }
 
@@ -293,7 +343,7 @@ function wabot_seguimiento_freno($cv, $cfg, $ahora = null, $tipo = 'texto') {
  * candado tomado. true = puede salir. Si no, deja anotado por qué (panel y log) y no se manda.
  */
 function wabot_seguimiento_validar_envio(&$cv, $cfg, $ahora, $tipo, $cual) {
-    $freno = wabot_seguimiento_freno($cv, $cfg, $ahora, $tipo);
+    $freno = wabot_cola_tiene(wabot_conversation_key($cv)) ? 'mensaje_pendiente' : wabot_seguimiento_freno($cv, $cfg, $ahora, $tipo);
     if ($freno === '') return true;
     $cv['seguimiento_frenado'] = ['ts' => (int)$ahora, 'cual' => (string)$cual, 'motivo' => $freno];
     if (function_exists('wabot_log')) wabot_log('seguimiento_frenado', ['tel' => $cv['tel'] ?? '', 'cual' => (string)$cual, 'motivo' => $freno]);
@@ -310,6 +360,7 @@ function wabot_estados_comerciales() {
         'datos_pendientes'    => 'Datos pendientes',
         'demo_preparacion'    => 'Demo en preparación',
         'demo_entregada'      => 'Demo entregada',
+        'evaluacion_vencida'  => 'Evaluación pendiente de retomar',
         'evaluando'           => 'Evaluación por el cliente',
         'retomar_fecha'       => 'Retomar en fecha acordada',
         'atencion_humana'     => 'Atención humana pendiente',
@@ -324,21 +375,18 @@ function wabot_presupuesto_especial($conv, $cfg = null) {
     if (!empty($conv['comercial_dos_webs'])) return true;
     $c = $conv['comercial_cotizacion'] ?? null;
     // Solo lo que pasó una persona (Pablo, o el equipo en la charla): lo del bot es siempre de lista, la de ese día.
-    if (!is_array($c) || !in_array((string)($c['origen'] ?? ''), ['pablo', 'chat'], true) || trim((string)($c['mensual'] ?? '')) === '') return false;
-    if (!is_array($cfg)) $cfg = function_exists('wabot_config_load') ? (array)wabot_config_load() : [];
-    if (!function_exists('wabot_comercial_montos_lista')) return true;
-    $n = function ($m) { return (int)preg_replace('/\D/', '', (string)$m); };
-    // Pegó a mano los planes de lista: no es especial. Alcanza con que coincida con alguno de los planes.
-    foreach (['informativa', 'panel', 'internacional'] as $plan) {
-        $lista = wabot_comercial_montos_lista($plan, $cfg);
-        if ($n($lista['mensual'] ?? '') === 0 || $n($c['mensual']) !== $n($lista['mensual'])) continue;
-        $igual = true;
-        foreach (['anual', 'unico', 'inicial'] as $k) {
-            if (trim((string)($c[$k] ?? '')) !== '' && $n($lista[$k] ?? '') > 0 && $n($c[$k]) !== $n($lista[$k])) $igual = false;
-        }
-        if ($igual && trim((string)($c['inicial'] ?? '')) === '') return false;
+    if (!is_array($c) || !in_array((string)($c['origen'] ?? ''), ['pablo', 'chat', 'historico'], true)) return false;
+    $campos = ['mensual', 'anual', 'unico', 'inicial'];
+    $oferta = array_filter(array_intersect_key($c, array_flip($campos)));
+    if (!$oferta) return false;
+    if (isset($c['sena']) && in_array($c['origen'], ['pablo', 'chat'], true)) return true;
+    if (!function_exists('wabot_comercial_montos_lista') || empty($c['plan'])) return true;
+    if (!is_array($cfg)) $cfg = wabot_config_load();
+    $lista = wabot_comercial_montos_lista($c['plan'], $cfg);
+    foreach ($campos as $campo) {
+        if (wabot_monto_a_numero($c[$campo] ?? '') !== wabot_monto_a_numero($lista[$campo] ?? '')) return true;
     }
-    return true;
+    return false;
 }
 
 /**
@@ -348,11 +396,11 @@ function wabot_presupuesto_especial($conv, $cfg = null) {
 function wabot_estado_comercial($conv, $cfg = null, $ahora = null) {
     $ahora = $ahora ?? time();
     if (!empty($conv['pago_confirmado_ts']) || !empty($conv['pago_recibido_ts'])) return 'pago_confirmado';
-    if ((int)($conv['rechazo_ts'] ?? 0) > 0 || (string)($conv['comercial_pausa'] ?? '') === 'rechazo'
+    if (!empty($conv['no_contactar_ts']) || (int)($conv['rechazo_ts'] ?? 0) > 0 || (string)($conv['comercial_pausa'] ?? '') === 'rechazo'
         || in_array((string)($conv['cierre'] ?? ''), ['sin_interes', 'baja', 'rechazo'], true)) return 'no_interesado';
     if ((int)($conv['humano_pedido_ts'] ?? 0) > 0 || (string)($conv['comercial_pausa'] ?? '') === 'humano') return 'atencion_humana';
     if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($conv, $ahora)) return 'retomar_fecha';
-    if ((int)($conv['evaluando_ts'] ?? 0) > 0) return 'evaluando';
+    if ((int)($conv['evaluando_ts'] ?? 0) > 0) return wabot_ctx_evaluacion_activa($conv, $cfg, $ahora) ? 'evaluando' : 'evaluacion_vencida';
     if (!empty($conv['presentado_ts'])) return 'demo_entregada';
     if ((int)($conv['form_completado_ts'] ?? 0) > 0 || !empty($conv['lead_creado'])) return 'demo_preparacion';
     if (!empty($conv['link_form_enviado']) || !empty($conv['datos_pedidos_ts']) || (int)($conv['form_link_mandado_ts'] ?? 0) > 0) return 'datos_pendientes';
@@ -465,7 +513,7 @@ function wabot_ejemplos_respuesta($conv, $texto, $cfg, $archivo = null) {
             $url = preg_replace('~^https://(www\.)?~', '', rtrim($e['url'], '/'));
             $partes[] = $url . ($e['que'] !== '' ? ' (' . mb_strtolower(mb_substr($e['que'], 0, 1)) . mb_substr($e['que'], 1) . ')' : '');
         }
-        $plantilla = trim((string)($cfg['comercial']['ejemplos_rubro'] ?? 'Sí, mirá: {ejemplos}. Son webs que entregamos y están funcionando. Hay más en gokywebs.com/portfolio'));
+        $plantilla = trim((string)($cfg['comercial']['ejemplos_rubro'] ?? 'Sí, mirá: {ejemplos}. Son trabajos que entregamos. Hay más en gokywebs.com/portfolio'));
         return strtr($plantilla, ['{ejemplos}' => implode(' y ', $partes)]);
     }
     if (!$pideRubro) return '';

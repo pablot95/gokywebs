@@ -26,9 +26,9 @@ function fr_conv($horas, $extra = []) {
 }
 
 echo "Cuándo sale\n";
-caso('a las 12 h del link, sin completar, corresponde', wabot_form_recordatorio_corresponde(fr_conv(12.5), $cfg, $ahora));
+caso('a las 12 h del link se respeta el mínimo', !wabot_form_recordatorio_corresponde(fr_conv(12.5), $cfg, $ahora));
 caso('antes de las 12 h, no', !wabot_form_recordatorio_corresponde(fr_conv(11), $cfg, $ahora));
-caso('con el bot apagado (lo atiende Pablo) igual sale', wabot_form_recordatorio_corresponde(fr_conv(12.5, ['bot_off' => true]), $cfg, $ahora));
+caso('con el bot apagado tampoco sale', !wabot_form_recordatorio_corresponde(fr_conv(12.5, ['bot_off' => true]), $cfg, $ahora));
 caso('fuera del horario de contacto, no', !wabot_form_recordatorio_corresponde(fr_conv(12.5), $cfg, $ahora + 7 * 3600));
 caso('con la ventana de 24 h por cerrar, no', !wabot_form_recordatorio_corresponde(fr_conv(23.7), $cfg, $ahora));
 caso('una vez por link', !wabot_form_recordatorio_corresponde(fr_conv(12.5, ['form_recordatorio_auto_ts' => $ahora - 3600]), $cfg, $ahora));
@@ -52,8 +52,8 @@ caso('apagado en el panel, no', !wabot_form_recordatorio_corresponde(fr_conv(12.
 // Sabrina (26-oct): "no puedo abrir el link" quedó para Pablo y a la mañana le salió igual el recordatorio.
 caso('con una duda que quedó para Pablo después del link, espera a que él conteste',
     !wabot_form_recordatorio_corresponde(fr_conv(12.5, ['form_duda_pablo_ts' => $ahora - 11 * 3600]), $cfg, $ahora));
-caso('una duda anterior a este link no lo frena',
-    wabot_form_recordatorio_corresponde(fr_conv(12.5, ['form_duda_pablo_ts' => $ahora - 14 * 3600]), $cfg, $ahora));
+caso('aunque la duda sea anterior al link se respeta el mínimo',
+    !wabot_form_recordatorio_corresponde(fr_conv(12.5, ['form_duda_pablo_ts' => $ahora - 14 * 3600]), $cfg, $ahora));
 
 echo "Texto\n";
 $c = fr_conv(12.5);
@@ -66,16 +66,16 @@ caso('si algún día el texto pide {link}, va el mismo link que se le mandó', $
 echo "Que no se pisen\n";
 caso('con otro automático en las últimas 12 h, el recordatorio espera',
     !wabot_form_recordatorio_corresponde(fr_conv(12.5, ['auto_ultimo_ts' => $ahora - 5 * 3600]), $cfg, $ahora));
-caso('pasadas las 12 h desde el otro, sale',
-    wabot_form_recordatorio_corresponde(fr_conv(12.5, ['auto_ultimo_ts' => $ahora - 13 * 3600]), $cfg, $ahora));
+caso('pasadas las 12 h desde el otro sigue vigente el mínimo',
+    !wabot_form_recordatorio_corresponde(fr_conv(12.5, ['auto_ultimo_ts' => $ahora - 13 * 3600]), $cfg, $ahora));
 // La última llamada tampoco sale si recién salió el recordatorio.
 $ul = conv_nueva('999TEST999', ['fase' => 'reconocimiento', 'ultimo_cliente_ts' => $ahora - 23.2 * 3600, 'nombre' => 'Cliente', 'transcript' => [
     ['q' => 'cliente', 't' => 'Hola, quiero una página web', 'ts' => $ahora - 23.2 * 3600],
     ['q' => 'bot', 't' => 'Te consulto, qué productos vendés?', 'ts' => $ahora - 23.2 * 3600 + 30],
 ]]);
-// 2-dic: sin una fecha acordada no sale ningún seguimiento antes de seguimiento_min_horas (24 de fábrica). $cfg0 lo pone en 0 para probar la cuenta de las 23 h, que sigue igual.
+// Incluso con el mínimo antiguo en cero el piso efectivo es de 24 h.
 $cfg0 = array_merge($cfg, ['seguimiento_min_horas' => 0]);
-caso('la última llamada (al que no llegó al precio) sale sola', wabot_ultima_llamada_corresponde($ul, $cfg0, $ahora));
+caso('el aviso de las 23 h quedó apagado', !wabot_ultima_llamada_corresponde($ul, $cfg0, $ahora));
 caso('y con las 24 h de fábrica, no sale', !wabot_ultima_llamada_corresponde($ul, $cfg, $ahora));
 $ul['auto_ultimo_ts'] = $ahora - 2 * 3600;
 caso('…pero no si hace 2 h salió otro automático', !wabot_ultima_llamada_corresponde($ul, $cfg, $ahora));

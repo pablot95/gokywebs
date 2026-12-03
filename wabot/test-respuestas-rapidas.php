@@ -28,6 +28,38 @@ $marca = WABOT_DATA . '/migrated/respuestas-rapidas-chats-26sep';
 $marcaRespaldo = is_file($marca) ? file_get_contents($marca) : null;
 file_put_contents($marca, 'test');
 
+// Ejecuta la cadena anterior al reemplazo del catálogo del 3 de octubre, sobre el archivo de prueba.
+function rr_cargar_catalogo_historico() {
+    $ruta = WABOT_DATA . '/respuestas-rapidas.json';
+    // El orden del 26-sep corre una sola vez: después, lo que Pablo borre o
+    // vuelva a mostrar desde la pestaña Respuestas queda como lo dejó.
+    $marca = WABOT_DATA . '/migrated/respuestas-rapidas-chats-26sep';
+    if (!is_file($ruta)) return wabot_respuestas_rapidas_detalle_2oct(wabot_respuestas_rapidas_precios_1oct(wabot_respuestas_rapidas_chats_26sep(wabot_respuestas_rapidas_default())));
+    $leido = json_decode((string)@file_get_contents($ruta), true);
+    $normalizado = wabot_respuestas_rapidas_normalizar($leido);
+    if ($normalizado === null) return wabot_respuestas_rapidas_detalle_2oct(wabot_respuestas_rapidas_precios_1oct(wabot_respuestas_rapidas_chats_26sep(wabot_respuestas_rapidas_default())));
+    $migrado = wabot_respuestas_rapidas_precios_26sep_noche(wabot_respuestas_rapidas_plan_landing_30k_26sep(wabot_respuestas_rapidas_plan_otros_40k_26sep(wabot_respuestas_rapidas_links_mensuales_25sep(wabot_respuestas_rapidas_precios_al_dia(wabot_respuestas_rapidas_textos_21sep(
+        wabot_respuestas_rapidas_planes_19sep(
+            wabot_respuestas_rapidas_completar_precios(wabot_respuestas_rapidas_migrar_legacy($normalizado))
+        )
+    ))))));
+    $ordenar = !is_file($marca);
+    if ($ordenar) $migrado = wabot_respuestas_rapidas_chats_26sep($migrado);
+    $migrado = wabot_respuestas_rapidas_precios_1oct($migrado);
+    // El detalle de las modalidades se suma una vez: si Pablo lo borra, no vuelve.
+    $marcaDetalle = WABOT_DATA . '/migrated/respuestas-rapidas-detalle-2oct';
+    $detalle = !is_file($marcaDetalle);
+    if ($detalle) $migrado = wabot_respuestas_rapidas_detalle_2oct($migrado);
+    $guardado = true;
+    if ($migrado !== $normalizado) {
+        $json = json_encode($migrado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        $guardado = is_string($json) && wabot_json_guardar_atomico($ruta, $json);
+    }
+    if ($ordenar && $guardado) @file_put_contents($marca, date('c') . "\n");
+    if ($detalle && $guardado) @file_put_contents($marcaDetalle, date('c') . "\n");
+    return $migrado;
+}
+
 /** Los montos de hoy: desde el 26-sep las respuestas de precio los toman de textos.php. */
 require_once __DIR__ . '/textos.php';
 $T = wabot_textos_default()['tipos'];
@@ -81,7 +113,7 @@ function rr_items($cats, $titulo) {
 echo "— 1. El archivo del 15/16-sep pasa a los dos planes —\n";
 
 file_put_contents($ruta, json_encode(rr_archivo_viejo($preciosViejos), JSON_UNESCAPED_UNICODE));
-$r = wabot_respuestas_rapidas_load();
+$r = rr_cargar_catalogo_historico();
 $todo = json_encode($r, JSON_UNESCAPED_UNICODE);
 $planes = rr_items($r, 'Presupuesto y planes');
 caso('ya no quedan "Son alternativas", "Lo mejor para" ni el primer año del pago único',
@@ -122,7 +154,7 @@ caso('funciones: incluido con los dos planes, y la web propia sin hosting ni man
     in_array('Con el plan anual o el mensual, el hosting, el dominio, el soporte y el mantenimiento están incluidos mientras el plan esté activo.', rr_items($r, 'Funciones y web'), true)
     && in_array('Con el pago único (la web propia, en tu hosting), el hosting, el dominio, el mantenimiento y el soporte corren por tu cuenta: no están incluidos.', rr_items($r, 'Funciones y web'), true));
 caso('queda escrito en el archivo', json_decode((string)file_get_contents($ruta), true) === $r);
-caso('la segunda carga no cambia nada ni duplica', wabot_respuestas_rapidas_load() === $r);
+caso('la segunda carga no cambia nada ni duplica', rr_cargar_catalogo_historico() === $r);
 
 echo "— 2. Lo que Pablo borra o reescribe después no vuelve —\n";
 
@@ -132,24 +164,24 @@ foreach ($sinPropia as &$cat) {
 }
 unset($cat);
 wabot_respuestas_rapidas_save($sinPropia);
-caso('la de la web propia, borrada, no reaparece', mb_strpos(json_encode(wabot_respuestas_rapidas_load(), JSON_UNESCAPED_UNICODE), 'Si la querés tuya') === false);
+caso('la de la web propia, borrada, no reaparece', mb_strpos(json_encode(rr_cargar_catalogo_historico(), JSON_UNESCAPED_UNICODE), 'Si la querés tuya') === false);
 $propias = $r;
 foreach ($propias as &$cat) if ($cat['titulo'] === 'Presupuesto y planes') $cat['items'] = ['Mi propio texto de precios.'];
 unset($cat);
 wabot_respuestas_rapidas_save($propias);
 caso('una categoría de precios reescrita a mano no se vuelve a completar',
-    rr_items(wabot_respuestas_rapidas_load(), 'Presupuesto y planes') === ['Mi propio texto de precios.']);
+    rr_items(rr_cargar_catalogo_historico(), 'Presupuesto y planes') === ['Mi propio texto de precios.']);
 
 echo "— 3. Sin archivo, y la primera versión de la organización —\n";
 
 @unlink($ruta);
 caso('sin archivo salen las de fábrica, ya con las 2 modalidades (3-oct)',
-    count(array_filter(array_merge(...array_column(wabot_respuestas_rapidas_load(), 'items')), fn($t) => mb_strpos($t, $lineasHoy('landing')) !== false)) === 1);
+    count(array_filter(array_merge(...array_column(rr_cargar_catalogo_historico(), 'items')), fn($t) => mb_strpos($t, $lineasHoy('landing')) !== false)) === 1);
 $primera = rr_archivo_viejo($preciosViejos);
 foreach ($primera as &$cat) if ($cat['titulo'] === 'Presupuesto y planes') $cat['items'] = [$preciosViejos[1]];
 unset($cat);
 file_put_contents($ruta, json_encode($primera, JSON_UNESCAPED_UNICODE));
-$rPrimera = wabot_respuestas_rapidas_load();
+$rPrimera = rr_cargar_catalogo_historico();
 caso('la primera versión (un solo bloque de $290.000) queda con los precios nuevos',
     count(rr_items($rPrimera, 'Presupuesto y planes')) === 8
     && mb_strpos(json_encode($rPrimera, JSON_UNESCAPED_UNICODE), 'Son alternativas') === false
@@ -183,7 +215,7 @@ $panel21 = [
     ]],
 ];
 file_put_contents($ruta, json_encode($panel21, JSON_UNESCAPED_UNICODE));
-$r21 = wabot_respuestas_rapidas_load();
+$r21 = rr_cargar_catalogo_historico();
 $planes21 = rr_items($r21, 'Presupuesto y planes');
 $pagos21 = rr_items($r21, 'Pagos');
 caso('los cuatro bloques quedan con los precios de hoy',
@@ -217,7 +249,7 @@ caso('la suscripción de $25.000 pasa al plan mensual con sus dos montos',
 caso('las dos opciones del modelo viejo pasan a los dos planes',
     rr_items($r21, 'Cliente confirmado') === ['Perfecto. Para arrancar primero decime qué plan preferís: el anual o el mensual.']);
 caso('sus datos para la seña no se tocan', mb_strpos($pagos21[0], 'CVU: 0000003100053462800156') !== false);
-caso('la segunda carga no cambia nada', wabot_respuestas_rapidas_load() === $r21);
+caso('la segunda carga no cambia nada', rr_cargar_catalogo_historico() === $r21);
 
 echo "— 24-sep: \"Podés elegir una de estas 3 modalidades de pago\" —\n";
 
@@ -254,7 +286,7 @@ $server26 = json_decode((string)file_get_contents(__DIR__ . '/test-respuestas-ra
 $senaServer = $server26[2]['items'][0];
 @unlink($marca);
 file_put_contents($ruta, json_encode($server26, JSON_UNESCAPED_UNICODE));
-$r26 = wabot_respuestas_rapidas_load();
+$r26 = rr_cargar_catalogo_historico();
 $titulosVisibles = array_column(array_filter($r26, fn($c) => empty($c['oculta'])), 'titulo');
 caso('quedan visibles las categorías nuevas, en orden, con los precios en segundo lugar',
     $titulosVisibles === ['Muestra gratis', 'Precios', 'Dudas de planes', 'Arranque y pagos', 'Tienda y panel', 'Dominio y hosting', 'Redes y Google', 'Sin apuro', 'Otras consultas'],
@@ -289,21 +321,21 @@ caso('y la seña del anual y el plan con cambios quedan con marcadores y sin el 
     in_array(WABOT_RR_ANUAL_SENA, $planesOcultos26, true) && in_array(WABOT_RR_CAMBIOS_PLAN, $planesOcultos26, true)
     && mb_strpos(implode("\n", $planesOcultos26), 'plan mensual con cambios') === false, implode("\n", $planesOcultos26));
 caso('queda la marca y queda escrito en el archivo', is_file($marca) && json_decode((string)file_get_contents($ruta), true) === $r26);
-caso('la segunda carga no cambia nada', wabot_respuestas_rapidas_load() === $r26);
+caso('la segunda carga no cambia nada', rr_cargar_catalogo_historico() === $r26);
 
 // Lo que Pablo cambie después desde la pestaña Respuestas no se pisa.
 $editado = array_values(array_filter($r26, fn($c) => $c['titulo'] !== 'Sin apuro'));
 foreach ($editado as &$cat) if ($cat['titulo'] === 'Objeciones') unset($cat['oculta']);
 unset($cat);
 wabot_respuestas_rapidas_save($editado);
-$rEditado = wabot_respuestas_rapidas_load();
+$rEditado = rr_cargar_catalogo_historico();
 caso('una categoría nueva que borró no vuelve, y una vieja que volvió a mostrar sigue visible',
     rr_items($rEditado, 'Sin apuro') === [] && count(array_filter($rEditado, fn($c) => $c['titulo'] === 'Objeciones' && empty($c['oculta']))) === 1);
 @unlink($marca);
-caso('aun sin la marca, un panel ya ordenado no se vuelve a ordenar', wabot_respuestas_rapidas_load() === $rEditado);
+caso('aun sin la marca, un panel ya ordenado no se vuelve a ordenar', rr_cargar_catalogo_historico() === $rEditado);
 
 @unlink($ruta);
-$fabrica26 = wabot_respuestas_rapidas_load();
+$fabrica26 = rr_cargar_catalogo_historico();
 caso('sin archivo, el de fábrica ya sale ordenado, con el lugar para los datos de la seña',
     (array_column(array_filter($fabrica26, fn($c) => empty($c['oculta'])), 'titulo')[1] ?? '') === 'Precios'
     && mb_strpos(rr_items($fabrica26, 'Arranque y pagos')[2] ?? '', 'EDITAR DATOS DE PAGO') !== false);
@@ -313,8 +345,8 @@ caso('sin archivo, el de fábrica ya sale ordenado, con el lugar para los datos 
  * 15-sep: completar_precios le volvía a meter los bloques de fábrica. */
 file_put_contents($ruta, json_encode(wabot_respuestas_rapidas_default(), JSON_UNESCAPED_UNICODE));
 @unlink($marca);
-wabot_respuestas_rapidas_load();
-$fabricaDosCargas = wabot_respuestas_rapidas_load();
+rr_cargar_catalogo_historico();
+$fabricaDosCargas = rr_cargar_catalogo_historico();
 $bloquesDonde = [];
 foreach ($fabricaDosCargas as $cat) foreach ($cat['items'] as $texto) if (wabot_respuestas_rapidas_es_bloque_precio($texto)) $bloquesDonde[] = $cat['titulo'];
 caso('guardado y cargado dos veces, los bloques de precio siguen solo en "Precios"',
@@ -455,11 +487,11 @@ $marcaDetalle = WABOT_DATA . '/migrated/respuestas-rapidas-detalle-2oct';
 $marcaDetalleRespaldo = is_file($marcaDetalle) ? file_get_contents($marcaDetalle) : null;
 @unlink($marcaDetalle);
 file_put_contents($ruta, json_encode([['ico' => '💰', 'titulo' => 'Precios', 'items' => ['Un bloque']]], JSON_UNESCAPED_UNICODE));
-$cargado = wabot_respuestas_rapidas_load();
+$cargado = rr_cargar_catalogo_historico();
 caso('al cargar el panel guardado, el detalle aparece en Precios y queda la marca',
     in_array(WABOT_RR_DETALLE_MODALIDADES, $cargado[0]['items'], true) && is_file($marcaDetalle));
 file_put_contents($ruta, json_encode([['ico' => '💰', 'titulo' => 'Precios', 'items' => ['Un bloque']]], JSON_UNESCAPED_UNICODE));
-caso('si Pablo lo borra, no vuelve', !in_array(WABOT_RR_DETALLE_MODALIDADES, wabot_respuestas_rapidas_load()[0]['items'], true));
+caso('si Pablo lo borra, no vuelve', !in_array(WABOT_RR_DETALLE_MODALIDADES, rr_cargar_catalogo_historico()[0]['items'], true));
 if ($marcaDetalleRespaldo === null) @unlink($marcaDetalle); else file_put_contents($marcaDetalle, $marcaDetalleRespaldo);
 
 echo "\n— 26-oct: el pago único primero y sus mensajes en Planes —\n";

@@ -172,6 +172,10 @@ function wabot_onboarding_abrir(&$conv, $cfg, $ahora, array $deps = []) {
     }
     $salieron = [];
     foreach ($textos as $t) {
+        if (!empty($conv['humano_pedido_ts']) || wabot_cola_tiene(wabot_conversation_key($conv))) {
+            $conv['handoff_pendiente'] = true;
+            break;
+        }
         if (!$enviar($conv, $t)) break;
         wabot_conv_transcript($conv, 'bot', $t);
         $salieron[] = $t;
@@ -507,6 +511,7 @@ function wabot_onboarding_recordatorio_correr($cfg, $ahora = null, $convs = null
     if ($hora < 9 || $hora >= 22) return $res + ['fuera_de_hora' => true];
     $enviar = $enviar ?? function (&$c, $t) { return wabot_enviar($c, $t); };
     $guardar = $guardar ?? 'wabot_conv_save';
+    $desdeDisco = $convs === null;
     if ($convs === null) {
         $convs = [];
         foreach (glob(WABOT_DATA . '/conv/*.json') ?: [] as $f) {
@@ -518,28 +523,36 @@ function wabot_onboarding_recordatorio_correr($cfg, $ahora = null, $convs = null
         }
     }
     foreach ($convs as $clave => $cv) {
-        if (!wabot_onboarding_activo($cv, $cfg)) continue;
-        $ob = (array)$cv['onboarding'];
-        $paso = (string)($ob['paso'] ?? '');
-        $preguntado = (int)($ob['preguntado_ts'] ?? 0);
-        if ($paso === '' || $preguntado <= 0) continue;
-        if (!in_array($paso, wabot_onboarding_pasos($cv), true)) continue;                      // un paso de la versión anterior: lo arregla el próximo turno
-        $res['revisadas']++;
-        if (!empty($cv['control_manual']) || !empty($cv['bot_off'])) continue;              // lo sigue Pablo
-        if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($cv, $ahora)) continue;
-        if ((int)($cv['ultimo_cliente_ts'] ?? 0) >= $preguntado) continue;                   // contestó algo: no es un corte
-        if ($ahora - $preguntado < $horas * 3600) continue;
-        if ((int)($ob['recordatorio_ts'] ?? 0) >= $preguntado) continue;                     // ya se le recordó esta pregunta
-        if (wabot_ventana_restante($cv, $ahora) <= 0) { $res['detalle'][] = ['clave' => $clave, 'estado' => 'ventana_cerrada']; continue; }
-        $texto = trim(wabot_onboarding_texto('recordatorio', $cfg, $cv) . ' ' . wabot_onboarding_pregunta($paso, $cv, $cfg));
-        if (!$enviar($cv, $texto)) { $res['detalle'][] = ['clave' => $clave, 'estado' => 'no_salio']; continue; }
-        wabot_conv_transcript($cv, 'bot', $texto);
-        $cv['onboarding']['recordatorio_ts'] = $ahora;
-        $cv['auto_ultimo_ts'] = $ahora;
-        $guardar($cv);
-        $convs[$clave] = $cv;
-        $res['enviados']++;
-        $res['detalle'][] = ['clave' => $clave, 'estado' => 'enviado', 'paso' => $paso];
+        $lock = $desdeDisco ? wabot_lock_tomar($clave) : null;
+        if ($desdeDisco && !$lock) continue;
+        try {
+            if ($desdeDisco) $cv = wabot_conv_load($clave);
+            if (!wabot_onboarding_activo($cv, $cfg)) continue;
+            $ob = (array)$cv['onboarding'];
+            $paso = (string)($ob['paso'] ?? '');
+            $preguntado = (int)($ob['preguntado_ts'] ?? 0);
+            if ($paso === '' || $preguntado <= 0) continue;
+            if (!in_array($paso, wabot_onboarding_pasos($cv), true)) continue;                      // un paso de la versión anterior: lo arregla el próximo turno
+            $res['revisadas']++;
+            if (!empty($cv['control_manual']) || !empty($cv['bot_off'])) continue;              // lo sigue Pablo
+            if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($cv, $ahora)) continue;
+            if ((int)($cv['ultimo_cliente_ts'] ?? 0) >= $preguntado) continue;                   // contestó algo: no es un corte
+            if ($ahora - $preguntado < $horas * 3600) continue;
+            if ((int)($ob['recordatorio_ts'] ?? 0) >= $preguntado) continue;                     // ya se le recordó esta pregunta
+            if (wabot_ventana_restante($cv, $ahora) <= 0) { $res['detalle'][] = ['clave' => $clave, 'estado' => 'ventana_cerrada']; continue; }
+            $texto = trim(wabot_onboarding_texto('recordatorio', $cfg, $cv) . ' ' . wabot_onboarding_pregunta($paso, $cv, $cfg));
+            if (!empty($cv['no_contactar_ts']) || !empty($cv['humano_pedido_ts']) || wabot_cola_tiene(wabot_conversation_key($cv))) continue;
+            if (!$enviar($cv, $texto)) { $res['detalle'][] = ['clave' => $clave, 'estado' => 'no_salio']; continue; }
+            wabot_conv_transcript($cv, 'bot', $texto);
+            $cv['onboarding']['recordatorio_ts'] = $ahora;
+            $cv['auto_ultimo_ts'] = $ahora;
+            $guardar($cv);
+            $convs[$clave] = $cv;
+            $res['enviados']++;
+            $res['detalle'][] = ['clave' => $clave, 'estado' => 'enviado', 'paso' => $paso];
+        } finally {
+            if ($lock) wabot_lock_soltar($lock);
+        }
     }
     if ($res['enviados']) wabot_log('onboarding_recordatorio', ['enviados' => $res['enviados']]);
     return $res;

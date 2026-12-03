@@ -550,10 +550,10 @@ $adminForm = (string)@file_get_contents(__DIR__ . '/admin.php');
 caso('el panel tiene la acción y el botón para copiarlo',
     strpos($adminForm, "\$a === 'form_link'") !== false
     && strpos($adminForm, "accion: 'form_link'") !== false
-    && strpos($adminForm, 'Copiar form') !== false);
+    && strpos($adminForm, 'Form al chat') !== false);
 // En los dos lugares donde Pablo trabaja: las columnas del live y la ficha del chat.
-caso('el boton esta en el live y tambien en la ficha de la conversacion',
-    strpos($adminForm, "form.className = 'live-form'") !== false
+caso('el botón de la ficha pone el mensaje en el editor del chat',
+    strpos($adminForm, 'window.gwInsertarEnChat(j.mensaje || j.link)') !== false
     && strpos($adminForm, 'class="sec form-copiar"') !== false
     && strpos($adminForm, "ev.target.closest('.form-copiar')") !== false);
 // Y copia el mensaje entero, no el link pelado (Pablo, 21-sep).

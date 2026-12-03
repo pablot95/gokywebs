@@ -395,7 +395,7 @@ function wabot_procesar_entrante($ev, $cfg) {
                     // Al transcript SOLO si salió de verdad: si Meta lo rechaza,
                     // anotarlo igual deja el chat diciendo que le contestamos
                     // algo que el cliente nunca recibió.
-                    if (wabot_enviar($conv, $aviso)) {
+                    if (empty($conv['humano_pedido_ts']) && !wabot_cola_tiene($clave) && wabot_enviar($conv, $aviso)) {
                         wabot_conv_transcript($conv, 'bot', $aviso);
                     } else {
                         $conv['no_texto_avisado'] = false;
@@ -423,11 +423,9 @@ function wabot_procesar_entrante($ev, $cfg) {
             if ($vinoDeMedia) $conv['_texto_de_media'] = true;
 
             $entrada    = implode("\n", $usables);
-            $precioAntes = !empty($conv['precio_dado']);
             $convAntes = $conv;   // la charla antes del turno: de acá se recupera lo que no llegue a salir (10-nov)
             $respuestas = wabot_salida_preparar(wabot_responder($entrada, $conv, $cfg), $conv, $cfg);
             // La cotización (precio, imagen y oferta del diseño) sale entera una vez empezada (28-sep).
-            $cotizo = !$precioAntes && !empty($conv['precio_dado']);
             unset($conv['_texto_de_media']);
             // Solo los turnos de OpenAI se pueden descartar sin mandar: no tocaron nada afuera.
             $recalculable = !empty($conv['_ia_recalculable']);
@@ -458,10 +456,9 @@ function wabot_procesar_entrante($ev, $cfg) {
                  * "Quiero vender ropa" + "pero solo mayorista". Si todavía no salió
                  * nada, la respuesta se descarta y se piensa de nuevo con todo; si
                  * ya salió una parte, lo que falta no se manda (lo nuevo lo contesta
-                 * el turno siguiente, que ve lo que se mandó). Salvo la cotización:
-                 * cortada, el cliente veía el precio sin la oferta del diseño (28-sep). */
-                if ($recalculable && wabot_cola_tiene($clave) && ($i === 0 || !$cotizo)) {
-                    if ($i === 0 && $recalculos < 2) { $descartar = true; break; }
+                 * el turno siguiente, que ve lo que se mandó). */
+                if (wabot_cola_tiene($clave)) {
+                    if ($recalculable && $i === 0 && $recalculos < 2) { $descartar = true; break; }
                     wabot_log('ia_resto_descartado', ['tel' => $de, 'canal' => $canal, 'enviados' => $i]);
                     break;
                 }
@@ -604,7 +601,7 @@ function wabot_procesar_entrante_reintento($clave, $de, $canal, $cfg, $id) {
             $crudo = (string)$mensaje;
             $mensaje = wabot_personalizar($mensaje, $conv);
             wabot_escribiendo($conv, $id);
-            if (wabot_respuesta_enviar($conv, $mensaje)) $enviadosR[] = $mensaje; else $faltaronR[] = $crudo;
+            if (!wabot_cola_tiene($clave) && wabot_respuesta_enviar($conv, $mensaje)) $enviadosR[] = $mensaje; else $faltaronR[] = $crudo;
         }
         if ($faltaronR && function_exists('wabot_comercial_deshacer_no_enviados')) {
             wabot_comercial_deshacer_no_enviados($conv, $convAntes, $enviadosR, $faltaronR, $cfg, 'fallo');

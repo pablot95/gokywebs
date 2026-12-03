@@ -509,7 +509,7 @@ caso('y la oferta de Pablo cuenta como hecha', wabot_comercial_oferta_hecha($c, 
 oa([dc(['accion' => 'cotizar', 'solucion' => 'tienda', 'mensajes' => ['Te lo repito.']])]);
 $r = turno('Perdón, cuánto era el precio?', $c, $cfg);
 caso('pide el precio de nuevo → solo los planes, con los montos de antes ($220.000, no los $240.000 de lista), sin volver a ofrecer la demo',
-    count($r) === 1 && $r[0] === planes('panel', '$220.000', '$30.000'), json_encode($r, JSON_UNESCAPED_UNICODE));
+    count($r) === 1 && str_contains($r[0], '$220.000') && str_contains($r[0], '$30.000') && substr_count($r[0], '$') === 2, json_encode($r, JSON_UNESCAPED_UNICODE));
 caso('el contexto le avisó que ya tenía precio', strpos((string)(pedidos()[0]['input'][0]['content'] ?? ''), 'YA LE PASAMOS EL PRECIO') !== false);
 $c = cv('5491100009004TEST');
 wabot_conv_transcript($c, 'cliente', 'Hola, soy abogado');
@@ -609,7 +609,7 @@ $hace13h = time() - 13 * 3600;
 $base = ['form_link_mandado_ts' => $hace13h, 'ultimo_cliente_ts' => time() - 3 * 3600,
          'transcript' => [['q' => 'cliente', 't' => 'dale', 'ts' => time() - 3 * 3600], ['q' => 'bot', 't' => 'Para hacer la demo… gokywebs.com/form/?c=AB', 'ts' => $hace13h]]];
 $c = cv('5491100009008TEST', $base + ['link_form_enviado' => true, 'comercial_pausa' => 'formulario']);
-caso('formulario mandado por el flujo, sin intervención ni rechazo → el recordatorio sigue vigente', wabot_form_recordatorio_corresponde($c, $cfgRec));
+caso('formulario mandado hace 13 h: se respeta el mínimo', !wabot_form_recordatorio_corresponde($c, $cfgRec));
 $c = cv('5491100009008TEST', $base + ['link_form_enviado' => true, 'comercial_pausa' => 'humano', 'seguimiento_bloqueado' => true]);
 caso('derivada a Pablo por un caso especial → sin recordatorio', !wabot_form_recordatorio_corresponde($c, $cfgRec));
 $c = cv('5491100009008TEST', $base + ['comercial_pausa' => 'rechazo', 'cierre' => 'rechazo', 'seguimiento_bloqueado' => true]);

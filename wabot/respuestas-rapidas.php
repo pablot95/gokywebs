@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/respuestas-rapidas-03oct.php';
-require_once __DIR__ . '/ab-precios.php';
+require_once __DIR__ . '/comercial.php';
 /**
  * Respuestas manuales del panel. Se guardan fuera del código para poder
  * administrarlas desde Wabot sin publicar archivos de nuevo.
@@ -796,7 +796,15 @@ function wabot_respuestas_rapidas_visibles($categorias, $conv, $cfg) {
      * muestran (ahí no se ofrece; en A2 sí). Lo guardado no se toca: sin la
      * prueba, todo vuelve. */
     $ab = function_exists('wabot_ab_rr_categoria') ? wabot_ab_rr_categoria($conv, $cfg) : null;
-    if ($ab) $salida[] = $ab;
+    $cot = is_array($conv) && function_exists('wabot_comercial_cotizacion') ? wabot_comercial_cotizacion($conv, $cfg) : null;
+    $conjunto = $conv['comercial_dos_webs'] ?? null;
+    $especial = $conjunto || wabot_presupuesto_especial(['comercial_cotizacion' => $cot], $cfg);
+    if ($especial) {
+        $nombre = $conjunto ? 'El presupuesto por las dos webs es ' : 'El presupuesto que te pasamos es ';
+        $salida[] = ['ico' => '💰', 'titulo' => 'Presupuesto acordado', 'items' => [$nombre . wabot_comercial_cotizacion_resumen($conjunto ?: $cot) . '.']];
+    } elseif ($ab) {
+        $salida[] = $ab;
+    }
     $sinAnual = $ab && is_array($conv) && wabot_ab_sin_anual($conv, $cfg);
     /* 4-nov: en una charla del A2 (todas las nuevas desde el 3-nov) el precio de arriba ya es el bloque
      * del bot con sus montos; los dos bloques guardados de "Respuestas" lo repetían (y con otro texto). */
@@ -807,6 +815,9 @@ function wabot_respuestas_rapidas_visibles($categorias, $conv, $cfg) {
             && !wabot_rr_03oct_pidio_codigo($conv)) continue;
         $items = [];
         foreach ((array)($categoria['items'] ?? []) as $texto) {
+            if ($especial && (wabot_rr_bloque_precio_grupo($texto) !== null
+                || array_filter(wabot_comercial_montos_ofrecidos($texto))
+                || preg_match('~\{(?:link_|precio|sena|saldo|mensualidad|(?:landing|ecommerce|elearning|inmobiliaria)_)|/pago/(?:mensual|unico|inicial|anual)\d|gokywebs\.com/(?:sitioweb|webcompleta|webpro)\b|mpago\.la/~iu', $texto))) continue;
             if ($sinAnual && wabot_ab_rr_menciona_anual($texto)) continue;
             if ($sinBloques && wabot_rr_bloque_precio_grupo($texto) !== null) continue;
             $items[] = wabot_respuestas_rapidas_montos($texto, $conv, $cfg);
@@ -1060,7 +1071,7 @@ function wabot_respuestas_rapidas_link_modalidad($modalidad, $tipo, $cfg, $conv 
     // GKY-<código> y el bot ata el pago al chat solo (pagos.php, 1-nov). Sin código, el link de siempre.
     $sufijo = is_array($conv) && preg_match('/^[A-Z0-9]{1,12}$/', (string)($conv['codigo'] ?? '')) ? '?c=' . $conv['codigo'] : '';
     $link = static fn($t) => isset($paginas[$t][$modalidad]) ? 'gokywebs.com/pago/' . $paginas[$t][$modalidad]['pagina'] . $sufijo : '';
-    if ($tipo !== '' && isset($paginas[$tipo])) return $link($tipo);
+    if ($tipo !== '' && array_key_exists($tipo, $paginas)) return $link($tipo);
     $nombres = ['landing' => 'sitio profesional', 'ecommerce' => 'tienda', 'elearning' => 'cursos', 'inmobiliaria' => 'inmobiliaria'];
     $porLink = [];
     foreach ($nombres as $t => $nombre) {
@@ -1358,13 +1369,30 @@ function wabot_rr_pago_unico_14nov(array $categorias, $ruta) {
     return $categorias;
 }
 
+function wabot_rr_catalogo_al_dia($categorias, $ruta) {
+    $categorias = wabot_rr_precios_sin_repetir_04oct($categorias, $ruta);
+    $categorias = wabot_rr_solo_las_que_usa_16oct($categorias, $ruta);
+    $categorias = wabot_rr_planes_17oct($categorias, $ruta);
+    $categorias = wabot_rr_anual_24oct($categorias, $ruta);
+    $categorias = wabot_rr_pago_unico_26oct($categorias, $ruta);
+    $categorias = wabot_rr_dos_opciones_26oct($categorias, $ruta);
+    $categorias = wabot_rr_enlace_pago_2nov($categorias, $ruta);
+    $categorias = wabot_rr_inicial_3nov($categorias, $ruta);
+    $categorias = wabot_rr_un_plan_3nov($categorias, $ruta);
+    $categorias = wabot_rr_precios_a2_4nov($categorias, $ruta);
+    $categorias = wabot_rr_elegir_plan_11nov($categorias, $ruta);
+    $categorias = wabot_rr_webcompleta_12nov($categorias, $ruta);
+    $categorias = wabot_rr_pago_unico_14nov($categorias, $ruta);
+    return $categorias;
+}
+
 function wabot_respuestas_rapidas_load() {
     wabot_ensure_dirs();
     $ruta = WABOT_DATA . '/respuestas-rapidas.json';
     $marcaNueva = WABOT_DATA . '/migrated/respuestas-rapidas-03oct';
     $crudo = is_file($ruta) ? (string)@file_get_contents($ruta) : '';
     $actual = $crudo !== '' ? wabot_respuestas_rapidas_normalizar(json_decode($crudo, true)) : null;
-    if (is_file($marcaNueva) && $actual !== null) return wabot_rr_pago_unico_14nov(wabot_rr_webcompleta_12nov(wabot_rr_elegir_plan_11nov(wabot_rr_precios_a2_4nov(wabot_rr_un_plan_3nov(wabot_rr_inicial_3nov(wabot_rr_enlace_pago_2nov(wabot_rr_dos_opciones_26oct(wabot_rr_pago_unico_26oct(wabot_rr_anual_24oct(wabot_rr_planes_17oct(wabot_rr_solo_las_que_usa_16oct(wabot_rr_precios_sin_repetir_04oct($actual, $ruta), $ruta), $ruta), $ruta), $ruta), $ruta), $ruta), $ruta), $ruta), $ruta), $ruta), $ruta), $ruta);
+    if (is_file($marcaNueva) && $actual !== null) return wabot_rr_catalogo_al_dia($actual, $ruta);
     $nuevas = wabot_rr_03oct_catalogo($actual ?? []);
     $jsonNuevo = json_encode($nuevas, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     if ($crudo !== '') {
@@ -1373,36 +1401,9 @@ function wabot_respuestas_rapidas_load() {
     }
     if (is_string($jsonNuevo) && wabot_json_guardar_atomico($ruta, $jsonNuevo)) {
         @file_put_contents($marcaNueva, date('c') . "\n");
-        return $nuevas;
+        return wabot_rr_catalogo_al_dia($nuevas, $ruta);
     }
     return $actual ?? $nuevas;
-    // El orden del 26-sep corre una sola vez: después, lo que Pablo borre o
-    // vuelva a mostrar desde la pestaña Respuestas queda como lo dejó.
-    $marca = WABOT_DATA . '/migrated/respuestas-rapidas-chats-26sep';
-    if (!is_file($ruta)) return wabot_respuestas_rapidas_detalle_2oct(wabot_respuestas_rapidas_precios_1oct(wabot_respuestas_rapidas_chats_26sep(wabot_respuestas_rapidas_default())));
-    $leido = json_decode((string)@file_get_contents($ruta), true);
-    $normalizado = wabot_respuestas_rapidas_normalizar($leido);
-    if ($normalizado === null) return wabot_respuestas_rapidas_detalle_2oct(wabot_respuestas_rapidas_precios_1oct(wabot_respuestas_rapidas_chats_26sep(wabot_respuestas_rapidas_default())));
-    $migrado = wabot_respuestas_rapidas_precios_26sep_noche(wabot_respuestas_rapidas_plan_landing_30k_26sep(wabot_respuestas_rapidas_plan_otros_40k_26sep(wabot_respuestas_rapidas_links_mensuales_25sep(wabot_respuestas_rapidas_precios_al_dia(wabot_respuestas_rapidas_textos_21sep(
-        wabot_respuestas_rapidas_planes_19sep(
-            wabot_respuestas_rapidas_completar_precios(wabot_respuestas_rapidas_migrar_legacy($normalizado))
-        )
-    ))))));
-    $ordenar = !is_file($marca);
-    if ($ordenar) $migrado = wabot_respuestas_rapidas_chats_26sep($migrado);
-    $migrado = wabot_respuestas_rapidas_precios_1oct($migrado);
-    // El detalle de las modalidades se suma una vez: si Pablo lo borra, no vuelve.
-    $marcaDetalle = WABOT_DATA . '/migrated/respuestas-rapidas-detalle-2oct';
-    $detalle = !is_file($marcaDetalle);
-    if ($detalle) $migrado = wabot_respuestas_rapidas_detalle_2oct($migrado);
-    $guardado = true;
-    if ($migrado !== $normalizado) {
-        $json = json_encode($migrado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-        $guardado = is_string($json) && wabot_json_guardar_atomico($ruta, $json);
-    }
-    if ($ordenar && $guardado) @file_put_contents($marca, date('c') . "\n");
-    if ($detalle && $guardado) @file_put_contents($marcaDetalle, date('c') . "\n");
-    return $migrado;
 }
 
 function wabot_respuestas_rapidas_save($valor) {

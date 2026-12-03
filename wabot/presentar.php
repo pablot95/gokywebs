@@ -58,7 +58,20 @@ function wabot_presentar_muestra(array $in, $cfg) {
         return ['ok' => true, 'enviado' => false, 'sin_chat' => true, 'slug' => $slug,
                 'textos' => $textos, 'textos_enviados' => array_fill(0, count($textos), false)];
     }
+    if (empty($in['auto'])) return wabot_presentar_en_chat($in, $cfg, $clave, $slug);
+    $lock = wabot_lock_tomar($clave);
+    if (!$lock) return ['aplazada' => true];
+    try {
+        return wabot_presentar_en_chat($in, $cfg, $clave, $slug);
+    } finally {
+        wabot_lock_soltar($lock);
+    }
+}
+
+function wabot_presentar_en_chat($in, $cfg, $clave, $slug) {
     $conv = wabot_conv_load($clave);
+    $auto = !empty($in['auto']);
+    if ($auto && !wabot_seguimiento_validar_envio($conv, $cfg, time(), 'entrega', 'presentar_demo')) return ['aplazada' => true];
 
     // Presentar manda la demo y cambia de etapa, pero el chat sigue en
     // manos de Pablo: nunca reactiva el bot por detrás. Con «Bot después de
@@ -105,6 +118,10 @@ function wabot_presentar_muestra(array $in, $cfg) {
         // Un respiro entre los dos: mandarlos pegados hace que Meta a veces
         // los entregue al revés, y el segundo no tiene sentido antes del link.
         if ($i > 0) sleep(1);
+        if ($auto && wabot_cola_tiene($clave)) {
+            if ($i === 0) return ['aplazada' => true];
+            break;
+        }
         if (!wabot_enviar($conv, $texto)) {
             // Sin el enlace confirmado, no enviar el pedido de feedback solo.
             if ($i === 0) break;
@@ -120,6 +137,7 @@ function wabot_presentar_muestra(array $in, $cfg) {
      * un número que nunca nos escribió (link simple, 2-nov) y, desde el mismo
      * día (Pablo), también el que escribió hace más de 24 h. Apagada hasta que
      * Meta la apruebe; mientras, sigue el aviso de mandarla a mano. */
+    if ($auto && $fueraVentana && wabot_cola_tiene($clave)) return ['aplazada' => true];
     $porPlantilla = $fueraVentana && wabot_enviar_plantilla($conv, 'presentar_demo', $cfg);
     if ($porPlantilla) {
         $conv['presentado_via_bot'] = true;
@@ -336,17 +354,29 @@ function wabot_presentar_auto_local_archivo() {
 }
 function wabot_presentar_auto_local_leer() {
     $f = wabot_presentar_auto_local_archivo();
-    $j = $f !== '' ? json_decode((string)@file_get_contents($f), true) : null;
-    return is_array($j) ? $j : [];
+    if ($f === '' || !file_exists($f)) return [];
+    $j = json_decode((string)@file_get_contents($f), true);
+    return is_array($j) ? $j : null;
 }
 function wabot_presentar_auto_local_guardar(array $local, $ahora) {
     $f = wabot_presentar_auto_local_archivo();
-    if ($f === '') return;
+    if ($f === '') return true;   // ejecución en memoria
     foreach ($local as $k => $v) if ($ahora - (int)($v['intento'] ?? 0) > 15 * 86400) unset($local[$k]);
-    wabot_json_guardar_atomico($f, $local);
+    return wabot_json_guardar_atomico($f, $local);
 }
 
 function wabot_presentar_auto_correr($cfg, $ahora = null, $propuestas = null, $presentar = null, $marcar = null, $hayDemo = null, $avisar = null, $demoTs = null) {
+    // El registro de intentos es compartido por toda la corrida, también entre chats distintos.
+    $lock = wabot_lock_tomar('presentacionesAutomaticas');
+    if (!$lock) return ['revisadas' => 0, 'presentadas' => 0, 'sin_enviar' => 0, 'esperando_demo' => 0, 'detalle' => [], 'ocupado' => true];
+    try {
+        return wabot_presentar_auto_procesar($cfg, $ahora, $propuestas, $presentar, $marcar, $hayDemo, $avisar, $demoTs);
+    } finally {
+        wabot_lock_soltar($lock);
+    }
+}
+
+function wabot_presentar_auto_procesar($cfg, $ahora = null, $propuestas = null, $presentar = null, $marcar = null, $hayDemo = null, $avisar = null, $demoTs = null) {
     $ahora = $ahora ?? time();
     $res = ['revisadas' => 0, 'presentadas' => 0, 'sin_enviar' => 0, 'esperando_demo' => 0, 'detalle' => []];
     // La del turno (sin hora elegida): apagada el 20-oct y prendida otra vez el 30-oct (Pablo:
@@ -363,6 +393,7 @@ function wabot_presentar_auto_correr($cfg, $ahora = null, $propuestas = null, $p
     $hayDemo = $hayDemo ?? 'wabot_presentar_hay_demo';
     $demoTs = $demoTs ?? 'wabot_presentar_demo_ts';
     $local = wabot_presentar_auto_local_leer();
+    if ($local === null) return $res + ['error' => 'No se pudo leer el registro de presentaciones'];
     $avisar = $avisar ?? function ($t, $c) { return wabot_push_enviar($t, $c, ['link' => 'https://www.gokywebs.com/admin/dashboard.html']); };
     // 2 días y no 7 (13-nov, Pablo): esta lectura corre cada media hora y gastaba la cuota de Firestore.
     $desde = max(strtotime(WABOT_PRESENTAR_AUTO_DESDE), $ahora - 2 * 86400);
@@ -448,13 +479,21 @@ function wabot_presentar_auto_correr($cfg, $ahora = null, $propuestas = null, $p
             continue;
         }
         $local[$id] = ['intento' => $ahora];
-        wabot_presentar_auto_local_guardar($local, $ahora);
+        if (!wabot_presentar_auto_local_guardar($local, $ahora)) {
+            return $res + ['error' => 'No se pudo registrar el intento de presentación'];
+        }
 
         $clienteId = wabot_presentar_id_nuevo();
         $envio = ($negocio === '' || $tel === '')
             ? ['error' => 'Falta teléfono o nombre del negocio: avisale la muestra a mano.']
             : $presentar(['tel' => $tel, 'negocio' => $negocio, 'nombre' => trim((string)($p['nombre'] ?? '')) ?: (string)($p['contacto_nombre'] ?? ''),
                           'tipo' => wabot_presentar_auto_tipo($p), 'cliente_id' => $clienteId, 'auto' => true]);
+        if (!empty($envio['aplazada'])) {
+            unset($local[$id]);
+            wabot_presentar_auto_local_guardar($local, $ahora);
+            $res['detalle'][] = ['id' => $id, 'estado' => 'aplazada'];
+            continue;
+        }
         $marca = [
             'ts' => gmdate('Y-m-d\TH:i:s\Z', $ahora),
             'turno' => gmdate('Y-m-d\TH:i:s\Z', $turno),

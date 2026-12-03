@@ -246,17 +246,23 @@ function wabot_sugerencia_enviar($clave, $id, array $finales, $envioId, $cfg) {
         $idCliente = wabot_sugerencia_ultimo_id_cliente($conv);
         foreach ((array)$s['mensajes'] as $i => $m) {
             $texto = trim((string)($finales[$i] ?? ''));
-            if ($texto === '') continue;
+            if ($texto === '') { $editada = true; continue; }
             /* Entre un mensaje y el siguiente, unos segundos con el "escribiendo…"
              * (Pablo, 9-oct: "que los 3 mensajes tengan un delay de 4 segundos
              * entre cada uno"), como los lee una persona. */
             if ($enviados) wabot_sugerencia_esperar($conv, $cfg, $idCliente);
+            if (wabot_cola_tiene($claveEnvio)) {
+                if ($enviados) wabot_sugerencia_cerrar_envio($conv, $s, $enviados, $editada, $cfg, 'parcial');
+                return ['ok' => false, 'enviados' => count($enviados), 'desactualizada' => true, 'error' => 'Llegó otro mensaje. Revisá la charla antes de seguir.'];
+            }
             $efecto = (string)($m['efecto'] ?? 'texto');
             if ($texto !== trim((string)$m['t'])) $editada = true;
             // Si Pablo cambió el mensaje, el efecto vale solo si el contenido sigue ahí.
             if ($efecto === 'formulario' && !wabot_texto_tiene_link_form($texto)
                 && !(function_exists('wabot_texto_pide_datos_demo') && wabot_texto_pide_datos_demo($texto, $cfg))) $efecto = 'texto';
-            if ($efecto === 'planes') { $v = wabot_comercial_montos_de_texto($texto); if ($v['mensual'] === '' || ($v['anual'] === '' && $v['unico'] === '' && $v['inicial'] === '')) $efecto = 'texto'; }
+            if ($efecto === 'planes' && $texto !== trim((string)$m['t'])) {
+                $efecto = array_filter(wabot_comercial_montos_ofrecidos($texto)) ? 'planes_editados' : 'texto';
+            }
             if ($efecto === 'oferta' && !wabot_comercial_texto_es_oferta($texto, $cfg)) $efecto = 'texto';
             $idEnvio = $envioId !== '' ? $envioId . '-' . $i : '';
             if (!wabot_panel_envio_marcar($claveEnvio, $texto, $idEnvio)) { $repetidos++; continue; }

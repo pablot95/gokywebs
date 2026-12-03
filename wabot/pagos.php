@@ -52,7 +52,7 @@
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/push.php';
 require_once __DIR__ . '/presentar.php';   // el token de Firestore con la cuenta de servicio
-require_once __DIR__ . '/ab-precios.php';  // el grupo de la prueba de precios (seguimiento.php no lo carga)
+require_once __DIR__ . '/comercial.php';
 
 const WABOT_PAGOS_DIAS = 3;            // cuántos días atrás se buscan pagos en MP en cada corrida
 const WABOT_PAGOS_LINK_HORAS = 72;     // un link de pago mandado hace menos de esto cuenta para el cruce
@@ -332,6 +332,15 @@ function wabot_pagos_montos_esperados($conv, $cfg) {
     $out = [];
     if ($n($v['mensualidad'] ?? '') > 0) $out['mensual'] = $n($v['mensualidad']);
     if ($n($v['sena'] ?? '') > 0) $out['anual'] = $n($v['sena']);
+    $cot = wabot_comercial_cotizacion_particular($conv, $cfg);
+    if (!empty($conv['comercial_dos_webs']) || $cot) {
+        // Un alias no especifica la seña. Para un trato particular solo cruzamos importes conocidos.
+        if (!empty($conv['comercial_dos_webs'])) return [];
+        $montos = [];
+        if ($n($cot['inicial'] ?? '') > 0) $montos['inicial'] = $n($cot['inicial']);
+        elseif ($n($cot['mensual'] ?? '') > 0) $montos['mensual'] = $n($cot['mensual']);
+        return $montos;
+    }
     /* La seña del pago único y el pago inicial del modelo B valen lo mismo
      * ($80.000 / $100.000): con el alias y sin modalidad elegida, el grupo de
      * la prueba de precios dice cuál es (el B no tiene pago único de lista). */
@@ -801,7 +810,10 @@ function wabot_pago_confirmar(&$conv, array $pago, $modalidad, $cfg, array $deps
     // Meta: la compra, si el chat vino de un anuncio.
     $resultado['capi'] = function_exists('wabot_capi_compra') ? wabot_capi_compra($conv, $conv['pago_monto'], $cfg) : 'sin_funcion';
 
-    if ($onboarding) {
+    if (!empty($conv['humano_pedido_ts']) || wabot_cola_tiene(wabot_conversation_key($conv))) {
+        $conv['handoff_pendiente'] = true;
+        $conv['pago_recibido_omitido'] = 'chat_pendiente';
+    } elseif ($onboarding) {
         // Con el onboarding prendido en Ajustes: el bot pide lo que falta (onboarding.php).
         $resultado['mensajes'] = (array)wabot_onboarding_iniciar($conv, $cfg, $ahora, $deps);
     } else {
@@ -821,10 +833,10 @@ function wabot_pago_confirmar(&$conv, array $pago, $modalidad, $cfg, array $deps
     $como = ['suscripcion' => 'suscripción de MP', 'checkout' => 'link de MP', 'transferencia' => 'transferencia', 'transferencia_mp' => 'transferencia desde MP', 'manual' => 'confirmado a mano'][$conv['pago_tipo']] ?? $conv['pago_tipo'];
     $cuerpo = 'Pagó ' . wabot_pagos_monto_texto($conv['pago_monto']) . ' (' . wabot_pagos_modalidad_label($modalidad) . ', ' . $como . ').'
         . ($conv['pago_firestore'] === 'ok' ? ' Ya figura como cliente en el admin.' : ' OJO: no se pudo pasar a Cliente en el admin; hacelo a mano.')
-        . ($onboarding
+        . (($conv['pago_recibido_omitido'] ?? '') === 'chat_pendiente' ? ' El chat está pendiente de atención.' : ($onboarding
             ? ($resultado['mensajes'] ? ' El bot ya le pidió lo que falta.' : '')
             : ($resultado['mensajes'] ? ' Le mandé el «Genial, recibido» y el bot se calló: seguís vos desde tu número.'
-                : (($conv['pago_recibido_omitido'] ?? '') === 'pablo_escribio' ? ' No le mandé el «Genial, recibido» porque ya le escribiste vos. El bot ya no contesta en ese chat.' : ' No le pude mandar el «Genial, recibido» (ventana de WhatsApp cerrada): escribile vos. El bot ya no contesta en ese chat.')));
+                : (($conv['pago_recibido_omitido'] ?? '') === 'pablo_escribio' ? ' No le mandé el «Genial, recibido» porque ya le escribiste vos. El bot ya no contesta en ese chat.' : ' No le pude mandar el «Genial, recibido» (ventana de WhatsApp cerrada): escribile vos. El bot ya no contesta en ese chat.'))));
     /* Confirmado a mano desde el panel y todo salió bien: Pablo ya lo sabe, no se le avisa
      * (2-nov: solo lo que pide algo de él). Lo que entra solo por MP, o lo que falló, sí. */
     $sabido = ($conv['pago_tipo'] ?? '') === 'manual' && $conv['pago_firestore'] === 'ok';
@@ -883,6 +895,11 @@ function wabot_pago_recibido_enviar(&$conv, $cfg, $ahora, array $deps = []) {
         return [];
     }
     $enviar = $deps['enviar'] ?? function (&$c, $t) { return wabot_enviar($c, $t); };
+    if (!empty($conv['humano_pedido_ts']) || wabot_cola_tiene(wabot_conversation_key($conv))) {
+        $conv['pago_recibido_omitido'] = 'chat_pendiente';
+        $conv['handoff_pendiente'] = true;
+        return [];
+    }
     if (!$enviar($conv, $texto)) return [];
     wabot_conv_transcript($conv, 'bot', $texto);
     $conv['pago_recibido_ts'] = (int)$ahora;

@@ -48,6 +48,14 @@ if (php_sapi_name() !== 'cli') {
     header('Content-Type: application/json; charset=utf-8');
 }
 
+// Renovaciones, reportes y avisos comparten registros por corrida. Otra invocación espera al siguiente cron.
+$lockSeguimiento = wabot_lock_tomar('cronSeguimiento');
+if (!$lockSeguimiento) {
+    echo json_encode(['ocupado' => true]);
+    return;
+}
+register_shutdown_function('wabot_lock_soltar', $lockSeguimiento);
+
 // 2-dic: hasta que Meta apruebe las plantillas de cobro con Alias / CVU / Nombre, se pregunta cada
 // media hora; con las cuatro aprobadas, esta misma pasada ya las usa (plantillas-cobro-datos.php).
 try {

@@ -250,8 +250,8 @@ const WABOT_PLANTILLAS_COBRO_VIEJAS = [
         'texto' => 'Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir al alias gokywebs en los próximos 7 días así la web sigue en línea sin cortes. Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!'],
 ];
 
-function wabot_config_load() {
-    wabot_ensure_dirs();
+function wabot_config_load($soloLectura = false) {
+    if (!$soloLectura) wabot_ensure_dirs();
     require_once __DIR__ . '/textos.php';
     $cfg = wabot_textos_default();
     $raw = @file_get_contents(WABOT_DIR . '/bot-config.json');
@@ -259,7 +259,7 @@ function wabot_config_load() {
     /* 3-nov (Pablo): «el bot se calla después de dar la demo». Se apaga una sola vez el
      * «Bot después de la demo» guardado; si después lo vuelve a prender desde Ajustes, queda. */
     $marcaPostdemo = WABOT_DATA . '/migrated/postdemo-apagado-3nov';
-    if (is_array($guardado) && !empty($guardado['bot_postdemo_activo']) && !is_file($marcaPostdemo) && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
+    if (is_array($guardado) && !empty($guardado['bot_postdemo_activo']) && !is_file($marcaPostdemo) && !$soloLectura && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
         $guardado['bot_postdemo_activo'] = false;
         $json = json_encode($guardado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         if (is_string($json) && wabot_json_guardar_atomico(WABOT_DIR . '/bot-config.json', $json)) @file_put_contents($marcaPostdemo, date('c') . "\n");
@@ -270,7 +270,7 @@ function wabot_config_load() {
      * lo vuelve a prender desde Ajustes, queda. */
     $marcaPagos = WABOT_DATA . '/migrated/pagos-auto-apagado-6nov';
     if (is_array($guardado) && (!array_key_exists('pagos_auto', $guardado) || !empty($guardado['pagos_auto']) || !empty($guardado['onboarding_activo']))
-        && !is_file($marcaPagos) && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
+        && !is_file($marcaPagos) && !$soloLectura && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
         $guardado['pagos_auto'] = false;
         $guardado['onboarding_activo'] = false;
         $json = json_encode($guardado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
@@ -281,7 +281,7 @@ function wabot_config_load() {
      * Se apaga una sola vez el recordatorio guardado; si lo vuelve a prender desde Ajustes, queda. */
     $marcaFormRec = WABOT_DATA . '/migrated/form-recordatorio-apagado-6nov';
     if (is_array($guardado) && (!array_key_exists('form_recordatorio_activo', $guardado) || !empty($guardado['form_recordatorio_activo']))
-        && !is_file($marcaFormRec) && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
+        && !is_file($marcaFormRec) && !$soloLectura && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
         $guardado['form_recordatorio_activo'] = false;
         $json = json_encode($guardado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         if (is_string($json) && wabot_json_guardar_atomico(WABOT_DIR . '/bot-config.json', $json)) @file_put_contents($marcaFormRec, date('c') . "\n");
@@ -292,7 +292,7 @@ function wabot_config_load() {
      * desde Ajustes, queda. */
     $marcaOferta = WABOT_DATA . '/migrated/oferta-entrega-apagado-8nov';
     if (is_array($guardado) && (!array_key_exists('oferta_entrega_seguimiento_activo', $guardado) || !empty($guardado['oferta_entrega_seguimiento_activo']))
-        && !is_file($marcaOferta) && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
+        && !is_file($marcaOferta) && !$soloLectura && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
         $guardado['oferta_entrega_seguimiento_activo'] = false;
         $json = json_encode($guardado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         if (is_string($json) && wabot_json_guardar_atomico(WABOT_DIR . '/bot-config.json', $json)) @file_put_contents($marcaOferta, date('c') . "\n");
@@ -303,7 +303,7 @@ function wabot_config_load() {
      * por ella cuando Pablo no le escribió al bot en 24 h); si después la apaga desde Plantillas, queda. */
     $marcaAvisoPablo = WABOT_DATA . '/migrated/aviso-pablo-activa-9nov';
     if (is_array($guardado) && is_array($guardado['plantillas']['aviso_pablo'] ?? null)
-        && empty($guardado['plantillas']['aviso_pablo']['activa']) && !is_file($marcaAvisoPablo) && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
+        && empty($guardado['plantillas']['aviso_pablo']['activa']) && !is_file($marcaAvisoPablo) && !$soloLectura && empty($GLOBALS['WABOT_TEST_SIN_RED'])) {
         $guardado['plantillas']['aviso_pablo']['activa'] = true;
         $json = json_encode($guardado, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         if (is_string($json) && wabot_json_guardar_atomico(WABOT_DIR . '/bot-config.json', $json)) @file_put_contents($marcaAvisoPablo, date('c') . "\n");
@@ -316,6 +316,8 @@ function wabot_config_load() {
             }
         }
     }
+    $cfg['ultima_llamada_activa'] = false;
+    $cfg['seguimiento_min_horas'] = wabot_seguimiento_min_horas($cfg);
     /* 1-dic: el resumen mensual guardado en Ajustes todavía apunta a la plantilla vieja de Meta,
      * la que tiene «🛠️ Errores: {{6}}» fijo. Esa no se vuelve a usar: pasa a la nueva sin
      * errores (nombre, variables y texto), con lo prendido/apagado como estaba guardado. */
@@ -2231,7 +2233,8 @@ function wabot_conv_reset_si_vieja(&$conv, $cfg, $ahora = null) {
     if (!empty($conv['presentado_ts']) || !empty($conv['control_manual'])
         || !empty($conv['postprecio_auto']) || !empty($conv['postprecio_derivacion'])
         // Ni al que ya pagó (1-nov): el bot le está pidiendo lo que falta para la web.
-        || !empty($conv['pago_confirmado_ts'])) return false;
+        || !empty($conv['pago_confirmado_ts']) || !empty($conv['pago_avisado_ts'])
+        || wabot_retomar_activo($conv, $ahora)) return false;
 
     foreach (['tipo','descripcion','brief','colores','colores_hex','referencia','cierre',
               'sistema_problema','sistema_actual','sistema_usuarios','ultimo_bot','productos_cantidad',
@@ -5383,6 +5386,16 @@ function wabot_planes_paginas_de($tipo, $conv, $cfg) {
     $paginas = wabot_planes_paginas()[(string)$tipo] ?? null;
     if ($paginas === null || !function_exists('wabot_precio_vigente')) return $paginas;
     $v = wabot_precio_vigente($conv, $cfg, $tipo);
+    if (!empty($conv['comercial_dos_webs'])) return null;
+    if (!empty($v['presupuesto_especial'])) {
+        $cot = wabot_comercial_cotizacion_particular($conv, $cfg);
+        $paginas = [];
+        foreach (['mensual', 'anual', 'unico'] as $modalidad) {
+            $pagina = wabot_comercial_pagina_particular($cot, $modalidad, $cfg);
+            if ($pagina !== '') $paginas[$modalidad] = ['pagina' => $pagina, 'monto' => $cot[$modalidad]];
+        }
+        return $paginas;
+    }
     foreach (['mensual' => 'mensualidad', 'anual' => 'precio', 'unico' => 'precio_unico'] as $modalidad => $campo) {
         $n = wabot_monto_a_numero($v[$campo] ?? '');
         if (!isset($paginas[$modalidad]) || $n <= 0 || $n % 1000 !== 0 || $n === wabot_monto_a_numero($paginas[$modalidad]['monto'])) continue;
@@ -5406,7 +5419,7 @@ function wabot_planes_paginas_corresponde($tipo, $conv, $cfg, $modalidades = ['m
     // Desde el 3-oct el detalle lista mensual y anual; el pago único se mira solo cuando es el elegido.
     $campos = array_intersect_key(['mensual' => 'mensualidad', 'anual' => 'precio', 'unico' => 'precio_unico'], array_flip((array)$modalidades));
     foreach ($campos as $modalidad => $campo) {
-        if (!is_file(__DIR__ . '/../pago/' . $paginas[$modalidad]['pagina'] . '/index.html')) return false;
+        if (!isset($paginas[$modalidad]) || !is_file(__DIR__ . '/../pago/' . $paginas[$modalidad]['pagina'] . '/index.html')) return false;
         if (wabot_monto_a_numero($v[$campo] ?? '') !== wabot_monto_a_numero($paginas[$modalidad]['monto'])) return false;
     }
     return true;
@@ -7053,6 +7066,7 @@ function wabot_form_recordatorio_correr($cfg, $ahora = null) {
             if (!wabot_form_recordatorio_corresponde($cv, $cfg, $ahora)) continue;
             $texto = wabot_form_recordatorio_texto_auto($cv, $cfg, $ahora);
             // Una sola vez por link, salga o no: un rechazo de Meta no se reintenta.
+            if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'form_recordatorio')) { wabot_conv_save($cv); continue; }
             $cv['form_recordatorio_auto_ts'] = $ahora;
             if ($texto !== '' && wabot_enviar($cv, $texto)) {
                 $cv['auto_ultimo_ts'] = $ahora;
@@ -7154,6 +7168,7 @@ function wabot_form_confirmacion_correr($cfg, $ahora = null) {
             if (!wabot_form_confirmacion_corresponde($cv, $cfg, $ahora)) continue;
             $texto = wabot_form_confirmacion_texto($cv, $cfg, $ahora);
             // Una sola vez por formulario, salga o no: un rechazo de Meta no se reintenta.
+            if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'entrega', 'form_confirmacion')) { wabot_conv_save($cv); continue; }
             $cv['form_confirmacion_auto_ts'] = $ahora;
             if ($texto !== '' && wabot_enviar($cv, $texto)) {
                 $cv['auto_ultimo_ts'] = $ahora;
@@ -7234,6 +7249,7 @@ function wabot_oferta_entrega_seguimiento_correr($cfg, $ahora = null) {
             if (!wabot_oferta_entrega_seguimiento_corresponde($cv, $cfg, $ahora)) continue;
             $texto = trim((string)($cfg['oferta_entrega_seguimiento'] ?? ''));
             // Una sola vez, salga o no: un rechazo de Meta no se reintenta.
+            if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'oferta', 'oferta_entrega_seguimiento')) { wabot_conv_save($cv); continue; }
             $cv['oferta_entrega_seguimiento_ts'] = $ahora;
             if ($texto !== '' && wabot_enviar($cv, $texto)) {
                 $cv['auto_ultimo_ts'] = $ahora;
@@ -7250,51 +7266,9 @@ function wabot_oferta_entrega_seguimiento_correr($cfg, $ahora = null) {
     return $res;
 }
 
-/* ───────────── Última llamada antes de que cierre la ventana ─────────────
- *
- * El que vio el precio, siguió hablando y no llegó a pedir la demo es el lead
- * más caliente que se pierde. A las 23 h del último mensaje del cliente queda
- * apenas una hora de la ventana de 24 h de Meta: es la última oportunidad de
- * escribirle sin una plantilla aprobada, así que sale un solo mensaje ahí.
- *
- * Es distinto del seguimiento de 3 h: aquel empuja, este es el aviso final.
- */
+// Punto de compatibilidad para el panel y las suites. El aviso de las 23 h fue retirado.
 function wabot_ultima_llamada_corresponde($cv, $cfg, $ahora = null) {
-    if (wabot_seguimiento_finalizado($cv)) return false;
-    $ahora = $ahora ?? time();
-    if (empty($cfg['activo']) || empty($cfg['ultima_llamada_activa'])) return false;
-    if (!empty($cv['ultima_llamada_enviada']) || !empty($cv['seguimiento_bloqueado'])) return false;
-    if (!empty($cv['bot_off']) || !empty($cv['archivado'])) return false;
-    if ((int)($cv['pausado_hasta'] ?? 0) > $ahora || wabot_retomar_activo($cv, $ahora)) return false;
-    // Con una duda esperando a Pablo, o un "te aviso" del mismo día, este
-    // aviso también es perseguir: mismas reglas que el seguimiento común.
-    if (!empty($cv['handoff_pendiente'])) return false;
-    if (wabot_mismo_dia_ar((int)($cv['aviso_prometido_ts'] ?? 0), $ahora)) return false;
-    if (wabot_auto_reciente($cv, $ahora)) return false;
-    /* Con el formulario mandado y su recordatorio todavía pendiente, primero va
-     * el recordatorio (Ignacio, 26-oct: dijo "Bueno" a la demo a las 07:32 y a
-     * las 19:00, con la marca de 23 h adelantada por caer de noche, recibió "Te
-     * escribo por última vez…" en vez de "¿pudiste completar el formulario?"). */
-    if (!empty($cfg['form_recordatorio_activo']) && (int)($cv['form_link_mandado_ts'] ?? 0) > 0
-        && (int)($cv['form_completado_ts'] ?? 0) <= 0 && empty($cv['lead_creado'])
-        && (int)($cv['form_recordatorio_auto_ts'] ?? 0) < (int)$cv['form_link_mandado_ts']) return false;
-    // Solo los que mostraron interés y no cerraron nada, o los que escribieron
-    // y no llegaron al precio (2-oct).
-    if (!wabot_conv_interesado($cv) && !wabot_conv_sin_precio_seguible($cv)) return false;
-    /* 2-dic: el «Te escribo por última vez por lo de la web…» al que ya tenía el precio se eliminó
-     * (salía a las 11-19 h, también a quien había dicho «cuando tenga el dinero» o «lo hablo con mi
-     * socio»). Al que tiene precio no le sale ningún texto genérico: quedan las plantillas de las 18 h. */
-    if (!empty($cv['precio_dado'])) return false;
-    // El contexto manda (contexto-comercial.php): rechazo, fecha pedida, evaluación, pedido de una
-    // persona, pago, Pablo en la charla o menos de seguimiento_min_horas desde su último mensaje.
-    if (wabot_seguimiento_freno($cv, $cfg, $ahora, 'texto') !== '') return false;
-    // El último tiene que haber sido el bot: si el cliente escribió después, la
-    // charla está viva y no corresponde un aviso de cierre.
-    $t = (array)($cv['transcript'] ?? []);
-    $ult = end($t);
-    if (!$ult || ($ult['q'] ?? '') !== 'bot') return false;
-
-    return wabot_cerca_del_cierre($cfg, (int)($cv['ultimo_cliente_ts'] ?? 0), (float)($cfg['ultima_llamada_horas'] ?? 23), $ahora);
+    return false;
 }
 
 /**
@@ -7355,42 +7329,7 @@ function wabot_ultimo_momento_habil($cfg, $t) {
 }
 
 function wabot_ultima_llamada_correr($cfg, $ahora = null) {
-    $ahora = $ahora ?? time();
-    $res = ['revisadas' => 0, 'enviados' => 0, 'detalle' => []];
-
-    foreach (glob(WABOT_DATA . '/conv/*.json') ?: [] as $f) {
-        $clave = basename($f, '.json');
-        if (stripos($clave, 'TEST') !== false) continue;
-        $cv = wabot_conv_load($clave);
-        if (!wabot_ultima_llamada_corresponde($cv, $cfg, $ahora)) continue;
-        $res['revisadas']++;
-
-        $lock = wabot_lock_tomar($clave);
-        if (!$lock) continue;
-        try {
-            $cv = wabot_conv_load($clave);
-            if (!wabot_ultima_llamada_corresponde($cv, $cfg, $ahora)) continue;
-            // Justo antes de mandar, con la charla recién releída: si algo cambió, no sale.
-            if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'texto', 'sin_precio')) { wabot_conv_save($cv); continue; }
-            // Solo queda el aviso al que no llegó al precio (texto de Pablo, 2-oct); el genérico se eliminó.
-            $texto = wabot_seguimiento_sin_precio_texto($cv, $cfg, $ahora);
-            $texto = wabot_salida_emisor_texto($texto, $cv, $cfg);
-            if ($texto === '') continue;
-            $cv['ultima_llamada_ts'] = $ahora;
-            if (wabot_enviar($cv, $texto)) {
-                $cv['ultima_llamada_enviada'] = true;
-                $cv['auto_ultimo_ts'] = $ahora;
-                wabot_conv_transcript($cv, 'bot', $texto);
-                $res['enviados']++;
-                $res['detalle'][] = $clave;
-            }
-            wabot_conv_save($cv);
-            wabot_log('ultima_llamada', ['clave' => $clave]);
-        } finally {
-            wabot_lock_soltar($lock);
-        }
-    }
-    return $res;
+    return ['revisadas' => 0, 'enviados' => 0, 'detalle' => []];
 }
 
 /* ─────────────────── Plantillas automáticas de seguimiento ────────────── */
@@ -7405,7 +7344,7 @@ function wabot_plantilla_auto_activa($clave, $cfg) {
     return $p !== null && (!array_key_exists('automatico', $p) || !empty($p['automatico']));
 }
 
-function wabot_plantillas_auto_contacto_ok($cv, $ahora) {
+function wabot_plantillas_auto_contacto_ok($cv, $ahora, $cfg = null) {
     if (wabot_seguimiento_finalizado($cv)) return false;
     if (!empty($cv['postprecio_derivacion']) || !empty($cv['postprecio_auto'])) return false;
     if (wabot_canal($cv) !== 'whatsapp' || !empty($cv['archivado'])) return false;
@@ -7414,7 +7353,7 @@ function wabot_plantillas_auto_contacto_ok($cv, $ahora) {
     if (!empty($cv['contexto_consulta']) || !empty($cv['pago_avisado_ts']) || !empty($cv['pago_confirmado_ts'])) return false;
     if ((int)($cv['pausado_hasta'] ?? 0) > $ahora || wabot_retomar_activo($cv, $ahora)) return false;
     // 2-dic: rechazo, pedido de una persona, «lo hablo con mi socio» o un pago frenan también las plantillas.
-    if (wabot_seguimiento_freno($cv, null, $ahora, 'plantilla') !== '') return false;
+    if (wabot_seguimiento_freno($cv, $cfg, $ahora, 'plantilla') !== '') return false;
     return true;
 }
 
@@ -7438,7 +7377,7 @@ function wabot_confirmacion_demo_corresponde($cv, $cfg, $ahora = null) {
     if ((int)$cv['presentado_ts'] < wabot_plantillas_auto_desde_ts()) return false;
     if (empty($cv['presentado_via_bot']) || !empty($cv['favorito']) || !empty($cv['presentado_confirmado'])) return false;
     if (!empty($cv['confirmacion_demo_auto_intento_ts'])) return false;
-    if (!wabot_plantillas_auto_contacto_ok($cv, $ahora)) return false;
+    if (!wabot_plantillas_auto_contacto_ok($cv, $ahora, $cfg)) return false;
     if (wabot_auto_reciente($cv, $ahora)) return false;
     if (wabot_presentada_nivel($cv) !== 'sin_respuesta') return false;
     if (wabot_ultimo_cliente_ts($cv) > (int)$cv['presentado_ts']) return false;
@@ -7452,7 +7391,7 @@ function wabot_seguimiento_interesado_corresponde($cv, $cfg, $ahora = null) {
     if (empty($cv['favorito']) || (int)($cv['favorito_ts'] ?? 0) < wabot_plantillas_auto_desde_ts()) return false;
     $plantilla = wabot_seguimiento_interesado_plantilla($cv);
     if ($plantilla === '' || !wabot_plantilla_auto_activa($plantilla, $cfg)) return false;
-    if (!wabot_plantillas_auto_contacto_ok($cv, $ahora)) return false;
+    if (!wabot_plantillas_auto_contacto_ok($cv, $ahora, $cfg)) return false;
     if (wabot_auto_reciente($cv, $ahora)) return false;
     $ultimo = wabot_ultimo_mensaje_ts($cv);
     /* Prometió una fecha ("te hablo el martes") y no volvió a escribir: sale a los
@@ -7499,6 +7438,12 @@ function wabot_plantillas_auto_correr($cfg, $ahora = null) {
             $cv[$intentoCampo] = $ahora;
             if (!wabot_conv_save($cv)) { $res['fallidos']++; continue; }
 
+            // El webhook puede encolar incluso mientras se guarda el intento bajo el candado.
+            if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'plantilla', 'plantilla_' . $tipo)) {
+                unset($cv[$intentoCampo]);
+                wabot_conv_save($cv);
+                continue;
+            }
             $resultado = $tipo === 'demo'
                 ? wabot_template_72h_enviar($cv, $cfg)
                 : wabot_template_interesado_enviar($cv, $cfg);

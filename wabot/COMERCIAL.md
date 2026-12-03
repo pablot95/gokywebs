@@ -314,12 +314,10 @@ seguimientos lo consultan dos veces: al decidir si corresponde y justo antes de 
 | Sin fecha acordada | — | nada sale antes de `seguimiento_min_horas` (24) desde su último mensaje |
 
 - Lo que se frenó queda en `seguimiento_frenado` (cuál y por qué) y en el log `seguimiento_frenado`.
-- **«Te escribo por última vez» ya no existe**: con el precio dado no sale ningún aviso de texto. Queda
-  el aviso al que no llegó al precio y las plantillas de las 18 h (72 h después de la demo, 4 días).
-  Con las 24 h de fábrica, el aviso de texto no entra en la ventana de Meta; para recuperarlo hay que
-  bajar `seguimiento_min_horas`.
-- El recordatorio de los datos («Pudiste juntar los datos?», 2-dic) no usa las 24 h: sí respeta el no,
-  la fecha, el «lo hablo con mi socio», el pedido de una persona, el pago y el «sin apuro» de Pablo.
+- El aviso de texto de las 23 h está apagado incluso con una configuración anterior. El mínimo configurable es de 24 h.
+- La petición de no recibir mensajes se conserva aunque el cliente vuelva a consultar. Una consulta comercial puede reabrir un rechazo por precio.
+- La ficha de demo puede armarse en silencio con lo que ya se sabe. El acuse de material recibido y la confirmación de datos completos respetan los frenos del chat. Pedir datos faltantes también respeta el mínimo y la ventana del canal. Si la ventana cerró, queda pendiente para Pablo.
+- Antes de un envío automático se comprueba si entraron mensajes que el webhook todavía no incorporó a la charla.
 - Un «ok», «gracias» o un pulgar no acepta la demo si antes dijo que lo iba a ver, si quiere mirar
   ejemplos primero, o si lo último que le pasamos fue otro precio (ahí se le pregunta si quiere la demo).
 - **Precios** (`comercial.planes_orden = 'mensual'`): a una consulta nueva, un solo mensaje que arranca
@@ -332,17 +330,18 @@ seguimientos lo consultan dos veces: al decidir si corresponde y justo antes de 
   proyecto, los valores de referencia de los dos alcances y una pregunta concreta (`precio_referencia`).
 - **Presupuesto especial**: lo que Pablo pasa a mano fuera de lista (`wabot_presupuesto_especial`) no
   se reemplaza por el de lista ni se completa con un pago único que él no nombró. Si pide el precio
-  otra vez, se repite el suyo; si pide otra cotización, la ve Pablo.
+  otra vez, se repite el suyo; si pide otra cotización, la ve Pablo. Una sola modalidad ofrecida ya es un presupuesto. Si una tienda tiene un descuento que coincide con el precio del sitio sin panel, o se acordó otra seña, el enlace de cobro queda para Pablo. El panel y el bot comprueban modalidad, alcance e importe.
+- El cliente puede pasar sus propias imágenes. En webs con panel puede cambiarlas y cuenta con un video tutorial. En tienda también gestiona productos, pedidos y stock. El plan mensual incluye soporte.
 - **Modelo 1 / 2** después de la demo: se anota el modelo, pero no es avanzar ni pedir el pago.
 - **Ejemplos por rubro**: salen de `portfolio/data.js` (`wabot_ejemplos_buscar`), solo trabajos
   `online` con link propio. Si no hay de ese rubro se dice eso, sin afirmar que nunca se hizo. Las
   frases del modelo sobre si se hizo o no una web de un rubro no salen.
 - **Estado comercial** (`wabot_estado_comercial`): se calcula con lo que la charla ya guarda, sin
-  campos nuevos que migrar. Doce estados, de «Consulta pendiente de calificar» a «Pago confirmado /
+  campos nuevos que migrar. Incluye «Evaluación pendiente de retomar» al vencer el plazo. Los estados van de «Consulta pendiente de calificar» a «Pago confirmado /
   desarrollo».
 - **Charlas que ya estaban en curso**: las señales se anotan al entrar cada mensaje, así que las de
-  antes de publicar no las tienen. `php wabot/contexto-repaso.php` relee los últimos 7 días y muestra
-  qué anotaría (en seco); con `aplicar` las anota. No manda ni cancela nada: lo pendiente lo frena cada
+  antes de publicar no las tienen. `php wabot/contexto-repaso.php` relee todas las conversaciones, incluidas las antiguas con seguimientos pendientes, y muestra
+  qué anotaría en seco. Con `dias=N` se acota por modificación. Con `aplicar` las anota. No manda ni cancela nada: lo pendiente lo frena cada
   cron en su validación de antes de mandar.
 - Los detectores (`wabot_ctx_rechazo`, `wabot_ctx_evalua`, `wabot_ctx_pide_humano`,
   `wabot_ctx_pablo_espera`) son angostos a propósito y se ajustaron con las frases reales de la

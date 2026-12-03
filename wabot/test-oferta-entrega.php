@@ -32,9 +32,9 @@ function oe_conv($horas, $extra = [], $ultimas = null) {
 caso('detecta la oferta de Pablo', wabot_texto_es_oferta_entrega($oferta));
 caso('y no confunde otro mensaje', !wabot_texto_es_oferta_entrega('La demo es gratis. Es un primer diseño de tu propia página'));
 
-// 2-dic: sin una fecha acordada no sale ningún seguimiento antes de seguimiento_min_horas (24 de fábrica). $cfg0 lo pone en 0 para probar la cuenta de las 23 h, que sigue igual.
+// Incluso con el mínimo antiguo en cero el piso efectivo es de 24 h.
 $cfg0 = array_merge($cfg, ['seguimiento_min_horas' => 0]);
-caso('a las 23 h sin respuesta, corresponde', wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2), $cfg0, $ahora));
+caso('a las 23 h sin respuesta sigue vigente el mínimo', !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2), $cfg0, $ahora));
 caso('y con las 24 h de fábrica, no sale', !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2), $cfg, $ahora));
 caso('antes de las 23 h, no', !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(20), $cfg, $ahora));
 caso('con la ventana cerrada, no', !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.8), $cfg, $ahora));
@@ -43,8 +43,8 @@ caso('si el cliente contestó después de la oferta, no',
     !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2, [], [['humano', $oferta], ['cliente', 'lo pienso']]), $cfg, $ahora));
 caso('si lo último no fue la oferta (le mandé otra cosa sin oferta), no',
     !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2, [], [['humano', 'Cualquier duda avisame']]), $cfg, $ahora));
-caso('si después de la oferta le mandé algo más, igual cuenta',
-    wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2, [], [['humano', $oferta], ['humano', 'Te lo armamos sin costo']]), $cfg0, $ahora));
+caso('si después de la oferta mandé algo más, tampoco corresponde a las 23 h',
+    !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2, [], [['humano', $oferta], ['humano', 'Te lo armamos sin costo']]), $cfg0, $ahora));
 caso('una sola vez', !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2, ['oferta_entrega_seguimiento_ts' => $ahora - 86400]), $cfg, $ahora));
 caso('no si otro automático salió hace poco', !wabot_oferta_entrega_seguimiento_corresponde(oe_conv(23.2, ['auto_ultimo_ts' => $ahora - 3600]), $cfg, $ahora));
 foreach ([
@@ -63,7 +63,7 @@ $ul = conv_nueva('999TEST999', ['fase' => 'reconocimiento', 'ultimo_cliente_ts' 
     ['q' => 'cliente', 't' => 'Hola, quiero una página web', 'ts' => $ahora - 23.2 * 3600],
     ['q' => 'bot', 't' => 'Te consulto, qué productos vendés?', 'ts' => $ahora - 23.2 * 3600 + 30],
 ]]);
-caso('la última llamada (al que no llegó al precio) sigue saliendo a las 23 h si se baja el mínimo', wabot_ultima_llamada_corresponde($ul, $cfg0, $ahora));
+caso('una configuración vieja no recupera la última llamada', !wabot_ultima_llamada_corresponde($ul, $cfg0, $ahora));
 $ul['ultimo_cliente_ts'] = $ahora - 20 * 3600;
 caso('…y no antes', !wabot_ultima_llamada_corresponde($ul, $cfg, $ahora));
 
