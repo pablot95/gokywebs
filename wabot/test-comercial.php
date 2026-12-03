@@ -368,6 +368,13 @@ caso('«👍 si» después de «lo ablo con mi colega y te avisamos» no pide lo
 [$r, $c] = $david(['accion' => 'formulario', 'solucion' => 'web', 'intencion' => 'acepta']);
 caso('…tampoco si el modelo lo lee como aceptación', $r === [] && empty($c['link_form_enviado']), json_encode($r, JSON_UNESCAPED_UNICODE));
 caso('lo mismo con un «Ok»', $r === [] && empty($c['link_form_enviado']), json_encode($r, JSON_UNESCAPED_UNICODE));
+// mar (3-dic, 09:33-09:35): «voy a estar avisándote» → «Dale, pensalo con calma» → «❤️ si»: le llegó «Para armar la demo necesito…».
+$c = cv_cotizada();
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'intencion' => 'posterga', 'mensajes' => ['Dale, pensalo con calma y cuando quieras seguimos 🙂']])]);
+turno('Bien muchas gracias voy a estar avisándote', $c, $cfg);
+oa([dc(['accion' => 'formulario', 'solucion' => 'tienda', 'intencion' => 'acepta'])]);
+$r = turno('❤️ si', $c, $cfg);
+caso('«❤️ si» después de «voy a estar avisándote» no pide los datos de la demo (mar, 3-dic)', $r === [] && empty($c['link_form_enviado']), json_encode($r, JSON_UNESCAPED_UNICODE));
 [$r, $c] = $marcela('Ya lo tengo, dale armemos la demo', ['accion' => 'formulario', 'solucion' => 'tienda', 'intencion' => 'acepta']);
 caso('si vuelve y la pide con todas las letras, el formulario sale', con_form($r) && !empty($c['link_form_enviado']), json_encode($r, JSON_UNESCAPED_UNICODE));
 // Si después de postergar se le vuelve a ofrecer la demo, el sí a esa oferta nueva vale.
@@ -383,7 +390,9 @@ foreach (['Dejame q arme nombre texto y lo q mas o menos quiero poner y te conte
           'Lo pienso y te aviso',
           // Revisión del 2-dic: David (16:46) y Maximiliano (12:38); el «👍 si» que siguió salió como sí a la demo.
           'Gracias perfecto lo ablo con mi colega y decidimos y te avisamos', 'Primero lo miro y después te sigo hablando',
-          'Bueno gracias lo veo'] as $t) {
+          'Bueno gracias lo veo',
+          // Revisión del 3-dic: mar (09:33), «❤️ si» dos minutos después y le llegó el pedido de datos.
+          'Bien muchas gracias voy a estar avisándote', 'Dale, te voy a avisar', 'Gracias, estaré avisando'] as $t) {
     caso("«{$t}» pide tiempo", wabot_comercial_texto_posterga($t));
 }
 foreach (['Ok.. yo estoy en el sur del pais. Es todo x la web?', 'El primer pago, es en 1cuota?', 'No sé nada de tecnología', 'Te digo que vendo lanas', 'Si', 'Me encanta, la veo re linda', 'Lo veo y me gusta, dale'] as $t) {

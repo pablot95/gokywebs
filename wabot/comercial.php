@@ -1407,6 +1407,7 @@ function wabot_comercial_texto_posterga($texto) {
         . '|\b(lo|la) (pienso|pensamos|analiz\w*|convers\w*|charl\w*|consulto|consultamos|hablo|hablamos|ablo|ablamos)\b'
         . '|\b(dejame|dejeme|dejenme|dame|denme) (que|q|ver|pensar\w*|armar|preparar|analizar|consultar|unos dias|un tiempo)\b'
         . '|\bcuando (me decida|lo decida|lo tenga|lo tengamos|tenga|pueda|junte|cobre)\b|\b(mas adelante|otro dia|otro momento|la semana que viene|el mes que viene)\b'
+        . '|\b(voy|vamos|estare|estaremos|estaria|estariamos) (a (estar )?)?avis(ar|ando)(te|le|les)?\b|\b(te|le|les) (voy|vamos) a (estar )?(avisar|avisando|contestar|confirmar)\b'
         . '|\bme (comunico|contacto)\b|\bte vuelvo\b/u', $t);
 }
 
