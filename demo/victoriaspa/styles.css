@@ -988,6 +988,13 @@ body.no-scroll .wsp-float {
   grid-row: 1;
 }
 @media (min-width: 769px) and (max-height: 700px) {
+  .pause-portrait > .photo {
+    max-width: min(342px, 39.375svh);
+  }
+  .m2 .service-photo {
+    max-width: min(100%, 93.333svh);
+    align-self: center;
+  }
   .m1 .hero {
     padding-block: 34px 70px;
     min-height: 600px;
