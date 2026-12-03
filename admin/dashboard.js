@@ -1183,6 +1183,22 @@ function _pagosHechosMensual(doc, mant) {
     return { pagos, cobrado: pagos * (_num(doc.montoMensual) || _num(mant?.monto)) };
 }
 
+/* 3-dic, Pablo: «tendría que sumar a inversión también» (Piscione: pago único + mantenimiento de
+   $15.000 por suscripción). Un cliente de pago único o anual que además paga mantenimiento mensual
+   (su suscriptor en Mantenimiento, activo y sin baja ni pausa) suma ese monto al ingreso mensual,
+   igual que un suscriptor; la venta se sigue restando del costo como pago único. 0 si no paga.
+   Solo el suscriptor atado a esta web (el ID de la suscripción o el mismo completado), no el que
+   comparte teléfono: NAT Training y D.Sur son de la misma persona y el mantenimiento es de D.Sur. */
+function _mantMensualDePagoUnico(doc) {
+    if (!doc || modalidadDe(doc) === "mensual") return 0;
+    const pre = String(doc.preapprovalId || "").trim();
+    const comp = String(doc.completadoId || "").trim();
+    const m = mantenimiento.find(x => (pre && (x.id === pre || String(x.preapprovalId || "").trim() === pre))
+        || (comp && String(x.completadoId || "").trim() === comp));
+    if (!m || (m.estado && m.estado !== "activo") || avisoMantDe(m)) return 0;
+    return _num(m.monto);
+}
+
 /* Los números de costo de una semana (o de varias sumadas: ver calcRangoInversion). */
 function calcSemanaInversion(s, key) {
     // Cada ficha de la persona es una venta (y una página hecha), aunque el contacto sea uno.
@@ -1213,7 +1229,8 @@ function calcSemanaInversion(s, key) {
     const costoNeto = Math.max(0, gastoTotal - sumaPagoUnico);
     // El costo ya no se reparte por suscriptor sino por cada $27.100 de ingreso
     // mensual: costo neto ÷ (ingreso mensual de los suscriptos ÷ 27.100) (Pablo, 12-oct).
-    const ingresoMensual = suscriptores.reduce((acc, c) => acc + _num(c._clienteDoc.montoMensual), 0);
+    const ingresoMensual = suscriptores.reduce((acc, c) => acc + _num(c._clienteDoc.montoMensual), 0)
+        + pagoUnico.reduce((acc, c) => acc + _mantMensualDePagoUnico(c._clienteDoc), 0);
     const tramos = ingresoMensual / INGRESO_MENSUAL_BASE;
     const costoPorSuscriptor = tramos > 0 ? costoNeto / tramos : null;
     // Lo mismo, pero restando el total de cada venta anual/única y no solo lo
@@ -1357,10 +1374,12 @@ function renderInversion() {
             const ventaTotal = mod === "unico" || mod === "propia" ? Math.max(pu.precio, pu.cobrado) : 0;
             const bj = c._bajaInv;
             const paga = bj ? bj.cobrado : mod === "mensual" ? _num(c._clienteDoc.montoMensual) : ventaTotal || pu.cobrado;
-            const pagaDetalle = bj
+            const mantMes = bj ? 0 : _mantMensualDePagoUnico(c._clienteDoc);
+            const pagaDetalle = (bj
                 ? `<div class="muted" style="font-size:11.5px">de baja · ${bj.pagos ? `pagó ${bj.pagos} mes${bj.pagos === 1 ? "" : "es"}, ${fmtMoney(bj.cobrado)}` : "no llegó a pagar"}; no suma ingreso mensual</div>`
                 : ventaTotal && pu.cobrado < ventaTotal
-                ? `<div class="muted" style="font-size:11.5px">${pu.cobrado ? `cobrado ${fmtMoney(pu.cobrado)}` : "sin cobrar todavía"}</div>` : "";
+                ? `<div class="muted" style="font-size:11.5px">${pu.cobrado ? `cobrado ${fmtMoney(pu.cobrado)}` : "sin cobrar todavía"}</div>` : "")
+                + (mantMes ? `<div class="muted" style="font-size:11.5px">+ ${fmtMoney(mantMes)}/mes de mantenimiento (suma al ingreso mensual)</div>` : "");
             const modLabel = bj ? "Mensual · baja" : mod === "mensual" ? "Mensual" : mod === "propia" ? "Pago único" : mod === "unico" ? "Anual" : "—";
             return `
             <tr>
@@ -1580,7 +1599,8 @@ function renderAnuncios() {
                 const cli = k._cliente;
                 const mod = cli ? modalidadDe(cli) : "";
                 const paga = cli ? (mod === "mensual" ? _num(cli.montoMensual) : pagoUnicoDe(cli).cobrado) : 0;
-                const modLabel = mod === "mensual" ? "Mensual" : mod === "propia" ? "Pago único" : mod === "unico" ? "Anual" : "";
+                const mantMes = cli ? _mantMensualDePagoUnico(cli) : 0;
+                const modLabel = (mod === "mensual" ? "Mensual" : mod === "propia" ? "Pago único" : mod === "unico" ? "Anual" : "") + (mantMes ? ` + mant. ${fmtMoney(mantMes)}/mes` : "");
                 return `<li>
                     <span>${escapeHtml(k.nombre || k.tel || k.clave)}</span>
                     <span class="muted">${escapeHtml(fechaHoraContacto(k.ts))}${k.canal === "instagram" ? " · Instagram" : ""} · llegó hasta: ${escapeHtml(k.llego)}</span>
