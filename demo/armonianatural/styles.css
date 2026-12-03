@@ -479,6 +479,11 @@ body.no-scroll {
   gap: 12px;
   align-items: center;
 }
+body.no-scroll .floats {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
 .float-btn {
   width: 54px;
   height: 54px;
@@ -515,6 +520,19 @@ body.no-scroll {
 .wsp-float {
   background: #25d366;
   color: #fff;
+}
+.wsp-float::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid #25d36666;
+  border-radius: 50%;
+  animation: pulse-ring 2.8s var(--ease) infinite;
+  pointer-events: none;
+}
+@keyframes pulse-ring {
+  0% { transform: scale(.94); opacity: .65; }
+  75%, 100% { transform: scale(1.15); opacity: 0; }
 }
 .float-badge {
   position: absolute;
