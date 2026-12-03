@@ -716,6 +716,31 @@ function wabot_datos_demo_es_acuse($texto, $estricto = false) {
 }
 
 /**
+ * Después del pedido de los datos dijo que no sigue o que lo va a pensar: «no puedo con los
+ * costos», «no gracias», «déjame analizar, quiero estar segura», «lo hablo con mi socio y te
+ * aviso». A ese no se le manda el «Pudiste juntar los datos?» a la hora (revisión del 2-dic:
+ * Carmen avisó 19:27 que no podía con los costos y a las 20:30 le llegó el recordatorio; Analía
+ * pidió tiempo para analizarlo y le llegó igual). Un «ya te paso» o «en un rato» no entra acá:
+ * ese sí va a mandar los datos. Se mira renglón por renglón lo que escribió desde el pedido.
+ */
+function wabot_datos_demo_se_baja($texto) {
+    foreach ((array)preg_split('/\R/u', (string)$texto) as $linea) {
+        $t = wabot_datos_demo_norm($linea);
+        if ($t === '' || mb_strlen($t) > 200) continue;
+        // No puede pagarlo o le parece caro.
+        if (preg_match('/\bno (puedo|podemos|podria|podriamos|llego|llegamos|me alcanza|nos alcanza|estoy en condiciones)\b.{0,40}\b(costos?|pagar\w*|afrontar\w*|precios?|gastos?|plata|presupuesto|inversion|monto)\b/u', $t)
+            || preg_match('/\b(muy|re|bastante|demasiado|es|sale|queda|resulta) car[oa]s?\b|\bcarisim[oa]s?\b|\bfuera de (mi|nuestro) presupuesto\b/u', $t)) return true;
+        // No quiere seguir.
+        if (preg_match('/^no( no)*( muchas)? gracias\b|\bno me interesa\b|\bno estoy interesad[oa]\b|\b(por ahora|por el momento) (no|lo dejo|lo dejamos|paso)\b|^no (por ahora|por el momento)\b|\b(lo|la) dej(o|amos) (ahi|aca|asi|para mas adelante)\b/u', $t)) return true;
+        // Lo va a pensar o consultar y avisa.
+        if (preg_match('/\b(dejame|dejeme|dejame que|tengo que|voy a|vamos a|quiero|prefiero|necesito) (analizar|pensar|evaluar|consultar|charlar|hablar)\w*\b/u', $t)
+            || preg_match('/\blo (pienso|pensamos|analizo|analizamos|evaluo|evaluamos|consulto|consultamos|charlo|charlamos|hablo|hablamos|voy a pensar)\b/u', $t)
+            || preg_match('/\bquiero estar segur[oa]\b|\b(te|les|le) (aviso|avisamos|confirmo|confirmamos)\b|\bcuando (decida|decidamos|tenga (el dinero|la plata|el monto)|junte (el dinero|la plata))\b/u', $t)) return true;
+    }
+    return false;
+}
+
+/**
  * 2-dic (Pablo: «pasada la hora, si el bot no tiene lo suficiente para armar el prospecto, que
  * pida más datos»). Contestó el pedido con algo que no son los datos («ok, en un rato te envío
  * todo», «aguardame que estoy en el laburo», una pregunta) y no hay espera anotada: se anota una
@@ -725,6 +750,11 @@ function wabot_datos_demo_es_acuse($texto, $estricto = false) {
  */
 function wabot_datos_demo_espera_sin_datos(&$conv, $ahora = null) {
     if (wabot_datos_demo_espera_sigue($conv) || !empty($conv['datos_demo_espera_wsp'])) return false;
+    // Dijo que no o que lo va a pensar: no se le reclaman los datos a la hora.
+    if (wabot_datos_demo_se_baja(wabot_datos_demo_texto_cliente($conv))) {
+        wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($conv), 'motivo' => 'se_baja']);
+        return false;
+    }
     $ahora = $ahora ?? time();
     $conv['datos_demo_parcial'] = ['_sin_datos' => true] + wabot_datos_demo_normalizar(['es_datos' => true]);
     $conv['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($conv);
@@ -1031,6 +1061,14 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
             $nuevo = wabot_datos_demo_extraer($todo, $cv, $cfg) ?? wabot_datos_demo_extraer_reglas($todo, $cv);
             if (!empty($nuevo['es_datos'])) { $d = $nuevo; $releido = true; }
         }
+    }
+    /* La hora corría en blanco («ya te paso») y mientras tanto dijo que no o que lo va a pensar:
+     * no se le reclama nada; la espera se da de baja (revisión del 2-dic). */
+    if (!$releido && !empty($d['_sin_datos']) && wabot_datos_demo_se_baja(wabot_datos_demo_texto_cliente($cv))) {
+        unset($cv['datos_demo_parcial'], $cv['datos_demo_espera_ts'], $cv['datos_demo_leido_filas'], $cv['datos_demo_espera_hasta_ts'], $cv['datos_demo_anotado_pend']);
+        wabot_datos_demo_espera_quitar(wabot_conversation_key($cv));
+        wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($cv), 'motivo' => 'se_baja']);
+        return [];
     }
     $desde = (int)($cv['datos_demo_espera_ts'] ?? 0);
     /* La charla la tomó Pablo (o el bot está apagado en ese chat): la ficha se arma igual, pero al

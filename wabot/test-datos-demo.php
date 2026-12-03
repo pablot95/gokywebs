@@ -1030,6 +1030,46 @@ $cA = $cfgH; $cA['activo'] = false;
 $convs = [&$c];
 $res = wabot_datos_demo_espera_correr($cA, wabot_datos_demo_ultimo_cliente_ts($c) + 61 * 60 + 3600, $convs);
 caso('con el bot apagado del todo no le escribe', ($res['detalle'][wabot_conversation_key($c)] ?? null) === []);
+
+echo "\n— 27. Al que dijo que no o que lo va a pensar no se le reclaman los datos (revisión 2-dic) —\n";
+foreach (['Hola disculpa no puedo con los costos gracias por tu amable respuesta', 'No gracias no puedo afrontar los costos',
+          'Déjame analizar, todo lo leí rápido y quiero estar segura.', 'Lo hablo con mi socio y te aviso', 'No no....gracias',
+          'Por ahora no, es muy caro para mí', 'Ok. te escribo entonces cuando decida'] as $frase) {
+    caso('se baja: «' . $frase . '»', wabot_datos_demo_se_baja($frase) === true);
+}
+foreach (['Ok en un rato le envío todo. Gracias', 'Ahí te hablo aguardame que estoy en el laburo', 'Ok ya te paso', 'Dale, después te paso fotos',
+          'Pelu Mari, cortes y color', 'Se pueden dar páginas web de referencia como para armarla?', 'Todavía no tengo logo, no sé si ustedes crean uno',
+          'Instagram no tengo', 'Carolina Indumentaria'] as $frase) {
+    caso('no se baja: «' . $frase . '»', wabot_datos_demo_se_baja($frase) === false);
+}
+// Carmen (2-dic 19:27): contestó el pedido con que no puede con los costos; a la hora le llegó el recordatorio.
+$c = cv_con_pedido();
+oa([dc(['accion' => 'esperar'])], [dd(['es_datos' => false])]);
+turno('Hola disculpa no puedo con los costos gracias por tu amable respuesta', $c, $cfgH);
+caso('«no puedo con los costos»: la hora no empieza a correr', !wabot_datos_demo_espera_sigue($c) && empty($c['datos_demo_parcial']));
+caso('y pasada la hora no le llega nada', espera_pasa($c, 61) === null && empty($c['lead_creado']));
+// Analía (2-dic 15:06): pidió tiempo para analizarlo y después escribió otra cosa.
+$c = cv_con_pedido();
+oa([dc(['accion' => 'responder', 'mensajes' => ['Sí, claro, leelo con calma.']])], [dd(['es_datos' => false])]);
+turno('Déjame analizar, todo lo leí rápido y quiero estar segura.', $c, $cfgH);
+oa([dc(['accion' => 'responder', 'mensajes' => ['Soy el asistente de Gokywebs.']])], [dd(['es_datos' => false])]);
+turno('Cómo es tu nombre?', $c, $cfgH);
+caso('«déjame analizar» y después una pregunta: tampoco corre la hora', !wabot_datos_demo_espera_sigue($c) && espera_pasa($c, 61) === null);
+// La hora ya corría («ya te paso») y en el medio avisa que no sigue: la espera se da de baja sin escribirle.
+$c = cv_con_pedido();
+oa([dc(['accion' => 'esperar'])]);
+turno('Ok ya te paso', $c, $cfgH);
+caso('con «ya te paso» la hora corre', wabot_datos_demo_espera_sigue($c));
+oa([dc(['accion' => 'esperar'])], [dd(['es_datos' => false]), dd(['es_datos' => false])]);   // la lectura del turno y la del cron
+turno('Mirá, lo hablo con mi marido y te aviso', $c, $cfgH);
+$r = espera_pasa($c, 61);
+caso('avisó que lo va a hablar: pasada la hora no se le reclama y la espera se cierra', $r === [] && !wabot_datos_demo_espera_sigue($c)
+    && empty($c['handoff_pendiente']) && empty($c['lead_creado']), json_encode($r, JSON_UNESCAPED_UNICODE));
+// Si después manda los datos, se toman como siempre.
+oa([], [dd(['nombre_negocio' => 'Pelu Mari', 'resumen' => 'Cortes y color'])]);
+turno('Pelu Mari, cortes y color', $c, $cfgH);
+$r = espera_pasa($c, 61);
+caso('y si después manda los datos, la ficha se arma', !empty($c['lead_creado']) && ($c['nombre_negocio'] ?? '') === 'Pelu Mari', json_encode($r, JSON_UNESCAPED_UNICODE));
 $cfg = $cfgAntes26;
 
 todo_ok();
