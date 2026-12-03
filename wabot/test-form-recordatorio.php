@@ -73,7 +73,10 @@ $ul = conv_nueva('999TEST999', ['fase' => 'reconocimiento', 'ultimo_cliente_ts' 
     ['q' => 'cliente', 't' => 'Hola, quiero una página web', 'ts' => $ahora - 23.2 * 3600],
     ['q' => 'bot', 't' => 'Te consulto, qué productos vendés?', 'ts' => $ahora - 23.2 * 3600 + 30],
 ]]);
-caso('la última llamada sale sola', wabot_ultima_llamada_corresponde($ul, $cfg, $ahora));
+// 2-dic: sin una fecha acordada no sale ningún seguimiento antes de seguimiento_min_horas (24 de fábrica). $cfg0 lo pone en 0 para probar la cuenta de las 23 h, que sigue igual.
+$cfg0 = array_merge($cfg, ['seguimiento_min_horas' => 0]);
+caso('la última llamada (al que no llegó al precio) sale sola', wabot_ultima_llamada_corresponde($ul, $cfg0, $ahora));
+caso('y con las 24 h de fábrica, no sale', !wabot_ultima_llamada_corresponde($ul, $cfg, $ahora));
 $ul['auto_ultimo_ts'] = $ahora - 2 * 3600;
 caso('…pero no si hace 2 h salió otro automático', !wabot_ultima_llamada_corresponde($ul, $cfg, $ahora));
 /* Ignacio (26-oct): dijo "Bueno" a la demo a las 07:32 y a las 19:00 (la marca de
@@ -86,8 +89,9 @@ $ulf = conv_nueva('999TEST999', ['fase' => 'prediseno', 'precio_dado' => true, '
 ]]);
 caso('con el link mandado y su recordatorio todavía pendiente, la última llamada espera', !wabot_ultima_llamada_corresponde($ulf, $cfg, $ahora));
 $ulf2 = $ulf; $ulf2['form_recordatorio_auto_ts'] = $ahora - 11 * 3600;
-caso('…ya mandado el recordatorio, sale', wabot_ultima_llamada_corresponde($ulf2, $cfg, $ahora));
-caso('…y con el recordatorio apagado en el panel, también', wabot_ultima_llamada_corresponde($ulf, array_merge($cfg, ['form_recordatorio_activo' => false]), $ahora));
+// 2-dic: al que ya tenía el precio no le sale más el «te escribo por última vez» (antes salía después del recordatorio).
+caso('…ya mandado el recordatorio, tampoco sale: el genérico al que tiene precio se eliminó', !wabot_ultima_llamada_corresponde($ulf2, $cfg0, $ahora));
+caso('…y con el recordatorio apagado en el panel, tampoco', !wabot_ultima_llamada_corresponde($ulf, array_merge($cfg0, ['form_recordatorio_activo' => false]), $ahora));
 // Las plantillas de las 18 h, igual.
 $demo = conv_nueva('999TEST999', ['presentado_ts' => $ahora - 80 * 3600, 'presentado_via_bot' => true, 'auto_ultimo_ts' => $ahora - 3600,
     'transcript' => [['q' => 'bot', 't' => 'Te paso la demo', 'ts' => $ahora - 80 * 3600]]]);

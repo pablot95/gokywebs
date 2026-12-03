@@ -20,6 +20,8 @@ define('WABOT_DATA', __DIR__ . '/data');
 require_once __DIR__ . '/ia.php';
 // Los datos de la demo por el chat en vez del link del formulario (Pablo, 9-nov): ver datos-demo.php.
 require_once __DIR__ . '/datos-demo.php';
+// Señales del contexto, freno de los seguimientos, estados comerciales y ejemplos por rubro (2-dic).
+require_once __DIR__ . '/contexto-comercial.php';
 
 /* ─────────────────────────── Infraestructura ─────────────────────────── */
 
@@ -216,6 +218,8 @@ function wabot_ajustes_claves() {
             // Los datos de la demo por el chat en vez del link del formulario (datos-demo.php, 9-nov).
             'datos_por_chat', 'datos_demo_espera_min',
             'seguimiento_hora_desde', 'seguimiento_hora_hasta', 'plantillas',
+            // Plazos de los seguimientos según el contexto (contexto-comercial.php, 2-dic).
+            'seguimiento_min_horas', 'seguimiento_evaluando_dias',
             // La revisión de las charlas cada media hora (revision.php, 9-oct); sin tope de gasto de fábrica (10-oct).
             'revision_activa', 'revision_gasto_max_usd',
             // El gasto en publicidad leído de Meta para Inversión (meta-gasto.php, 13-oct).
@@ -2648,6 +2652,10 @@ function wabot_conv_transcript(&$conv, $quien, $texto, $media = null, $extra = [
     // automático sale antes de esa fecha (wabot_retomar_activo, 11-oct).
     if (($quien === 'cliente' || $quien === 'humano') && is_string($texto)) {
         wabot_retomar_detectar($conv, $texto, $fila['ts'], $quien);
+        /* 2-dic: lo que dice este mensaje queda anotado en el momento (rechazo, «lo hablo con mi
+         * socio», pedido de una persona, intervención de Pablo) y lo que estaba por salir se vuelve
+         * a mirar con eso (contexto-comercial.php). */
+        wabot_ctx_anotar($conv, $quien, $texto, $fila['ts']);
     }
     $conv['transcript'][] = $fila;
 }
@@ -6992,6 +7000,8 @@ function wabot_form_recordatorio_corresponde($cv, $cfg, $ahora = null) {
      * "¿pudiste completar el formulario? Si tuviste algún problema, avisame"):
      * hasta que él le conteste, el recordatorio no corresponde. */
     if ((int)($cv['form_duda_pablo_ts'] ?? 0) >= $link) return false;
+    // 2-dic: dijo que no, lo está viendo con otra persona, pidió una fecha o una persona, o ya pagó.
+    if (wabot_seguimiento_freno($cv, $cfg, $ahora, 'datos_demo') !== '') return false;
     $horas = max(1, (float)($cfg['form_recordatorio_horas'] ?? 12));
     if ($ahora - $link < $horas * 3600) return false;
     if (wabot_auto_reciente($cv, $ahora)) return false;
@@ -7201,6 +7211,8 @@ function wabot_oferta_entrega_seguimiento_corresponde($cv, $cfg, $ahora = null) 
     }
     if (!$hayOferta) return false;
     if (wabot_auto_reciente($cv, $ahora)) return false;
+    // 2-dic: el contexto manda (contexto-comercial.php).
+    if (wabot_seguimiento_freno($cv, $cfg, $ahora, 'oferta') !== '') return false;
     return wabot_cerca_del_cierre($cfg, (int)($cv['ultimo_cliente_ts'] ?? 0),
         (float)($cfg['oferta_entrega_seguimiento_horas'] ?? 23), $ahora);
 }
@@ -7269,6 +7281,13 @@ function wabot_ultima_llamada_corresponde($cv, $cfg, $ahora = null) {
     // Solo los que mostraron interés y no cerraron nada, o los que escribieron
     // y no llegaron al precio (2-oct).
     if (!wabot_conv_interesado($cv) && !wabot_conv_sin_precio_seguible($cv)) return false;
+    /* 2-dic: el «Te escribo por última vez por lo de la web…» al que ya tenía el precio se eliminó
+     * (salía a las 11-19 h, también a quien había dicho «cuando tenga el dinero» o «lo hablo con mi
+     * socio»). Al que tiene precio no le sale ningún texto genérico: quedan las plantillas de las 18 h. */
+    if (!empty($cv['precio_dado'])) return false;
+    // El contexto manda (contexto-comercial.php): rechazo, fecha pedida, evaluación, pedido de una
+    // persona, pago, Pablo en la charla o menos de seguimiento_min_horas desde su último mensaje.
+    if (wabot_seguimiento_freno($cv, $cfg, $ahora, 'texto') !== '') return false;
     // El último tiene que haber sido el bot: si el cliente escribió después, la
     // charla está viva y no corresponde un aviso de cierre.
     $t = (array)($cv['transcript'] ?? []);
@@ -7351,9 +7370,10 @@ function wabot_ultima_llamada_correr($cfg, $ahora = null) {
         try {
             $cv = wabot_conv_load($clave);
             if (!wabot_ultima_llamada_corresponde($cv, $cfg, $ahora)) continue;
-            $texto = empty($cv['precio_dado'])
-                ? wabot_seguimiento_sin_precio_texto($cv, $cfg, $ahora)
-                : trim(wabot_personalizar((string)($cfg['ultima_llamada'] ?? ''), $cv));
+            // Justo antes de mandar, con la charla recién releída: si algo cambió, no sale.
+            if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'texto', 'sin_precio')) { wabot_conv_save($cv); continue; }
+            // Solo queda el aviso al que no llegó al precio (texto de Pablo, 2-oct); el genérico se eliminó.
+            $texto = wabot_seguimiento_sin_precio_texto($cv, $cfg, $ahora);
             $texto = wabot_salida_emisor_texto($texto, $cv, $cfg);
             if ($texto === '') continue;
             $cv['ultima_llamada_ts'] = $ahora;
@@ -7393,6 +7413,8 @@ function wabot_plantillas_auto_contacto_ok($cv, $ahora) {
     // Tampoco al que ya pagó (10-nov): con el pago confirmado desde el panel no quedaba `pago_avisado_ts` y le salía igual.
     if (!empty($cv['contexto_consulta']) || !empty($cv['pago_avisado_ts']) || !empty($cv['pago_confirmado_ts'])) return false;
     if ((int)($cv['pausado_hasta'] ?? 0) > $ahora || wabot_retomar_activo($cv, $ahora)) return false;
+    // 2-dic: rechazo, pedido de una persona, «lo hablo con mi socio» o un pago frenan también las plantillas.
+    if (wabot_seguimiento_freno($cv, null, $ahora, 'plantilla') !== '') return false;
     return true;
 }
 
@@ -7470,6 +7492,8 @@ function wabot_plantillas_auto_correr($cfg, $ahora = null) {
                 ? wabot_confirmacion_demo_corresponde($cv, $cfg, $ahora)
                 : wabot_seguimiento_interesado_corresponde($cv, $cfg, $ahora);
             if (!$corresponde) continue;
+            // La validación de justo antes de mandar (2-dic).
+            if (!wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'plantilla', 'plantilla_' . $tipo)) { wabot_conv_save($cv); continue; }
 
             $intentoCampo = $tipo === 'demo' ? 'confirmacion_demo_auto_intento_ts' : 'seguimiento_interesado_auto_intento_ts';
             $cv[$intentoCampo] = $ahora;

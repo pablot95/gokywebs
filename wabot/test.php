@@ -2584,12 +2584,22 @@ echo "— Última llamada a las 23 h, antes de que cierre la ventana —\n";
 // sale fuera del horario de contacto, así que time() a la noche haría fallar
 // los casos de abajo por el reloj y no por la regla.
 $ahoraU = gmmktime(18, 0, 0);
-$cfgU = $cfg; $cfgU['ultima_llamada_activa'] = true;
-$baseU = ['precio_dado' => true, 'fase' => 'precio', 'tipo' => 'landing', 'bot_off' => false,
+/* 2-dic: el «te escribo por última vez» al que ya tenía el precio se eliminó; queda el aviso al que
+ * no llegó al precio, con el mismo reloj. El mínimo de horas sin fecha acordada (24 de fábrica) va en
+ * 0 acá para probar ese reloj: con 24 h el aviso de texto no entra en la ventana de Meta. */
+$cfgU = $cfg; $cfgU['ultima_llamada_activa'] = true; $cfgU['seguimiento_min_horas'] = 0;
+$conPrecioU = ['precio_dado' => true, 'fase' => 'precio', 'tipo' => 'landing', 'bot_off' => false,
+          'archivado' => false, 'pausado_hasta' => 0, 'seguimiento_bloqueado' => false,
+          'ultima_llamada_enviada' => false, 'ultimo_cliente_ts' => $ahoraU - 23.2 * 3600,
+          'transcript' => [['q' => 'bot', 't' => 'te paso el precio', 'ts' => $ahoraU - 23 * 3600]]];
+caso('con el precio ya dado no hay último aviso (eliminado el 2-dic)', wabot_ultima_llamada_corresponde($conPrecioU, $cfgU, $ahoraU) === false);
+$baseU = ['precio_dado' => false, 'fase' => 'menu', 'tipo' => null, 'bot_off' => false,
           'archivado' => false, 'pausado_hasta' => 0, 'seguimiento_bloqueado' => false,
           'ultima_llamada_enviada' => false, 'ultimo_cliente_ts' => $ahoraU - 23.2 * 3600,
           'transcript' => [['q' => 'bot', 't' => 'te paso el precio', 'ts' => $ahoraU - 23 * 3600]]];
 caso('a las 23.2 h corresponde el último aviso', wabot_ultima_llamada_corresponde($baseU, $cfgU, $ahoraU) === true);
+caso('con las 24 h de fábrica sin fecha acordada, a las 23.2 h no sale', wabot_ultima_llamada_corresponde($baseU, $cfg + ['ultima_llamada_activa' => true], $ahoraU) === false
+    || (float)($cfg['seguimiento_min_horas'] ?? 24) < 23.2);
 $temprano = $baseU; $temprano['ultimo_cliente_ts'] = $ahoraU - 10 * 3600;
 caso('a las 10 h todavía no', wabot_ultima_llamada_corresponde($temprano, $cfgU, $ahoraU) === false);
 $tarde = $baseU; $tarde['ultimo_cliente_ts'] = $ahoraU - 25 * 3600;

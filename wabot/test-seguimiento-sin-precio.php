@@ -26,7 +26,10 @@ function sp_conv($horas, $extra = [], $botTexto = 'Te consulto, qué productos v
     ], $extra);
 }
 
-caso('a las 23 h sin contestar, al que no llegó al precio le corresponde el aviso', wabot_ultima_llamada_corresponde(sp_conv(23.2), $cfg, $ahora));
+// 2-dic: sin una fecha acordada no sale ningún seguimiento antes de seguimiento_min_horas (24 de fábrica). $cfg0 lo pone en 0 para probar la cuenta de las 23 h, que sigue igual.
+$cfg0 = array_merge($cfg, ['seguimiento_min_horas' => 0]);
+caso('a las 23 h sin contestar, al que no llegó al precio le corresponde el aviso', wabot_ultima_llamada_corresponde(sp_conv(23.2), $cfg0, $ahora));
+caso('con las 24 h de fábrica no sale antes de tiempo', !wabot_ultima_llamada_corresponde(sp_conv(23.2), $cfg, $ahora));
 caso('antes de las 23 h todavía no', !wabot_ultima_llamada_corresponde(sp_conv(20), $cfg, $ahora));
 caso('con la ventana ya cerrada, no', !wabot_ultima_llamada_corresponde(sp_conv(23.8), $cfg, $ahora));
 caso('fuera del horario de contacto, no', !wabot_ultima_llamada_corresponde(sp_conv(23.2), $cfg, $ahora + 8 * 3600));
@@ -58,7 +61,10 @@ caso('si ya le pasamos el portfolio, va sin el link',
     $texto2 === 'Hola, buenas tardes, queríamos saber si seguías con interés de hacer la página web.', $texto2);
 $texto3 = wabot_seguimiento_sin_precio_texto(sp_conv(23.2), $cfg, $ahora - 5 * 3600);
 caso('a la mañana saluda con buen día', str_starts_with($texto3, 'Hola, buen día, '), $texto3);
-caso('el que vio el precio sigue con su última llamada de siempre',
-    !wabot_conv_sin_precio_seguible(['precio_dado' => true, 'ultimo_cliente_ts' => $ahora]) && str_contains((string)$cfg['ultima_llamada'], 'por última vez'));
+// 2-dic: el «Te escribo por última vez…» al que ya vio el precio se eliminó.
+$conPrecio = sp_conv(23.2, ['precio_dado' => true, 'fase' => 'precio', 'tipo' => 'ecommerce']);
+caso('al que vio el precio ya no le sale «te escribo por última vez» (ni con el mínimo en 0)',
+    !wabot_conv_sin_precio_seguible(['precio_dado' => true, 'ultimo_cliente_ts' => $ahora]) && !wabot_ultima_llamada_corresponde($conPrecio, $cfg0, $ahora)
+    && !str_contains((string)$cfg['ultima_llamada'], 'por última vez'));
 
 todo_ok();

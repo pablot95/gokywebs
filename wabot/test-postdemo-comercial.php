@@ -520,7 +520,13 @@ const PREGUNTA_MODALIDAD_A2 = 'Para pasarte el link de pago, preferís el pago �
 $c = cv_demo('ecommerce', ['modalidad_elegida' => '', 'ab_grupo' => 'a2', 'comercial_cotizacion' => $cotA2]);
 oa([dc(['modelo_elegido' => '2', 'quiere_avanzar' => true, 'mensajes' => ['Me alegra que te haya gustado']])]);
 $r = turno('Me encantó el modelo 2', $c, $cfg);
-caso('A2: le gustó y eligió modelo → «tomamos el modelo 2» y la pregunta de la modalidad, sin link', $r === ['Perfecto, tomamos el modelo 2', 'Me alegra que te haya gustado', PREGUNTA_MODALIDAD_A2]
+// 2-dic: elegir un modelo no es aceptar la compra (Kimu: «aún no te confirmo, hablo con mi marido y te aviso»). Se anota y nada más.
+caso('A2: le gustó y eligió modelo → «tomamos el modelo 2», sin la pregunta de la modalidad ni el link', $r === ['Perfecto, tomamos el modelo 2', 'Me alegra que te haya gustado']
+    && ($c['modelo_elegido'] ?? '') === '2' && empty($c['postdemo_pregunto_modalidad_ts']) && empty($c['postdemo_link_pago_ts'])
+    && in_array('postdemo_modelo_sin_compra', (array)($c['comercial_ultimo']['ajustes'] ?? []), true), json_encode($r, JSON_UNESCAPED_UNICODE));
+oa([dc(['quiere_avanzar' => true, 'mensajes' => []])]);
+$r = turno('Dale, quiero avanzar', $c, $cfg);
+caso('A2: cuando dice que quiere avanzar, recién ahí la pregunta de la modalidad (sin link todavía)', $r === [PREGUNTA_MODALIDAD_A2]
     && !empty($c['postdemo_pregunto_modalidad_ts']) && empty($c['postdemo_link_pago_ts']), json_encode($r, JSON_UNESCAPED_UNICODE));
 oa([dc(['mensajes' => []])]);
 caso('el modelo sabe que ya se la preguntamos', $c && strpos(wabot_comercial_contexto('mensual', $c, $cfg), 'ya se la preguntamos') !== false);

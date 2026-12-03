@@ -26,6 +26,11 @@ if (!isset($GLOBALS['WABOT_TEST_SIN_AB'])) $GLOBALS['WABOT_TEST_SIN_AB'] = true;
  * de /form/ queda como alternativa (datos_por_chat en false). Estas suites prueban el
  * camino del link, que sigue vivo; test-datos-demo.php prueba el pedido por el chat. */
 if (!isset($GLOBALS['WABOT_TEST_FORM_LINK'])) $GLOBALS['WABOT_TEST_FORM_LINK'] = true;
+/* Desde el 2-dic el bloque de precios sale con el mensual primero (comercial.planes_orden). Estas
+ * suites prueban el bloque del 14-nov (pago único / suscripción), que sigue vivo: sale cuando
+ * preguntan por el pago único y vuelve entero con planes_orden = 'unico'. El del mensual primero
+ * se prueba en test-contexto-comercial.php. */
+if (!isset($GLOBALS['WABOT_TEST_PLANES_ORDEN'])) $GLOBALS['WABOT_TEST_PLANES_ORDEN'] = 'unico';
 
 require_once __DIR__ . '/redactor.php';
 

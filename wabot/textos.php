@@ -447,6 +447,41 @@ function wabot_textos_default() {
         'planes_informativa_sin_unico' => "Podés elegir entre dos planes:\n\n1) Plan anual: {anual}\n2) Plan mensual: {mensual}\n\nAmbos incluyen todo:\n✓ Desarrollo completo de la web\n✓ Adaptada para celular\n✓ Preparada para Google\n✓ Un cambio por mes en la web\n\nMantenimiento:\n✓ Renovación de hosting y dominio\n✓ Actualizaciones\n✓ Soporte técnico",
         'planes_panel_sin_unico' => "Podés elegir entre dos planes:\n\n1) Plan anual: {anual}\n2) Plan mensual: {mensual}\n\nAmbos incluyen todo:\n✓ Desarrollo completo de la web\n✓ Panel para autogestionar contenido\n✓ Preparada para Google\n✓ Un cambio por mes en la web\n\nMantenimiento:\n✓ Renovación de hosting y dominio\n✓ Actualizaciones\n✓ Soporte técnico",
         'oferta_demo' => 'Si te interesa, te preparamos una demo gratis para que veas cómo quedaría tu web antes de decidir. Querés que la armemos?',
+        /* 2-dic (revisión de las charlas de diciembre): a una consulta nueva que no nombra una modalidad,
+         * primero el mensual del alcance que le corresponde con lo que incluye, y en el mismo mensaje el
+         * anual y el pago único (no se esconden ni cambian de precio: los montos salen de `tipos`, como
+         * siempre). Si pregunta por el pago único va el bloque del 14-nov, que lo trae primero; si
+         * pregunta por el anual, `anual`. Con planes_orden = 'unico' vuelve siempre el bloque del
+         * 14-nov. TEXTOS MÍOS, no de Pablo: armados con sus condiciones (sin permanencia, sin cargo
+         * aparte por crearla, el primer pago arranca el desarrollo, qué incluye cada modalidad). */
+        'planes_orden' => 'mensual',
+        'planes_mensual' => [
+            'mensual' => "Tu {web} sale {mensual} por mes, sin permanencia mínima.
+
+Incluye {incluye}. No hay un cargo aparte por crearla: con el primer pago arrancamos con la personalización y el desarrollo completo.
+
+Si preferís, también podés pagarla {anual} por año, con lo mismo incluido, o con un pago único de {unico}, que incluye el primer año de hosting y dominio (después se renuevan y el mantenimiento es opcional).",
+            'anual' => "Tu {web} con el plan anual sale {anual} por año.
+
+Incluye {incluye}. Con el primer pago arrancamos con la personalización y el desarrollo completo.
+
+También podés pagarla por mes, {mensual} por mes y sin permanencia mínima, o con un pago único de {unico}, que incluye el primer año de hosting y dominio (después se renuevan y el mantenimiento es opcional).",
+            'incluye_informativa' => 'desarrollo completo, adaptada para celulares, preparada para Google, hosting, dominio, mantenimiento, soporte y un cambio por mes',
+            'incluye_panel' => 'desarrollo completo, panel para autogestionar contenido, hosting, dominio, mantenimiento, soporte y un cambio por mes',
+        ],
+        /* Pidió el precio nombrando el alcance («una tienda online autogestionable», «solo con el botón de
+         * WhatsApp») sin haber contado qué vende: se le pasa ese precio y después va esta pregunta, en
+         * el lugar de la oferta de la demo (que no se ofrece sin saber el negocio). Texto mío. */
+        'pregunta_negocio_alcance' => 'Te consulto, qué vendés o a qué te dedicás? Así vemos si hay algo puntual de tu rubro que haya que sumarle.',
+        /* Volvió a pedir el precio y ya había contado de qué va su proyecto, pero no alcanza para saber
+         * qué web le corresponde: en vez de repetirle «a qué te dedicás?», los dos valores de referencia
+         * (de `tipos`) y la única pregunta que cambia el presupuesto. Texto mío. */
+        'precio_referencia' => 'Como referencia: una web profesional sin panel sale {mensual_sin_panel} por mes y una completa con panel (tienda, turnos o cursos) {mensual_con_panel} por mes; también hay plan anual y pago único. Para decirte cuál te corresponde: necesitás que la gente compre o reserve desde la web, o solo que te contacte?',
+        /* Ejemplos por rubro (contexto-comercial.php): {ejemplos} son trabajos del portfolio
+         * (portfolio/data.js, estado online) que coinciden con el rubro. Si no hay ninguno, se dice
+         * sin afirmar que nunca se hizo. Textos míos. */
+        'ejemplos_rubro' => 'Sí, mirá: {ejemplos}. Son webs que entregamos y están funcionando. Hay más en gokywebs.com/portfolio',
+        'ejemplos_sin_rubro' => 'De ese rubro puntual no tengo un ejemplo a mano para pasarte ahora. En gokywebs.com/portfolio hay webs que ya entregamos, y si querés te armamos sin cargo una demo para tu negocio, así ves cómo quedaría.',
         /* Proyectos que cobran a clientes del exterior (PayPal u otra pasarela):
          * $40.000 por mes (Pablo, 9-oct a la noche). El anual sale del caso que
          * Pablo cotizó así y lo confirmó el 9-oct: $240.000. Sin pago único:
@@ -883,6 +918,13 @@ Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
     'respuesta_plan_obligatorio' => 'No: el plan mensual es una de las 2 modalidades para contratar la web. Si preferís no pagar todos los meses, está el plan anual, que pagás una vez por año.',
     'seguimiento_hora_desde' => 8,
     'seguimiento_hora_hasta' => 20,
+    /* Plazos de los seguimientos según el contexto (2-dic, contexto-comercial.php). Sin una fecha
+     * acordada, ningún seguimiento automático sale antes de `seguimiento_min_horas` desde el último
+     * mensaje del cliente (24 = dentro de la ventana de WhatsApp no sale ningún texto libre; quedan
+     * las plantillas de las 18 h, a las 72 h y a los 4 días). Con «lo hablo con mi socio y te aviso»
+     * se respetan `seguimiento_evaluando_dias`. Los dos se cambian desde Ajustes (bot-config.json). */
+    'seguimiento_min_horas' => 24,
+    'seguimiento_evaluando_dias' => 3,
     'sistema_cierre' => 'Perfecto, {nombre}, ya tengo el panorama. Al ser un sistema a medida hay que cotizarlo según esas funciones, así que te preparamos la propuesta y te escribimos por acá con el presupuesto.',
     'sistema_pregunta' => 'Sí, también desarrollamos sistemas de gestión a medida. Contame qué necesitás que resuelva y qué problema querés ordenar.',
     'sistema_whatsapp' => 'Última cosa: pasame tu número de WhatsApp así el desarrollador te envía por ahí la propuesta del sistema.',
@@ -1087,7 +1129,10 @@ Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
             ],
         ],
     ],
-    'ultima_llamada' => 'Hola {nombre}, cómo estás? Te escribo por última vez por lo de la web. Si querés retomar o te quedó alguna duda, escribime por acá y seguimos.',
+    /* ELIMINADO el 2-dic: el genérico «Hola {nombre}, cómo estás? Te escribo por última vez por lo de
+     * la web…» ya no se manda (wabot_ultima_llamada_corresponde). La clave queda vacía para que
+     * ninguna pantalla vieja lo vuelva a mostrar como texto vigente. */
+    'ultima_llamada' => '',
     /* Al que escribió y no llegó al precio, el mismo aviso antes de que cierre
      * la ventana de 24 h, con el texto de Pablo (2-oct). Sin el portfolio si ya
      * se lo pasamos en la charla. {saludo}: "Hola, buen día" / "Hola, buenas

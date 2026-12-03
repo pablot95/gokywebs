@@ -726,6 +726,12 @@ function wabot_datos_demo_es_acuse($texto, $estricto = false) {
 function wabot_datos_demo_espera_sin_datos(&$conv, $ahora = null) {
     if (wabot_datos_demo_espera_sigue($conv) || !empty($conv['datos_demo_espera_wsp'])) return false;
     $ahora = $ahora ?? time();
+    /* 2-dic (Carmen: «no puedo con los costos» y a la hora «Pudiste juntar los datos?»): si dijo
+     * que no, lo va a ver con otra persona, pidió una fecha o una persona, no se anota la espera
+     * que después le pide los datos (contexto-comercial.php). */
+    $frenoCtx = function_exists('wabot_seguimiento_freno') ? wabot_seguimiento_freno($conv, null, $ahora, 'datos_demo') : '';
+    // Una fecha («en un rato», «el viernes te paso todo») no cancela el pedido: lo corre hasta esa fecha (wabot_datos_demo_espera_vencida).
+    if ($frenoCtx !== '' && $frenoCtx !== 'retomar') return false;
     $conv['datos_demo_parcial'] = ['_sin_datos' => true] + wabot_datos_demo_normalizar(['es_datos' => true]);
     $conv['datos_demo_leido_filas'] = wabot_datos_demo_cliente_filas($conv);
     $conv['datos_demo_espera_ts'] = $ahora;
@@ -756,6 +762,8 @@ function wabot_datos_demo_espera_vencida($conv, $cfg, $ahora) {
     if (!wabot_datos_demo_espera_sigue($conv)) return false;
     // Pidió tiempo («aguantame», «ahora te paso»): hasta esa hora no se arma nada.
     if ((int)($conv['datos_demo_espera_hasta_ts'] ?? 0) > $ahora) return false;
+    // Dio una fecha para seguir («el viernes te paso todo», o Pablo: «lo vemos el lunes»): hasta esa fecha no se le pide nada (2-dic).
+    if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($conv, $ahora)) return false;
     $desde = max((int)$conv['datos_demo_espera_ts'], wabot_datos_demo_ultimo_cliente_ts($conv));
     return $ahora - $desde >= wabot_datos_demo_espera_min($cfg) * 60;
 }
@@ -821,6 +829,10 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
     if (!wabot_datos_por_chat($cfg) || !wabot_datos_demo_pendiente($conv)) return null;
     $texto = trim((string)$texto);
     if ($texto === '') return null;
+    /* 2-dic: un no («no puedo afrontar los costos») o un «lo hablo con mi socio y te aviso» con los
+     * datos pedidos no son los datos ni se leen como tales: contesta el flujo, sin gastar una
+     * lectura y sin dejar armado el recordatorio (lo canceló wabot_ctx_anotar al entrar el mensaje). */
+    if (function_exists('wabot_ctx_rechazo') && (wabot_ctx_rechazo($texto, $conv) !== '' || wabot_ctx_evalua($texto))) return null;
 
     // Instagram, con los datos ya tomados y a la espera del WhatsApp: solo el número.
     if (!empty($conv['datos_demo_espera_wsp'])) {
@@ -1017,6 +1029,21 @@ function wabot_datos_demo_en_silencio(&$conv, $cfg, $ahora = null) {
  */
 function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
     $d = $cv['datos_demo_parcial'];
+    /* La validación de justo antes de mandar (2-dic): con un no, un pago, un pedido de fecha o de
+     * una persona, o «lo hablo con mi socio», el recordatorio de los datos no sale. Si no había
+     * mandado nada se cancela la espera; si había mandado datos, la ficha se arma en silencio. */
+    $frenoCtx = function_exists('wabot_seguimiento_freno') ? wabot_seguimiento_freno($cv, $cfg, $ahora, 'datos_demo') : '';
+    if ($frenoCtx === 'retomar') {
+        // Hay una fecha acordada: la espera queda como está y se vuelve a mirar pasada esa fecha.
+        wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
+        return [];
+    }
+    if ($frenoCtx !== '' && (!empty($d['_sin_datos']) || in_array($frenoCtx, ['rechazo', 'pago'], true))) {
+        unset($cv['datos_demo_espera_ts'], $cv['datos_demo_leido_filas'], $cv['datos_demo_espera_hasta_ts'], $cv['datos_demo_parcial'], $cv['datos_demo_anotado_pend']);
+        wabot_datos_demo_espera_quitar(wabot_conversation_key($cv));
+        wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
+        return [];
+    }
     $releido = false;
     // Solo si falta lo esencial: con el nombre y el rubro ya sabidos, leer las fotos no suma nada.
     $fotos = !empty($d['_material']) && wabot_datos_demo_faltan($cv, $d) ? wabot_datos_demo_fotos_texto($cv) : '';
@@ -1038,6 +1065,11 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
      * armamos la demo» encima de lo que Pablo estaba contestando a mano (revisión del 10-nov). */
     $callado = wabot_datos_demo_bot_callado($cv, $cfg);
     $msgs = wabot_datos_demo_resolver($d, $cv, $cfg, $ahora);
+    if ($frenoCtx !== '') {
+        // Había mandado datos: la ficha queda armada, pero no se le escribe encima de lo que dijo.
+        wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
+        $msgs = [];
+    }
     /* 2-dic (Pablo: «pasada la hora, si no tiene lo suficiente para armar el prospecto, que pida
      * más datos»): en la charla que tomó Pablo, el pedido de lo que falta sale igual si él no
      * escribió en la última hora (no pisa nada de lo que está contestando). Lo demás (la
@@ -1071,6 +1103,7 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
 function wabot_datos_demo_anotado_toca($cv, $cfg, $ahora) {
     if (empty($cv['datos_demo_anotado_pend']) || !empty($cv['datos_demo_anotado_ts'])) return false;
     if (!wabot_datos_demo_espera_sigue($cv) || wabot_datos_demo_bot_callado($cv, $cfg)) return false;
+    if (function_exists('wabot_seguimiento_freno') && wabot_seguimiento_freno($cv, $cfg, $ahora, 'datos_demo') !== '') return false;
     return $ahora - wabot_datos_demo_ultimo_cliente_ts($cv) >= WABOT_DATOS_DEMO_ANOTADO_MIN * 60;
 }
 

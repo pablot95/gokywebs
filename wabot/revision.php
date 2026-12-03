@@ -268,7 +268,8 @@ function wabot_revision_textos_fijos($cfg) {
     // Los avisos automáticos, con la regla de cada uno tal como la aplica el cron (lib.php).
     $avisos = [
         'Recordatorio del formulario: una vez, 12 h o más después de mandarle el link, si no lo completó' => $cfg['form_recordatorio'] ?? '',
-        'Última llamada: una vez, cerca de las 23 h del último mensaje del cliente (antes de que se cierre la ventana de 24 h de WhatsApp), al que vio el precio, siguió hablando y no pidió la demo' => $cfg['ultima_llamada'] ?? '',
+        // 2-dic: el «Te escribo por última vez…» al que ya tenía el precio se eliminó (contexto-comercial.php).
+        'Aviso al que no llegó al precio: una vez, solo si pasaron seguimiento_min_horas desde su último mensaje, sin un no, una fecha pedida ni un «lo hablo con mi socio» de por medio' => $cfg['seguimiento_sin_precio'] ?? '',
         'Seguimiento sin precio: igual que la última llamada, al que escribió y no llegó al precio' => $cfg['seguimiento_sin_precio'] ?? '',
         'Seguimiento de la oferta: una vez, cerca de las 23 h del último mensaje del cliente, si después de ese mensaje le mandamos (el bot o Pablo) la oferta de la demo o de la primera entrega gratis y no contestó; sale también en las charlas que atiende Pablo' => $cfg['oferta_entrega_seguimiento'] ?? '',
         // La fecha prometida (11-oct) se sumó sin subir WABOT_REVISION_V: es una regla nueva, no hay nada ya revisado que cambie.

@@ -626,6 +626,9 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         $cfg['leer_imagenes']       = !empty($_POST['leer_imagenes']);
         $cfg['escuchar_audios']     = !empty($_POST['escuchar_audios']);
         $cfg['ultima_llamada_activa'] = !empty($_POST['ultima_llamada_activa']);
+        // 2-dic: los plazos de los seguimientos sin fecha acordada (contexto-comercial.php).
+        if (isset($_POST['seguimiento_min_horas'])) $cfg['seguimiento_min_horas'] = max(0, min(720, (float)$_POST['seguimiento_min_horas']));
+        if (isset($_POST['seguimiento_evaluando_dias'])) $cfg['seguimiento_evaluando_dias'] = max(0, min(60, (float)$_POST['seguimiento_evaluando_dias']));
         if (isset($_POST['form_confirmacion_minutos'])) {
             $cfg['form_confirmacion_activo'] = !empty($_POST['form_confirmacion_activo']);
             $cfg['form_confirmacion_minutos'] = max(1, min(60, (float)$_POST['form_confirmacion_minutos']));
@@ -3547,11 +3550,21 @@ function burbujaCita(t, chat) {
             <div class="fila" style="gap:18px;align-items:flex-end">
                 <label style="display:flex;align-items:center;gap:7px;margin:0;cursor:pointer">
                     <input type="checkbox" name="ultima_llamada_activa" value="1" <?= !empty($cfg['ultima_llamada_activa']) ? 'checked' : '' ?> style="width:auto">
-                    Última llamada antes de que cierre la ventana de 24 h
+                    Aviso al que no llegó al precio, antes de que cierre la ventana de 24 h
                 </label>
                 <div>
                     <label>Horas desde el último mensaje del cliente</label>
                     <input type="number" name="ultima_llamada_horas" min="1" max="23" step="0.5" value="<?= $e((string)($cfg['ultima_llamada_horas'] ?? 23)) ?>" style="width:100px">
+                </div>
+            </div>
+            <div class="fila" style="gap:18px;align-items:flex-end;margin-top:12px">
+                <div>
+                    <label title="Sin una fecha acordada, ningún aviso automático sale antes de estas horas desde el último mensaje del cliente. Con 24, el aviso de arriba (que es un texto libre y necesita la ventana de 24 h de Meta) no sale: para que salga, bajalo a menos de las horas de arriba. No afecta al recordatorio de los datos de la demo.">Mínimo de horas antes de un aviso (sin fecha acordada)</label>
+                    <input type="number" name="seguimiento_min_horas" min="0" max="720" step="0.5" value="<?= $e((string)($cfg['seguimiento_min_horas'] ?? 24)) ?>" style="width:100px">
+                </div>
+                <div>
+                    <label title="Si dijo que lo va a pensar o a hablar con otra persona («lo hablo con mi socio y te aviso»), durante estos días no le sale ningún aviso automático.">Días sin avisos si lo está evaluando</label>
+                    <input type="number" name="seguimiento_evaluando_dias" min="0" max="60" step="0.5" value="<?= $e((string)($cfg['seguimiento_evaluando_dias'] ?? 3)) ?>" style="width:100px">
                 </div>
             </div>
             <div class="fila" style="gap:18px;align-items:flex-end;margin-top:12px">
@@ -3920,6 +3933,14 @@ function burbujaCita(t, chat) {
                             if ($retOrigen === 'cliente' && $retTexto !== ''): ?> · dijo «<?= $e($retTexto) ?>»<?php
                             elseif ($retOrigen === 'humano' && $retTexto !== ''): ?> · le escribiste «<?= $e($retTexto) ?>»<?php
                             elseif ($retOrigen === 'panel'): ?> · puesta a mano<?php endif; ?></span>
+                        <?php endif; ?>
+                        <?php /* 2-dic: el estado comercial y, si lo hay, por qué no le salen los avisos automáticos (contexto-comercial.php). */
+                              if (function_exists('wabot_estado_comercial')):
+                                  $frenoCom = wabot_seguimiento_freno($conv, $cfg, time(), 'plantilla');
+                                  $frenoTxt = ['pago' => 'ya pagó', 'rechazo' => 'dijo que no', 'humano' => 'pidió que lo atienda una persona', 'retomar' => 'hay una fecha acordada',
+                                               'evaluando' => 'lo está viendo o hablando con alguien', 'pablo' => 'le dijiste que no hay apuro'][$frenoCom] ?? '';
+                                  $frenoFrase = (string)($conv[['rechazo' => 'rechazo_texto', 'humano' => 'humano_pedido_texto', 'evaluando' => 'evaluando_texto'][$frenoCom] ?? ''] ?? ''); ?>
+                        <span class="meta" title="Se calcula con lo que pasó en la charla. Mientras diga «sin avisos automáticos» no le sale el aviso de las 23 h, el recordatorio de los datos ni las plantillas de las 18 h.">Estado: <?= $e(wabot_estado_comercial_nombre(wabot_estado_comercial($conv, $cfg))) ?><?php if ($frenoTxt !== ''): ?> · sin avisos automáticos: <?= $e($frenoTxt) ?><?php if ($frenoFrase !== ''): ?> («<?= $e($frenoFrase) ?>»)<?php endif; ?><?php endif; ?></span>
                         <?php endif; ?>
                         <?php $demoUrl = wabot_demo_url($conv); if ($demoUrl !== ''): ?><a class="conv-demo-link" href="<?= $e($demoUrl) ?>" target="_blank" rel="noopener noreferrer">Ver demo ↗</a><?php endif; ?>
                         <?php // Solo el plan que eligió y el tipo de web (16-oct): el resto de la ficha se ve en "Ver info".

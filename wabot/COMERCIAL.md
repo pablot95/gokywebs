@@ -294,3 +294,58 @@ reglas ni los pases a Pablo.
 - Menor (repite, tono, se_desvia, otro): sale igual.
 - Si el revisor no contesta, el turno sigue como estaba. Se apaga con `comercial.revisor = false`.
 - No se revisan los pases a Pablo ni un formulario solo cuando el cliente no preguntó nada.
+
+## 7. El contexto manda sobre el guion (2-dic, `contexto-comercial.php`)
+
+Sale de la revisión de las charlas de diciembre. Lo que dice el cliente (o Pablo) queda anotado en la
+charla al entrar el mensaje (`wabot_ctx_anotar`, desde `wabot_conv_transcript`) y todos los
+seguimientos lo consultan dos veces: al decidir si corresponde y justo antes de mandar
+(`wabot_seguimiento_freno` / `wabot_seguimiento_validar_envio`). No depende del prompt.
+
+| Lo que pasó | Qué queda en la charla | Qué frena |
+|---|---|---|
+| Dijo que no («no puedo afrontar los costos», «no me interesa») | `rechazo_ts`, `rechazo_motivo` | todo: aviso sin precio, plantillas, recordatorio de datos (la espera se cancela) |
+| Lo va a ver con otra persona o lo quiere pensar | `evaluando_ts` | todo, durante `seguimiento_evaluando_dias` (3) |
+| Pidió una fecha, o Pablo se la dio («el viernes») | `retomar_ts` (ya existía) | todo hasta esa fecha; el recordatorio de datos se corre, no se pierde |
+| Pidió una persona | `humano_pedido_ts` | el guion entero: el bot se calla y queda para Pablo hasta que él escriba |
+| Pago confirmado o avisado | `pago_confirmado_ts`, `pago_avisado_ts` | todo |
+| Pablo le dijo «sin apuro, avisame» | `pablo_espera_ts` | todo, incluido el recordatorio de datos |
+| Pablo escribió después del cliente | `pablo_ultimo_ts` | los seguimientos de texto |
+| Sin fecha acordada | — | nada sale antes de `seguimiento_min_horas` (24) desde su último mensaje |
+
+- Lo que se frenó queda en `seguimiento_frenado` (cuál y por qué) y en el log `seguimiento_frenado`.
+- **«Te escribo por última vez» ya no existe**: con el precio dado no sale ningún aviso de texto. Queda
+  el aviso al que no llegó al precio y las plantillas de las 18 h (72 h después de la demo, 4 días).
+  Con las 24 h de fábrica, el aviso de texto no entra en la ventana de Meta; para recuperarlo hay que
+  bajar `seguimiento_min_horas`.
+- El recordatorio de los datos («Pudiste juntar los datos?», 2-dic) no usa las 24 h: sí respeta el no,
+  la fecha, el «lo hablo con mi socio», el pedido de una persona, el pago y el «sin apuro» de Pablo.
+- Un «ok», «gracias» o un pulgar no acepta la demo si antes dijo que lo iba a ver, si quiere mirar
+  ejemplos primero, o si lo último que le pasamos fue otro precio (ahí se le pregunta si quiere la demo).
+- **Precios** (`comercial.planes_orden = 'mensual'`): a una consulta nueva, un solo mensaje que arranca
+  por el mensual del alcance, dice qué incluye y nombra el anual y el pago único con sus montos
+  (`comercial.planes_mensual`). Si pregunta por el anual va primero el anual; si pregunta por el pago
+  único, el bloque del 14-nov. Con `'unico'` vuelve todo al bloque del 14-nov. Los montos salen de
+  `tipos`, como siempre.
+- Nombra el alcance sin contar qué vende («una tienda autogestionable», «solo con WhatsApp»): se le
+  pasa el precio de ese alcance y después una pregunta (`pregunta_negocio_alcance`). Si ya contó su
+  proyecto, los valores de referencia de los dos alcances y una pregunta concreta (`precio_referencia`).
+- **Presupuesto especial**: lo que Pablo pasa a mano fuera de lista (`wabot_presupuesto_especial`) no
+  se reemplaza por el de lista ni se completa con un pago único que él no nombró. Si pide el precio
+  otra vez, se repite el suyo; si pide otra cotización, la ve Pablo.
+- **Modelo 1 / 2** después de la demo: se anota el modelo, pero no es avanzar ni pedir el pago.
+- **Ejemplos por rubro**: salen de `portfolio/data.js` (`wabot_ejemplos_buscar`), solo trabajos
+  `online` con link propio. Si no hay de ese rubro se dice eso, sin afirmar que nunca se hizo. Las
+  frases del modelo sobre si se hizo o no una web de un rubro no salen.
+- **Estado comercial** (`wabot_estado_comercial`): se calcula con lo que la charla ya guarda, sin
+  campos nuevos que migrar. Doce estados, de «Consulta pendiente de calificar» a «Pago confirmado /
+  desarrollo».
+- **Charlas que ya estaban en curso**: las señales se anotan al entrar cada mensaje, así que las de
+  antes de publicar no las tienen. `php wabot/contexto-repaso.php` relee los últimos 7 días y muestra
+  qué anotaría (en seco); con `aplicar` las anota. No manda ni cancela nada: lo pendiente lo frena cada
+  cron en su validación de antes de mandar.
+- Los detectores (`wabot_ctx_rechazo`, `wabot_ctx_evalua`, `wabot_ctx_pide_humano`,
+  `wabot_ctx_pablo_espera`) son angostos a propósito y se ajustaron con las frases reales de la
+  primera semana de diciembre: la respuesta automática de WhatsApp Business no es un no; «podés darlo
+  de baja cuando quieras» no es «sin apuro»; el texto de una foto no es del cliente.
+- Pruebas: `php wabot/test-contexto-comercial.php` (156 casos, sin red y sin mandar nada).
