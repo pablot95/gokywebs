@@ -1030,6 +1030,34 @@ $cA = $cfgH; $cA['activo'] = false;
 $convs = [&$c];
 $res = wabot_datos_demo_espera_correr($cA, wabot_datos_demo_ultimo_cliente_ts($c) + 61 * 60 + 3600, $convs);
 caso('con el bot apagado del todo no le escribe', ($res['detalle'][wabot_conversation_key($c)] ?? null) === []);
+echo "\n— 28. Lo que contó antes del pedido también es su resumen (Daniela Godoy, 2-dic) —\n";
+// Describió sus talleres en un mensaje largo antes del precio y la ficha de la charla quedó sin rubro.
+$largo28 = 'Te cuento un poquito sobre mi trabajo. Acompaño procesos de autoconocimiento y bienestar emocional con arteterapia, escritura terapéutica y respiración consciente. Doy un taller de arteterapia, encuentros creativos mensuales y sesiones individuales.';
+$c = cv('5491100009028TEST');
+oa([dc(['accion' => 'cotizar', 'solucion' => 'tienda', 'mensajes' => ['Perfecto, te podemos armar una página web profesional para mostrar tus servicios.']])]);
+turno($largo28, $c, $cfgH);
+$c['descripcion'] = '';
+unset($c['ficha'], $c['comercial_ficha']);
+caso('sin ficha ni descripción, el mensaje largo de antes cuenta como «qué ofrece»', wabot_datos_demo_sabido($c)['rubro'] === true && str_contains(wabot_datos_demo_resumen_previo($c), 'arteterapia'),
+    json_encode([wabot_datos_demo_sabido($c), wabot_ficha($c)], JSON_UNESCAPED_UNICODE));
+caso('el pedido no le vuelve a preguntar qué ofrece', !str_contains(wabot_datos_demo_texto($c, $cfgH), 'Qué ofrecés') && str_contains(wabot_datos_demo_texto($c, $cfgH), 'Nombre de tu negocio'));
+wabot_conv_transcript($c, 'bot', wabot_datos_demo_texto($c, $cfgH));
+$c['estado'] = 'formulario';
+oa([dc(['accion' => 'esperar'])], [dd(['nombre_negocio' => 'Terapia y arte', 'instagram' => 'terapiayarte_dg'])]);
+turno('Terapia y arte, Daniela Godoy. Los servicios te los compartí arriba de manera sintética. https://www.instagram.com/terapiayarte_dg', $c, $cfgH);
+$r = espera_pasa($c, 61);
+caso('«los servicios te los compartí arriba»: a la hora arma la ficha, no pide el resumen', is_array($r) && !str_contains(implode(' ', $r), 'me falta') && !empty($c['lead_creado'])
+    && str_contains((string)($c['descripcion'] ?? ''), 'arteterapia'), json_encode([$r, $c['descripcion'] ?? null], JSON_UNESCAPED_UNICODE));
+// El saludo del anuncio, una consulta de precio o un mensaje corto no son un resumen.
+$c = cv('5491100009029TEST');
+wabot_conv_transcript($c, 'cliente', 'Hola. Puedo obtener más información?');
+wabot_conv_transcript($c, 'cliente', 'Hola buen día, quería saber cuánto sale hacer una página web y qué incluye el precio, porque estoy averiguando');
+wabot_conv_transcript($c, 'cliente', 'Tengo un negocio');
+caso('saludo, consulta de precio y mensaje corto: no hay resumen previo', wabot_datos_demo_resumen_previo($c) === '');
+// Lo escrito después del pedido no entra (eso lo lee el extractor).
+$c = cv_con_pedido();
+wabot_conv_transcript($c, 'cliente', 'Después del pedido cuento que hacemos tortas decoradas, mesas dulces y catering para eventos en toda la zona norte del Gran Buenos Aires');
+caso('lo de después del pedido no es «previo»', wabot_datos_demo_resumen_previo($c) === '');
 $cfg = $cfgAntes26;
 
 todo_ok();

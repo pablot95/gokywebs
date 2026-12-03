@@ -83,8 +83,39 @@ function wabot_datos_demo_sabido($conv) {
     $f = function_exists('wabot_ficha') ? wabot_ficha($conv) : [];
     $descripcion = trim((string)($conv['descripcion'] ?? ''));
     $rubro = ($descripcion !== '' && !(function_exists('wabot_descripcion_generica') && wabot_descripcion_generica($descripcion)))
-        || trim((string)($f['que_vende'] ?? '')) !== '' || trim((string)($f['rubro'] ?? '')) !== '';
+        || trim((string)($f['que_vende'] ?? '')) !== '' || trim((string)($f['rubro'] ?? '')) !== ''
+        || wabot_datos_demo_resumen_previo($conv) !== '';
     return ['nombre' => $nombre !== '', 'rubro' => $rubro, 'instagram' => wabot_datos_demo_instagram_charla($conv) !== ''];
+}
+
+/**
+ * Lo que el cliente contó de su negocio ANTES de que le pidiéramos los datos, con sus palabras.
+ * Daniela Godoy (2-dic 20:48): describió sus tres talleres en dos mensajes largos antes del precio;
+ * la ficha de la charla quedó sin rubro, el pedido le volvió a preguntar «qué ofrecés», contestó
+ * «los servicios te los compartí arriba» y a la hora le salió «me falta un resumen de lo que
+ * ofrecés». El lector solo ve lo escrito desde el pedido: esto cubre lo de antes. Solo mensajes
+ * con cuerpo (80 caracteres o más) de esta sesión; el saludo del anuncio y las consultas de
+ * precio no cuentan.
+ */
+function wabot_datos_demo_resumen_previo($conv) {
+    $inicio = (int)($conv['session_started_ts'] ?? 0);
+    $desde = (int)($conv['datos_pedidos_ts'] ?? 0);
+    $partes = [];
+    foreach ((array)($conv['transcript'] ?? []) as $fila) {
+        $q = (string)($fila['q'] ?? '');
+        $ts = (int)($fila['ts'] ?? 0);
+        $t = trim((string)($fila['t'] ?? ''));
+        if ($desde > 0 && $ts >= $desde - 5 && in_array($q, ['bot', 'humano'], true) && wabot_texto_pide_datos_demo($t)) break;
+        if ($q !== 'cliente' || ($inicio > 0 && $ts < $inicio)) continue;
+        $largo = mb_strlen($t);
+        if ($largo < 80 || mb_substr($t, 0, 1) === '[') continue;
+        $n = wabot_datos_demo_norm($t);
+        if ($largo < 200 && (preg_match('/\?\s*$/u', $t)
+            || preg_match('/\b(presupuesto|precio|precios|costo|costos|cotizacion|cuanto (sale|cuesta|vale|cobran|seria))\b/u', $n))) continue;
+        if (function_exists('wabot_frase_tiene_contenido_especifico') && !wabot_frase_tiene_contenido_especifico($t)) continue;
+        $partes[] = $t;
+    }
+    return trim(mb_substr(implode("\n", $partes), 0, 1500));
 }
 
 /**
@@ -464,6 +495,7 @@ function wabot_datos_demo_completar(&$conv, array $d, $cfg, $ahora = null) {
         // No contó qué ofrece en estos mensajes, pero la charla ya lo sabe (la ficha del precio).
         $f = function_exists('wabot_ficha') ? wabot_ficha($conv) : [];
         $desde = trim((string)($f['que_vende'] ?? '')) ?: trim((string)($f['rubro'] ?? ''));
+        if ($desde === '') $desde = wabot_datos_demo_resumen_previo($conv);   // lo contó antes del pedido (Daniela, 2-dic)
         if ($desde !== '') $conv['descripcion'] = $desde;
     }
     $ig = wabot_datos_demo_instagram_usuario($d['instagram']);
