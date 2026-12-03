@@ -352,6 +352,28 @@ function wabot_datos_demo_delega($texto) {
     return '';
 }
 
+/**
+ * «No hay nombre todavía», «todavía no tengo nombre», «sin nombre por ahora»: el negocio no tiene
+ * nombre. El 3-dic (El Ángel Libros: «Los libros son jurídicos… No hay nombre todavía ni
+ * Instagram») el bot le volvió a pedir el nombre que acababa de decir que no tiene, y la ficha no
+ * se armó. Devuelve el renglón que lo dice, o ''.
+ */
+function wabot_datos_demo_sin_nombre($texto) {
+    foreach ((array)preg_split('/\R|(?<=[.;])\s+/u', (string)$texto) as $linea) {
+        $t = wabot_datos_demo_norm($linea);
+        if ($t === '' || mb_strlen($t) > 160) continue;
+        if (preg_match('/\b(no|todavia no|aun no|tampoco)\b (hay|tengo|tiene|tenemos|tiene|lleva) (un |el |ningun |ningun )?nombre\b/u', $t)
+            || preg_match('/\bsin (un )?nombre\b/u', $t)
+            || preg_match('/\bnombre\b.{0,25}\b(todavia no|aun no|no (tengo|tiene|tenemos|hay|lo tengo|lo tenemos|defini\w*|decidi\w*|eleg\w*|pens\w*))\b/u', $t)
+            || preg_match('/\bnombre\b (no|todavia|aun)\b.{0,12}$/u', $t)
+            || preg_match('/\b(no|todavia no|aun no)\b (le )?(puse|pusimos|pense|pensamos|elegi|elegimos|defini|definimos|decidi|decidimos|tengo pensado)\b.{0,12}\bnombre\b/u', $t)
+            || preg_match('/\bno se (que nombre|como (llamarlo|llamarla|ponerle))\b/u', $t)) {
+            return trim((string)$linea);
+        }
+    }
+    return '';
+}
+
 /** El Instagram que pasó en cualquier parte de la charla (antes o después del pedido), o ''. */
 function wabot_datos_demo_instagram_charla($conv) {
     $ig = wabot_datos_demo_instagram_usuario((string)($conv['instagram'] ?? ''));
@@ -372,6 +394,9 @@ function wabot_datos_demo_instagram_charla($conv) {
  * nombre se arma igual (wabot_datos_demo_faltan). El Instagram que pasó antes del pedido entra.
  */
 function wabot_datos_demo_aplicar_delega(array $d, $textoCliente, $conv) {
+    // «No hay nombre todavía» (3-dic): sin nombre se arma igual (wabot_datos_demo_faltan).
+    $sinNombre = wabot_datos_demo_sin_nombre($textoCliente);
+    if ($sinNombre !== '' && $d['nombre_negocio'] === '') $d['_sin_nombre'] = mb_substr($sinNombre, 0, 200);
     $linea = wabot_datos_demo_delega($textoCliente);
     if ($linea === '') return $d;
     $d['es_datos'] = true;
@@ -446,7 +471,8 @@ function wabot_datos_demo_faltan($conv, array $d) {
     $sabe = wabot_datos_demo_sabido($conv);
     // Pidió la demo con contenido de ejemplo (11-nov, Mica: «podrías prepararla con otros datos»)
     // o nos dejó elegir / nos mandó a su Instagram (12-nov): sin su nombre se arma igual.
-    if ($d['nombre_negocio'] === '' && !$sabe['nombre'] && empty($d['_ejemplo']) && empty($d['_delega'])) $faltan[] = 'el nombre de tu negocio o marca';
+    // Y si dijo que todavía no tiene nombre (3-dic, El Ángel Libros), tampoco se le vuelve a pedir.
+    if ($d['nombre_negocio'] === '' && !$sabe['nombre'] && empty($d['_ejemplo']) && empty($d['_delega']) && empty($d['_sin_nombre'])) $faltan[] = 'el nombre de tu negocio o marca';
     if ($d['resumen'] === '' && !$sabe['rubro']) $faltan[] = 'un resumen de lo que ofrecés';
     return $faltan;
 }
@@ -493,6 +519,9 @@ function wabot_datos_demo_completar(&$conv, array $d, $cfg, $ahora = null) {
     if (!empty($d['_delega']) && trim((string)($conv['incluir'] ?? '')) === '') {
         $conv['incluir'] = 'Lo elegimos nosotros: dijo «' . $d['_delega'] . '»' . ($ig !== '' ? ' (su Instagram: instagram.com/' . $ig . ')' : '');
     }
+    if (!empty($d['_sin_nombre']) && trim((string)($conv['nombre_negocio'] ?? '')) === '' && trim((string)($conv['incluir'] ?? '')) === '') {
+        $conv['incluir'] = 'Todavía no tiene nombre: dijo «' . $d['_sin_nombre'] . '»';
+    }
     if ($d['whatsapp'] !== '' && function_exists('wabot_extraer_celular')) {
         $num = wabot_extraer_celular($d['whatsapp']);
         if ($num !== null) $conv['telefono_wsp'] = $num;
@@ -511,6 +540,7 @@ function wabot_datos_demo_completar(&$conv, array $d, $cfg, $ahora = null) {
     if (!empty($d['_reglas'])) $partes[] = '(leído sin IA: el texto entero quedó como resumen)';
     if (!empty($d['_ejemplo'])) $partes[] = '(pidió la demo con contenido de ejemplo)';
     if (!empty($d['_delega'])) $partes[] = '(dejó que elijamos nosotros: «' . $d['_delega'] . '»)';
+    if (!empty($d['_sin_nombre']) && trim((string)($conv['nombre_negocio'] ?? '')) === '') $partes[] = '(todavía no tiene nombre: «' . $d['_sin_nombre'] . '»)';
     wabot_conv_transcript($conv, 'sistema', '[Datos de la demo por chat] ' . implode(' · ', $partes));
 
     $conv['form_completado_ts'] = $ahora;
@@ -1613,6 +1643,21 @@ const WABOT_DATOS_DEMO_REHACER = [
         'instagram' => 'fueradecontexto.26',
         '_delega' => 'pero en el ig encontraran todo',
     ],
+    /* 3-dic, las dos del export del 1 al 3-dic que dieron lo suyo y quedaron sin ficha (Pablo:
+     * «fijate en admin si está creado el prospecto… arreglá lo que haya que arreglar»).
+     * El Ángel Libros dijo que todavía no tiene nombre (wabot_datos_demo_sin_nombre); Laura
+     * Frattari quiere una demo de ejemplo para mostrarle al marido, que es el interesado. */
+    '5491150129526' => [
+        'resumen' => 'Venta de libros: jurídicos, derecho, historia, religión y en general. Tienda online para vender libros con carrito y pago desde la web.',
+        'colores' => 'Morado de fondo (lo eligió él)',
+        'incluir' => 'Todavía no tiene nombre ni Instagram: dijo «No hay nombre todavía ni Instagram». Su perfil de WhatsApp dice «El Angel Libros Francisco».',
+        '_sin_nombre' => 'No hay nombre todavía ni Instagram',
+    ],
+    '5493512045818' => [
+        'pide_ejemplo' => true,
+        'resumen' => 'Construcción, remodelaciones e impermeabilización: web para ofrecer los trabajos, con fotos y contacto por WhatsApp.',
+        'incluir' => 'Escribió Laura, la esposa: «Si podés armarme algo así vemos y lo confirmo con mi marido». El interesado es el marido (351 642-4252): pasó su contacto y dijo que él manda fotos y lo que haga falta. Sin nombre del negocio todavía: contenido de ejemplo.',
+    ],
 ];
 
 /** Arma la ficha de una charla con datos ya leídos, sin escribirle al cliente. true si quedó creada. */
@@ -1623,6 +1668,7 @@ function wabot_datos_demo_rehacer(&$conv, array $datos, $cfg, $ahora = null) {
     $d = wabot_datos_demo_normalizar(['es_datos' => true] + $datos);
     if ($d['pide_ejemplo']) $d['_ejemplo'] = true;
     if (!empty($datos['_delega'])) $d['_delega'] = (string)$datos['_delega'];
+    if (!empty($datos['_sin_nombre'])) $d['_sin_nombre'] = (string)$datos['_sin_nombre'];
     wabot_datos_demo_completar($conv, $d, $cfg, $ahora);   // la confirmación no se manda
     if (empty($conv['lead_creado'])) {
         // Firestore no la creó: la reintenta este mismo cron, no el de la espera (ese le escribiría).

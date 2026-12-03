@@ -1030,4 +1030,26 @@ $res = wabot_datos_demo_espera_correr($cA, wabot_datos_demo_ultimo_cliente_ts($c
 caso('con el bot apagado del todo no le escribe', ($res['detalle'][wabot_conversation_key($c)] ?? null) === []);
 $cfg = $cfgAntes26;
 
+echo "\n— 27. «No hay nombre todavía»: se arma sin volver a pedirle el nombre (3-dic, El Ángel Libros) —\n";
+caso('las formas de decir que no tiene nombre se reconocen', wabot_datos_demo_sin_nombre("Los libros son jurídicos\nNo hay nombre todavía ni Instagram") !== ''
+    && wabot_datos_demo_sin_nombre('Todavía no tengo nombre') !== '' && wabot_datos_demo_sin_nombre('Sin nombre por ahora') !== ''
+    && wabot_datos_demo_sin_nombre('El nombre todavía no lo definí') !== '' && wabot_datos_demo_sin_nombre('no le puse nombre aún') !== ''
+    && wabot_datos_demo_sin_nombre('No sé qué nombre ponerle') !== '' && wabot_datos_demo_sin_nombre('Nombre no tengo') !== '');
+caso('lo que no es eso no', wabot_datos_demo_sin_nombre('El nombre es Pelu Mari') === '' && wabot_datos_demo_sin_nombre('Mañana te paso el nombre') === ''
+    && wabot_datos_demo_sin_nombre('No tengo Instagram') === '' && wabot_datos_demo_sin_nombre('Pelu Mari, cortes y color') === '');
+$c = cv_con_pedido();
+oa([], [dd(['resumen' => 'Libros jurídicos, derecho, historia, religión y en general'])]);
+turno("Los libros son jurídicos derecho historia religión y en general \nNo hay nombre todavía ni Instagram", $c, $cfg);
+$r = espera_pasa($c, 6);
+caso('pasada la espera arma la ficha sin pedirle el nombre', !empty($c['lead_creado']) && str_starts_with((string)($r[0] ?? ''), 'Perfecto')
+    && count(array_filter($c['transcript'], fn($f) => ($f['q'] ?? '') === 'bot' && str_contains((string)($f['t'] ?? ''), 'el nombre de tu negocio'))) === 0, implode(' | ', (array)$r));
+caso('la ficha dice que todavía no tiene nombre', str_contains(linea_sistema($c, '[Datos de la demo por chat]'), 'todavía no tiene nombre')
+    && str_contains((string)($c['incluir'] ?? ''), 'Todavía no tiene nombre'));
+// Con el nombre dado, la marca no se pone aunque diga «sin nombre» en otro renglón.
+$c = cv_con_pedido();
+oa([], [dd(['nombre_negocio' => 'Libros del Ángel', 'resumen' => 'Libros'])]);
+turno("Libros del Ángel, venta de libros\nantes era sin nombre", $c, $cfg);
+espera_pasa($c, 6);
+caso('con el nombre leído, la ficha lleva el nombre', ($c['nombre_negocio'] ?? '') === 'Libros del Ángel' && !str_contains(linea_sistema($c, '[Datos de la demo por chat]'), 'todavía no tiene nombre'));
+
 todo_ok();
