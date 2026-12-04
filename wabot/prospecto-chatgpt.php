@@ -153,9 +153,10 @@ function prospecto_demo_slug(string $nombre): string {
  * instrucciones de demo), para armar la demo sola cuando llegan las imágenes
  * (tools/demo-auto, 18-oct). Si cambia el prefijo del botón, cambiar este también.
  */
-function prospecto_demo_pedido(array $p): string {
+function prospecto_demo_pedido(array $p, string $carpeta = ''): string {
     [$nombre] = prospecto_chatgpt_negocio($p);
-    $slug = prospecto_demo_slug($nombre) ?: '[definir-nombre-del-negocio]';
+    // $carpeta: otra que la del nombre cuando esa ya es de otra demo (preparar.php, 4-dic).
+    $slug = $carpeta !== '' ? $carpeta : (prospecto_demo_slug($nombre) ?: '[definir-nombre-del-negocio]');
     $prefijo = [
         'Pedido de demo: armá la web completa para este negocio, siguiendo los prompts base de Gokywebs según el tipo de web.',
         "La carpeta del proyecto está en Gokywebsweb/demo/{$slug}/, con su subcarpeta images/.",

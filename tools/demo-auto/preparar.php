@@ -133,6 +133,31 @@ function demo_auto_por_id(string $id): array {
     return [];
 }
 
+/**
+ * La carpeta de la demo dentro de $dirDemos (Pablo, 4-dic: DedicaVentaLibros quedó sin
+ * asignar porque demo/dedicaventalibros/ era de otro prospecto del 13-nov). Si la del
+ * nombre ya tiene una demo de antes del pedido (otro negocio con el mismo nombre, o el
+ * mismo cliente que vuelve a pedir), se usa <slug>2, <slug>3…, la primera libre. Si tiene
+ * archivos de después del pedido, es este mismo pedido (zip repetido o demo en curso):
+ * error, como antes. Devuelve ['slug' => …] o ['error' => …].
+ */
+function demo_auto_carpeta(string $dirDemos, string $slug, int $creado): array {
+    for ($n = 1; $n <= 9; $n++) {
+        $s = $n === 1 ? $slug : $slug . $n;
+        $dir = $dirDemos . DIRECTORY_SEPARATOR . $s;
+        $ultimo = 0;
+        if (is_dir($dir)) {
+            $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) if ($f->isFile()) $ultimo = max($ultimo, $f->getMTime());
+        }
+        if ($ultimo === 0) return ['slug' => $s];
+        if (!$creado || $ultimo >= $creado - 3600) {
+            return ['error' => 'Ya existe demo/' . $s . '/ con archivos de este pedido: zip repetido o demo en curso. Decidilo a mano.'];
+        }
+    }
+    return ['error' => 'demo/' . $slug . '/ y sus 8 alternativas ya están usadas. Decidilo a mano.'];
+}
+
 function demo_auto_salir(array $r): void {
     echo json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
     exit(!empty($r['ok']) ? 0 : 1);
@@ -157,15 +182,14 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     if ($slug === '') demo_auto_salir(['ok' => false, 'error' => 'El prospecto ' . $id . ' no tiene nombre de negocio.']);
 
     $raiz = realpath(__DIR__ . '/../..');
+    $elegida = demo_auto_carpeta($raiz . DIRECTORY_SEPARATOR . 'demo', $slug, (int)strtotime((string)($p['createdAt'] ?? '')));
+    if (isset($elegida['error'])) demo_auto_salir(['ok' => false, 'id' => $id, 'slug' => $slug, 'error' => $elegida['error']]);
+    $slug = $elegida['slug'];
     $carpeta = $raiz . DIRECTORY_SEPARATOR . 'demo' . DIRECTORY_SEPARATOR . $slug;
-    if (is_file($carpeta . DIRECTORY_SEPARATOR . 'index.html')) {
-        demo_auto_salir(['ok' => false, 'id' => $id, 'slug' => $slug,
-            'error' => 'Ya existe demo/' . $slug . '/index.html: puede ser otro negocio con el mismo nombre. Decidilo a mano.']);
-    }
     $dirPedidos = __DIR__ . '/data/pedidos';
     if (!is_dir($dirPedidos)) mkdir($dirPedidos, 0755, true);
     $pedido = $dirPedidos . '/' . date('Ymd-His') . '-' . $slug . '.txt';
-    file_put_contents($pedido, prospecto_demo_pedido($p));
+    file_put_contents($pedido, prospecto_demo_pedido($p, $slug));
     demo_auto_salir(['ok' => true, 'id' => $id, 'nombre' => $nombre, 'slug' => $slug,
                      'carpeta' => $carpeta, 'pedido' => realpath($pedido)]);
 }

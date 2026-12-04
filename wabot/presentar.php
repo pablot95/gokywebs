@@ -42,7 +42,9 @@ const WABOT_PRESENTAR_AUTO_ESPERA = WABOT_DATA . '/presentar-auto-espera.json';
  */
 function wabot_presentar_muestra(array $in, $cfg) {
     $negocio = trim((string)($in['negocio'] ?? ''));
-    $slug = $negocio !== '' ? wabot_slug_demo($negocio) : '';
+    // La carpeta que dejó la demo automática cuando la del nombre era de otra demo (demoSlug, 4-dic).
+    $carpeta = preg_replace('/[^a-z0-9-]/', '', (string)($in['slug'] ?? ''));
+    $slug = $carpeta !== '' ? $carpeta : ($negocio !== '' ? wabot_slug_demo($negocio) : '');
     if ($slug === '') return ['error' => 'No se pudo armar el link de la demo: falta el nombre del negocio.'];
 
     $clave = wabot_conv_resolver((string)($in['tel'] ?? ''), $motivo);
@@ -420,7 +422,7 @@ function wabot_presentar_auto_procesar($cfg, $ahora = null, $propuestas = null, 
             // Falta una hora para la que eligió y la demo no está: aviso a Pablo (una vez).
             if ($programada > 0 && $turno - $ahora <= 3600 && empty($espera['antes:' . $id])) {
                 $negocio = trim((string)($p['nombre_negocio'] ?? '')) ?: trim((string)($p['rubro'] ?? ''));
-                $slug = wabot_slug_demo($negocio);
+                $slug = trim((string)($p['demoSlug'] ?? '')) ?: wabot_slug_demo($negocio);
                 if ($slug !== '' && !$hayDemo($slug)) {
                     $avisar('Demo para las ' . sprintf('%02d:00', wabot_hora_local($turno)), $negocio . ' pidió la demo a esa hora y todavía no está demo/' . $slug . '/. Sale sola apenas la publiques.');
                     $espera['antes:' . $id] = $ahora;
@@ -436,7 +438,7 @@ function wabot_presentar_auto_procesar($cfg, $ahora = null, $propuestas = null, 
 
         $negocio = trim((string)($p['nombre_negocio'] ?? '')) ?: trim((string)($p['rubro'] ?? ''));
         $tel = trim((string)($p['telefono'] ?? '')) ?: trim((string)($p['contacto_cel'] ?? ''));
-        $slug = wabot_slug_demo($negocio);
+        $slug = trim((string)($p['demoSlug'] ?? '')) ?: wabot_slug_demo($negocio);
         if ($slug !== '' && !$hayDemo($slug)) {
             $res['esperando_demo']++;
             $res['detalle'][] = ['id' => $id, 'slug' => $slug, 'estado' => 'esperando_demo'];
@@ -487,7 +489,8 @@ function wabot_presentar_auto_procesar($cfg, $ahora = null, $propuestas = null, 
         $envio = ($negocio === '' || $tel === '')
             ? ['error' => 'Falta teléfono o nombre del negocio: avisale la muestra a mano.']
             : $presentar(['tel' => $tel, 'negocio' => $negocio, 'nombre' => trim((string)($p['nombre'] ?? '')) ?: (string)($p['contacto_nombre'] ?? ''),
-                          'tipo' => wabot_presentar_auto_tipo($p), 'cliente_id' => $clienteId, 'auto' => true]);
+                          'tipo' => wabot_presentar_auto_tipo($p), 'cliente_id' => $clienteId, 'auto' => true,
+                          'slug' => trim((string)($p['demoSlug'] ?? ''))]);
         if (!empty($envio['aplazada'])) {
             unset($local[$id]);
             wabot_presentar_auto_local_guardar($local, $ahora);

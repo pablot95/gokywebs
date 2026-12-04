@@ -945,6 +945,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
             'nombre' => (string)($_POST['nombre'] ?? ''),
             'tipo' => (string)($_POST['tipo'] ?? ''),
             'cliente_id' => (string)($_POST['cliente_id'] ?? ''),
+            'slug' => (string)($_POST['slug'] ?? ''),
         ], $cfg));
         exit;
     }

@@ -2729,7 +2729,7 @@ function _selectorAutorDemo(p) {
 
 function demoAutorDeBoceto(p) {
     if (AUTOR_LABEL[p?.demoPor]) return { por: p.demoPor, manual: true };
-    const slug = slugNegocio(getPropuestaNegocioFields(p).nombreNegocio);
+    const slug = p.demoSlug || slugNegocio(getPropuestaNegocioFields(p).nombreNegocio);
     return { por: demosAutor[slug]?.por || "", manual: false };
 }
 
@@ -4952,6 +4952,7 @@ function _botonVerChat(c) {
 function slugDemoDeCliente(c) {
     const p = propuestaDeCliente(c);
     return presentadoDeCliente(c)?.slug
+        || p?.demoSlug
         || slugNegocio(p ? getPropuestaNegocioFields(p).nombreNegocio : "")
         || slugNegocio(c.proyecto);
 }
@@ -7080,8 +7081,8 @@ function renderPropuestas() {
                         : ""}
                     ${/* 4-nov: «Demo / boceto» (salía solo sin Instagram) y después «Eligió avanzar» se sacaron
                          de la fila a pedido de Pablo. */ ""}
-                    ${slugNegocio(nombreNegocio)
-                        ? `<a href="https://gokywebs.com/demo/${encodeURIComponent(slugNegocio(nombreNegocio))}/" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-xs btn-link js-demo-fondo" style="margin-top:4px" title="Abrir gokywebs.com/demo/${escapeHtml(slugNegocio(nombreNegocio))}/ en otra pestaña">Ver demo ↗</a>`
+                    ${(p.demoSlug || slugNegocio(nombreNegocio))
+                        ? `<a href="https://gokywebs.com/demo/${encodeURIComponent((p.demoSlug || slugNegocio(nombreNegocio)))}/" target="_blank" rel="noopener noreferrer" class="btn-ghost btn-xs btn-link js-demo-fondo" style="margin-top:4px" title="Abrir gokywebs.com/demo/${escapeHtml((p.demoSlug || slugNegocio(nombreNegocio)))}/ en otra pestaña">Ver demo ↗</a>`
                         : ""}
                     ${_selectorAutorDemo(p)}
                     ${p.confirmoMuestra === false
@@ -8178,7 +8179,7 @@ function textoPresentacionRespaldo(p, slug) {
 
 function mostrarPresentacionManual(p, envio, enSeguimiento = null) {
     const telefono = String(p.telefono || p.contacto_cel || "").trim();
-    const slug = envio?.slug || slugNegocio(p.nombre_negocio || p.rubro || "");
+    const slug = envio?.slug || p.demoSlug || slugNegocio(p.nombre_negocio || p.rubro || "");
     const textos = Array.isArray(envio?.textos) && envio.textos.length
         ? envio.textos.filter(texto => typeof texto === "string" && texto.trim())
         : textoPresentacionRespaldo(p, slug);
@@ -8274,7 +8275,9 @@ async function enviarMuestraWhatsapp(p, clienteId) {
         const tipoBot = { profesional: "landing", ecommerce: "ecommerce", cursos: "elearning", inmobiliaria: "inmobiliaria" }[tipoPlan] || "";
         const cuerpo = { accion: "presentar_muestra", tel: telefono, negocio,
                          nombre: p.nombre || p.contacto_nombre || "", tipo: tipoBot,
-                         cliente_id: clienteId || "" };
+                         cliente_id: clienteId || "",
+                         // La carpeta de la demo si no es la del nombre (demo/<slug>2/, 4-dic).
+                         slug: p.demoSlug || "" };
         const res = await fetch("../wabot/admin.php", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },

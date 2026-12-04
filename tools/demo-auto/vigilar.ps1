@@ -237,7 +237,7 @@ function Terminar([string]$ZipNombre, [string]$Resultado, [string]$Por = 'claude
     Anotar ('Termino (Desktop) ' + $slug + ': ' + $Resultado)
     if ($Resultado -match '^DEMO OK' -and $ZipNombre -match '_([A-Za-z0-9]{20})(?: \(\d+\))?\.zip$') {
         $ErrorActionPreference = 'Continue'
-        $m = (& php (Join-Path $PSScriptRoot 'marcar-boceto.php') $Matches[1] $Por 2>$null | Out-String)
+        $m = (& php (Join-Path $PSScriptRoot 'marcar-boceto.php') $Matches[1] $Por $slug 2>$null | Out-String)
         $ErrorActionPreference = 'Stop'
         Anotar ('Boceto hecho de ' + $slug + ' (' + $Por + '): ' + $m.Trim())
         Avisar ('Demo lista: ' + $slug) $Resultado
@@ -519,7 +519,7 @@ try {
         if ($final -match '^DEMO OK') {
             # Deja prendido "Boceto hecho" en la fila del prospecto (propuestas/<id>.bocetoHecho).
             $ErrorActionPreference = 'Continue'
-            $m = (& php (Join-Path $PSScriptRoot 'marcar-boceto.php') $r.id 2>$null | Out-String)
+            $m = (& php (Join-Path $PSScriptRoot 'marcar-boceto.php') $r.id '' $r.slug 2>$null | Out-String)
             $ErrorActionPreference = 'Stop'
             Anotar ('Boceto hecho de ' + $r.slug + ': ' + $m.Trim())
             Avisar ('Demo lista: ' + $r.nombre) $final
