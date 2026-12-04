@@ -1,0 +1,19 @@
+{
+  "logo.webp": "Logo original 01-logo.jpg, sin recorte ni alpha",
+  "ilustrativas": {
+    "jardin.webp": "ZIP KING_SERVICE imagen 02",
+    "motoguadana.webp": "ZIP KING_SERVICE imagen 03",
+    "motosierra.webp": "ZIP KING_SERVICE imagen 04",
+    "mantenimiento.webp": "ZIP KING_SERVICE imagen 05"
+  },
+  "reales": {
+    "taller-01.webp": "WhatsApp 02-imagen.jpg",
+    "taller-02.webp": "WhatsApp 03-imagen.jpg",
+    "taller-03.webp": "WhatsApp 04-imagen.jpg",
+    "taller-04.webp": "WhatsApp 05-imagen.jpg",
+    "taller-05.webp": "WhatsApp 06-imagen.jpg",
+    "taller-06.webp": "WhatsApp 07-imagen.jpg",
+    "taller-07.webp": "WhatsApp 08-imagen.jpg"
+  },
+  "nota": "Originales preservados. Mockup sólo referencia. Sin fotos de bancos ni ampliación artificial."
+}
