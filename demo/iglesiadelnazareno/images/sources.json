@@ -1,0 +1,16 @@
+{
+  "origen": "Set ilustrativo entregado con el pedido. No son registros documentales del distrito.",
+  "slots": {
+    "estudio": 1,
+    "comunidad": 2,
+    "cuaderno": 3,
+    "congregacion": 4,
+    "servicio": 5,
+    "discipulado": 6,
+    "alumna": 7,
+    "comunicacion": 8,
+    "biblioteca": 9
+  },
+  "mockup": "Solo referencia de color y tono. No se usa como contenido.",
+  "logo": "Sin logo real aportado; marca tipográfica provisional."
+}
