@@ -1,0 +1,22 @@
+{
+  "brand": "Indu JV",
+  "date": "2026-12-04",
+  "sources": [
+    {
+      "files": "modelo-01.webp a modelo-12.webp",
+      "source": "Las doce fotos de productos compartidas por el cliente por WhatsApp (02-imagen.jpg a 13-imagen.jpg, en ese orden).",
+      "usage": "Fotos reales del catálogo y las fichas. Talles transcritos de las fotos y del brief."
+    },
+    {
+      "files": "logo.webp, favicon.png",
+      "source": "01-logo.jpg compartido por el cliente.",
+      "processing": "Recorte rectangular del logo completo para excluir el marco de la captura. Sin recorte alpha."
+    },
+    {
+      "files": "estilo-01.webp a estilo-09.webp, og.jpg",
+      "source": "Las nueve imágenes incluidas por el usuario en images/Indu_JV_6WEtrLNe71yU9uh7TPsh_01.jpg a _09.jpg.",
+      "usage": "Portada y galería de inspiración identificada como ilustrativa. No se presentan como fotografías de productos del negocio."
+    }
+  ],
+  "notes": "Los originales se conservan intactos. El mockup sólo se consultó como referencia de tono y colores. No se descargaron imágenes de bancos."
+}
