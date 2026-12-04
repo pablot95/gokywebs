@@ -1,0 +1,169 @@
+[
+  {
+    "file": "editorial-01.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_01.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      900,
+      1600
+    ]
+  },
+  {
+    "file": "editorial-02.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_02.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1600,
+      900
+    ]
+  },
+  {
+    "file": "editorial-03.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_03.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "editorial-04.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_04.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "editorial-05.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_05.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "editorial-06.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_06.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "editorial-07.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_07.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "editorial-08.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_08.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "editorial-09.webp",
+    "source": "CE_MOTOS_zllu003wpdsMOymrqO5k_09.jpg",
+    "type": "Imagen ilustrativa provista en ZIP",
+    "dimensions": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "moto-02.webp",
+    "source": "02-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "moto-03.webp",
+    "source": "03-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "moto-04.webp",
+    "source": "04-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1536,
+      1536
+    ]
+  },
+  {
+    "file": "moto-05.webp",
+    "source": "05-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "moto-06.webp",
+    "source": "06-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "moto-07.webp",
+    "source": "07-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "moto-08.webp",
+    "source": "08-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "moto-09.webp",
+    "source": "09-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "moto-10.webp",
+    "source": "10-imagen.jpg",
+    "type": "Foto real del cliente",
+    "dimensions": [
+      1200,
+      1600
+    ]
+  },
+  {
+    "file": "logo.webp",
+    "source": "01-logo.jpg",
+    "type": "Recorte rectangular del logo original: moto y CE MOTOS; se excluyen el lema y el nombre personal, sin redibujar"
+  }
+]
