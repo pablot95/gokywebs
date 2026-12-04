@@ -1,0 +1,14 @@
+{
+  "nota": "Fotos ilustrativas del zip de ChatGPT del prospecto (qdOO9hRnmuazkzs6kiFM). Los JPG/PNG originales quedan sin tocar; los WebP son conversiones. El mock up se usó solo como referencia de colores y tono. Sin fotos de bancos.",
+  "fotos": {
+    "fachada-obra.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_01.jpg", "ratio": "9:16", "uso": "portada de los dos modelos (con fachada-obra-540.webp para celular)"},
+    "living-terminado.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_02.jpg", "ratio": "16:9", "uso": "Cómo trabajamos (M1) y cierre (M2); living-terminado-960.webp para celular; og.jpg"},
+    "pared-ladrillo.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_03.jpg", "ratio": "1:1", "uso": "Construcción y guía (ampliación)"},
+    "bano-obra.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_04.jpg", "ratio": "1:1", "uso": "Remodelaciones y guía (renovar)"},
+    "membrana-liquida.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_05.jpg", "ratio": "1:1", "uso": "Impermeabilización y guía (terraza)"},
+    "membrana-asfaltica.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_06.jpg", "ratio": "1:1", "uso": "Impermeabilización y guía (gotera)"},
+    "revoque.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_07.jpg", "ratio": "1:1", "uso": "Construcción y guía (humedad)"},
+    "cocina-renovada.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_08.jpg", "ratio": "1:1", "uso": "Remodelaciones"},
+    "babeta-encuentro.webp": {"origen": "Construccion_sin_nombre_qdOO9hRnmuazkzs6kiFM_09.jpg", "ratio": "1:1", "uso": "Impermeabilización y guía (unión)"}
+  }
+}
