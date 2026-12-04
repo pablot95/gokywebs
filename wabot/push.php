@@ -129,13 +129,23 @@ function wabot_push_tokens() {
     return is_array($d) ? $d : [];
 }
 
-/** Alta o refresco de un dispositivo. El token lo da el navegador. */
+/** La app de Android (4-dic) se presenta con esta marca al final del User-Agent. */
+const WABOT_PUSH_MARCA_APP = 'GokywebsWabotApp';
+
+/** ¿El token es de la app de Android y no de un navegador? */
+function wabot_push_token_es_app($meta) {
+    return is_array($meta) && ($meta['tipo'] ?? '') === 'app';
+}
+
+/** Alta o refresco de un dispositivo. El token lo da el navegador o la app de Android. */
 function wabot_push_token_guardar($token, $agente = '') {
     $token = trim((string)$token);
     if ($token === '' || strlen($token) > 400) return false;
     wabot_ensure_dirs();
     $todos = wabot_push_tokens();
-    $todos[$token] = ['ts' => time(), 'agente' => mb_substr((string)$agente, 0, 120)];
+    $agente = (string)$agente;
+    $todos[$token] = ['ts' => time(), 'agente' => mb_substr($agente, 0, 120),
+                      'tipo' => stripos($agente, WABOT_PUSH_MARCA_APP) !== false ? 'app' : 'web'];
     // Un dispositivo que no abre el panel en tres meses ya no existe.
     foreach ($todos as $t => $meta) {
         if ((int)($meta['ts'] ?? 0) < time() - 90 * 86400) unset($todos[$t]);
@@ -160,9 +170,28 @@ function wabot_push_token_borrar($token) {
  * Devuelve a cuántos dispositivos llegó. Los avisos del bot no llaman a esto
  * directo sino a wabot_push_enviar(), que además manda el WhatsApp.
  */
-function wabot_push_fcm_enviar($titulo, $cuerpo, $datos = []) {
+/**
+ * El mensaje para la app de Android (4-dic): solo «data» y prioridad alta. Sin
+ * el bloque «notification», Firebase no la dibuja por su cuenta: llega siempre
+ * a la app (Avisos.kt), que la arma como las de WhatsApp —un renglón por
+ * mensaje y «Responder»— aunque esté cerrada. La prioridad alta es la que
+ * despierta al celular en ahorro de batería; con eso no se demora como el push
+ * de Chrome de septiembre.
+ */
+function wabot_push_mensaje_app($token, $titulo, $cuerpo, array $datos) {
+    $datos['titulo'] = (string)$titulo;
+    $datos['cuerpo'] = (string)$cuerpo;
+    return ['message' => [
+        'token' => (string)$token,
+        'data' => array_map('strval', $datos),
+        'android' => ['priority' => 'HIGH', 'ttl' => '86400s'],
+    ]];
+}
+
+function wabot_push_fcm_enviar($titulo, $cuerpo, $datos = [], $soloApp = false) {
     $sa = wabot_push_cuenta();
     $tokens = wabot_push_tokens();
+    if ($soloApp) $tokens = array_filter($tokens, 'wabot_push_token_es_app');
     if (!$sa || !$tokens) return 0;
     if (!empty($GLOBALS['WABOT_TEST_SIN_RED'])) return 0;
 
@@ -174,8 +203,10 @@ function wabot_push_fcm_enviar($titulo, $cuerpo, $datos = []) {
     $datos['link'] = $link;
     $enviados = 0;
 
-    foreach (array_keys($tokens) as $token) {
-        $mensaje = [
+    foreach ($tokens as $token => $meta) {
+        $mensaje = wabot_push_token_es_app($meta)
+            ? wabot_push_mensaje_app($token, $titulo, $cuerpo, $datos)
+            : [
             'message' => [
                 'token' => $token,
                 'notification' => ['title' => (string)$titulo, 'body' => (string)$cuerpo],
@@ -360,8 +391,13 @@ function wabot_aviso_whatsapp_enviar($titulo, $cuerpo, $datos = [], $cfg = null)
 function wabot_push_enviar($titulo, $cuerpo, $datos = []) {
     // Pablo, 16-nov: «por ahora el bot solo me mandaría esto» (los avisos de cobros, más abajo).
     // Nada de push: ni mensajes nuevos, ni sin responder, ni errores, ni webs caídas.
-    if (!WABOT_PUSH_ACTIVO) return 0;
-    return (int)wabot_push_fcm_enviar($titulo, $cuerpo, $datos);
+    if (WABOT_PUSH_ACTIVO) return (int)wabot_push_fcm_enviar($titulo, $cuerpo, $datos);
+    // Pablo, 4-dic: «tener wabot en el celular y ver las notificaciones como si
+    // fueran WhatsApp». A la app de Android van los chats que esperan respuesta
+    // (y la prueba del botón «Probar»); a los navegadores y lo demás, nada.
+    $paraApp = ($datos['tipo'] ?? '') === 'mensaje' || ($datos['tel'] ?? '') === 'prueba';
+    if (WABOT_PUSH_APP_MENSAJES && $paraApp) return (int)wabot_push_fcm_enviar($titulo, $cuerpo, $datos, true);
+    return 0;
 }
 
 /* ── Lo único que le llega a Pablo (16-nov) ───────────────────────────────
@@ -379,6 +415,8 @@ function wabot_push_enviar($titulo, $cuerpo, $datos = []) {
  */
 const WABOT_PUSH_ACTIVO = false;
 const WABOT_AVISO_MENSAJES_ACTIVO = false;
+/** Los chats sin responder, a la app de Android del panel (4-dic). Solo a la app. */
+const WABOT_PUSH_APP_MENSAJES = true;
 
 /** Un aviso de cobros a su WhatsApp: título + renglones; $clave = el chat del cliente si se conoce. */
 function wabot_aviso_cobro_pablo($titulo, array $lineas, $clave = '') {
@@ -605,6 +643,7 @@ function wabot_push_avisar_si_corresponde($cv) {
     $clave  = (string)($cv['conversation_key'] ?? $cv['tel'] ?? '');
 
     $ok = wabot_push_enviar($titulo, $cuerpo, [
+        'tipo' => 'mensaje',
         'tel'  => $clave,
         'link' => 'https://www.gokywebs.com/wabot/admin.php?tab=conversaciones&ver=' . rawurlencode($clave),
     ]);
