@@ -1,0 +1,21 @@
+{
+  "nota": "Fotos ilustrativas del zip de ChatGPT del prospecto (0avEc4FWHJtjy0ROVLK8) y fotos reales que mandó el cliente por WhatsApp (Downloads/imagenes-prospectos/alsebas). Los JPG/PNG del zip quedan sin tocar; los WebP son conversiones. El mock up se usó solo como referencia de colores y tono. Sin fotos de bancos.",
+  "fotos": {
+    "armando-cama.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_01.jpg", "ratio": "9:16", "uso": "portada del Modelo 1 (y og.jpg)"},
+    "cajon-correderas.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_03.jpg", "ratio": "1:1", "uso": "Qué armo (M1, foto chica) y guía (cómoda)"},
+    "bisagra-ropero.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_04.jpg", "ratio": "1:1", "uso": "Qué armo y guía (alacena)"},
+    "armado-modulo.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_05.jpg", "ratio": "1:1", "uso": "guía (escritorio)"},
+    "piezas-cama.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_06.jpg", "ratio": "1:1", "uso": "guía (cama)"},
+    "nivel-estante.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_07.jpg", "ratio": "1:1", "uso": "guía (rack)"},
+    "cama-cajon.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_08.jpg", "ratio": "1:1", "uso": "Cómo es (los dos modelos)"},
+    "cajon-ropero.webp": {"origen": "Al_Sebas_0avEc4FWHJtjy0ROVLK8_09.jpg", "ratio": "1:1", "uso": "guía (ropero)"},
+    "real-ropero.webp": {"origen": "WhatsApp del cliente, 01-imagen.jpg", "ratio": "3:4", "uso": "Trabajos reales A"},
+    "real-cama-cajonera.webp": {"origen": "WhatsApp del cliente, 02-imagen.jpg", "ratio": "3:4", "uso": "Trabajos reales B"},
+    "real-cama-proceso.webp": {"origen": "WhatsApp del cliente, 04-imagen.jpg", "ratio": "9:16", "uso": "Trabajos reales C"},
+    "logo-al-sebas.webp": {"origen": "WhatsApp del cliente, 03-imagen.jpg (folleto): recorte del marco central «Armado de muebles a domicilio · Llama Al Sebas»", "ratio": "461x375", "uso": "logo en header, portada, pie"},
+    "og.jpg": {"origen": "logo-al-sebas + armando-cama", "ratio": "1200x630", "uso": "Open Graph"}
+  },
+  "sin_usar": {
+    "Al_Sebas_0avEc4FWHJtjy0ROVLK8_02.jpg": "16:9 con un hombre posando de frente junto al ropero: con la marca «Al Sebas» se leería como foto del dueño (regla marca personal sin foto real)"
+  }
+}
