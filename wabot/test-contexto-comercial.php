@@ -206,6 +206,7 @@ caso('y lo frena una regla, no el modelo', (bool)array_intersect(['acuse_en_eval
 caso('durante los días de evaluación no sale ningún seguimiento', wabot_seguimiento_freno($c, $cfg0, time() + 86400, 'texto') === 'evaluando' && wabot_seguimiento_freno($c, $cfg0, time() + 2 * 86400, 'plantilla') === 'evaluando');
 caso('pasados los días (configurable) ya no frena por eso', wabot_seguimiento_freno($c, $cfg0, time() + 4 * 86400, 'plantilla') === ''
     && wabot_seguimiento_freno($c, array_merge($cfg0, ['seguimiento_evaluando_dias' => 10]), time() + 4 * 86400, 'plantilla') === 'evaluando');
+caso('pero la demo que pidió (entrega) sale igual mientras lo evalúa', wabot_seguimiento_freno($c, $cfg0, time() + 86400, 'entrega') === '');
 caso('estado: Evaluación por el cliente', wabot_estado_comercial($c, $cfg) === 'evaluando');
 caso('el modelo también lo sabe: su contexto dice que no pida datos ni mande links', mb_stripos(wabot_comercial_contexto('👍 si', $c, $cfg), 'lo va a pensar o a ver con otra persona') !== false);
 // El modelo quiere pedir los datos en el mismo mensaje en que avisa que lo va a hablar: tampoco.

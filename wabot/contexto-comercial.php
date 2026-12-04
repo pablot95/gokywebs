@@ -325,7 +325,9 @@ function wabot_seguimiento_freno($cv, $cfg, $ahora = null, $tipo = 'texto') {
         || in_array((string)($cv['cierre'] ?? ''), ['sin_interes', 'baja', 'rechazo'], true)) return 'rechazo';
     if ((int)($cv['humano_pedido_ts'] ?? 0) > 0) return 'humano';
     if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($cv, $ahora)) return 'retomar';
-    if (wabot_ctx_evaluacion_activa($cv, $cfg, $ahora)) return 'evaluando';
+    // «Lo consulto con mi socio» frena los seguimientos, no lo que el cliente mismo pidió (4-dic, Pablo:
+    // Ceballes y Nany & co pidieron la demo y quedaron sin entregar): una 'entrega' sale igual.
+    if ($tipo !== 'entrega' && wabot_ctx_evaluacion_activa($cv, $cfg, $ahora)) return 'evaluando';
     $cliente = function_exists('wabot_ultimo_cliente_ts') ? (int)wabot_ultimo_cliente_ts($cv) : (int)($cv['ultimo_cliente_ts'] ?? 0);
     // 'oferta' es el seguimiento de la oferta que mandó el propio Pablo: su mensaje no lo frena.
     if ($tipo === 'texto') {
