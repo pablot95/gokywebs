@@ -2,7 +2,7 @@
  * en la carpeta Descargas»).
  *
  * La tarea de ChatGPT «Gokywebs Copiar 10» corre en la nube y deja cada zip como
- * un link «Descargar ZIP» (sandbox:/...zip) en un chat con ese título. Cada 10
+ * un link «Descargar ZIP» (sandbox:/...zip) en un chat con ese título. Cada 5
  * minutos esto busca esos links en los chats de los últimos días y baja los
  * nuevos a Descargas con la sesión de Pablo, con las mismas llamadas que hace la
  * página al tocar el link. Solo lee: no toca nada en ChatGPT.
@@ -17,9 +17,13 @@
 
 const TITULO = 'Copiar 10';
 const DIAS = 3;
+// 4-dic: el zip del sandbox de ChatGPT vence a los ~20-30 min («No pude confirmar
+// el guardado permanente del ZIP»): hay que agarrarlo antes, por eso cada 5 min.
+const CADA = 5;
+const INTENTOS = 3; // un zip vencido se deja de pedir después de esto.
 
-chrome.runtime.onInstalled.addListener(() => chrome.alarms.create('revisar', { periodInMinutes: 10, delayInMinutes: 0.2 }));
-chrome.runtime.onStartup.addListener(() => chrome.alarms.create('revisar', { periodInMinutes: 10, delayInMinutes: 1 }));
+chrome.runtime.onInstalled.addListener(() => chrome.alarms.create('revisar', { periodInMinutes: CADA, delayInMinutes: 0.2 }));
+chrome.runtime.onStartup.addListener(() => chrome.alarms.create('revisar', { periodInMinutes: CADA, delayInMinutes: 1 }));
 chrome.alarms.onAlarm.addListener(a => { if (a.name === 'revisar') revisar(); });
 chrome.action.onClicked.addListener(() => revisar());
 // «Ver demo» del admin en una pestaña de fondo, al lado de la del admin (11-nov, admin-fondo.js).
@@ -32,7 +36,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 /* Corre igual desde el service worker (base = https://chatgpt.com) o dentro de
  * la página (base = ''): por eso no usa nada de afuera. Devuelve el token y,
  * para cada zip que no está en `hechos`, su link temporal y su nombre. */
-async function buscar(base, titulo, desde, hechos) {
+async function buscar(base, titulo, desde, hechos, fallidos) {
   const s = await fetch(base + '/api/auth/session', { credentials: 'include' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   if (!s.accessToken) return { sinSesion: true };
   const h = { Authorization: 'Bearer ' + s.accessToken };
@@ -50,25 +54,34 @@ async function buscar(base, titulo, desde, hechos) {
     if (viejo || items.length < 100) break;
   }
   const zips = [];
+  const vencidos = [];
   for (const cid of chats) {
     const r = await fetch(`${base}/backend-api/conversation/${cid}`, { headers: h, credentials: 'include' });
     if (!r.ok) continue;
     const c = await r.json();
     for (const n of Object.values(c.mapping || {})) {
       const m = n.message;
-      if (!m || m.author?.role !== 'assistant' || m.content?.content_type !== 'text' || (m.create_time || 0) < desde) continue;
-      const texto = (m.content.parts || []).filter(x => typeof x === 'string').join('\n');
-      for (const k of texto.matchAll(/sandbox:([^\s)\]]+?\.zip)/g)) {
-        const ruta = k[1];
-        // Los «Descargar todas» repiten los zips de cada negocio.
-        if (/Descargar_todas/i.test(ruta) || hechos.includes(ruta)) continue;
-        const d = await fetch(`${base}/backend-api/conversation/${cid}/interpreter/download?message_id=${m.id}&sandbox_path=${encodeURIComponent(ruta)}`,
+      const rol = m?.author?.role;
+      if (!m || rol === 'user' || rol === 'system' || (m.create_time || 0) < desde) continue;
+      // 4-dic: el link ya no viene solo en mensajes de texto (ahora traen las
+      // imágenes adentro): se busca en todo el mensaje, contenido y metadatos.
+      const texto = JSON.stringify({ c: m.content, md: m.metadata || {} });
+      const rutas = new Set();
+      for (const k of texto.matchAll(/sandbox:([^\s)\]"'\\]+?\.zip)/g)) rutas.add(k[1]);
+      for (const ruta of rutas) {
+        // Los «Descargar todas» y los que juntan varios pedidos (Gokywebs_Siete_Pedidos.zip)
+        // repiten los zips de cada negocio, que traen el id de 20 letras en el nombre.
+        const archivo = ruta.split('/').pop();
+        if (/Descargar_todas/i.test(archivo) || !/_[A-Za-z0-9]{20}\.zip$/.test(archivo) || hechos.includes(ruta)) continue;
+        if ((fallidos[ruta] || 0) >= INTENTOS) continue;
+        const d = await fetch(`${base}/backend-api/conversation/${cid}/interpreter/download?download_intent=true&message_id=${m.id}&sandbox_path=${encodeURIComponent(ruta)}`,
                               { headers: h, credentials: 'include' }).then(x => x.ok ? x.json() : {}).catch(() => ({}));
-        if (d.download_url) zips.push({ ruta, url: d.download_url, nombre: d.file_name || ruta.split('/').pop() });
+        if (d.download_url) zips.push({ ruta, url: d.download_url, nombre: d.file_name || archivo });
+        else vencidos.push(ruta);
       }
     }
   }
-  return { token: s.accessToken, zips };
+  return { token: s.accessToken, zips, vencidos };
 }
 
 async function buscarEnPestana(args) {
@@ -97,12 +110,14 @@ async function revisar() {
   if (corriendo) return;
   corriendo = true;
   try {
-    const st = await chrome.storage.local.get(['hechos', 'desde']);
+    const st = await chrome.storage.local.get(['hechos', 'desde', 'fallidos']);
     const hechos = st.hechos || {};
+    const fallidos = st.fallidos || {};
     // La primera vez solo cuentan las últimas 12 horas: lo anterior ya lo bajó Pablo a mano.
     let desde = st.desde;
     if (!desde) { desde = Date.now() / 1000 - 12 * 3600; await chrome.storage.local.set({ desde }); }
-    const args = [TITULO, Math.max(desde, Date.now() / 1000 - DIAS * 86400), Object.keys(hechos)];
+    const args = [TITULO, Math.max(desde, Date.now() / 1000 - DIAS * 86400), Object.keys(hechos),
+                  Object.fromEntries(Object.entries(fallidos).map(([k, v]) => [k, v.n]))];
 
     let res = await buscar('https://chatgpt.com', ...args).catch(e => ({ error: String(e) }));
     if (res.sinSesion || res.error) res = await buscarEnPestana(args).catch(e => ({ error: String(e) }));
@@ -122,10 +137,20 @@ async function revisar() {
         console.warn('No se pudo bajar', nombre, e);
       }
     }
+    // El link está pero ChatGPT ya no da el archivo (venció el sandbox).
+    const vencidos = res.vencidos || [];
+    for (const r of vencidos) fallidos[r] = { n: (fallidos[r]?.n || 0) + 1, t: Date.now() };
+    const perdidos = vencidos.filter(r => fallidos[r].n >= INTENTOS).map(r => r.split('/').pop());
     // Lo de más de 30 días ya no aparece en la búsqueda: se olvida.
     for (const [k, t] of Object.entries(hechos)) if (Date.now() - t > 30 * 86400000) delete hechos[k];
-    await chrome.storage.local.set({ hechos });
-    estado(bajados ? `Bajé ${bajados} zip${bajados > 1 ? 's' : ''} a Descargas` : 'Sin zips nuevos', bajados ? String(bajados) : '');
+    for (const [k, v] of Object.entries(fallidos)) if (Date.now() - v.t > 30 * 86400000) delete fallidos[k];
+    await chrome.storage.local.set({ hechos, fallidos });
+    let texto = bajados ? `Bajé ${bajados} zip${bajados > 1 ? 's' : ''} a Descargas` : 'Sin zips nuevos';
+    if (perdidos.length) {
+      console.warn('Zips vencidos en ChatGPT, ya no se pueden bajar:', perdidos);
+      texto += `. Vencidos en ChatGPT: ${perdidos.join(', ')}`;
+    }
+    estado(texto, bajados ? String(bajados) : (perdidos.length ? '!' : ''));
   } finally {
     corriendo = false;
   }
