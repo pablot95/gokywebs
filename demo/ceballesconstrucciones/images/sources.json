@@ -1,0 +1,15 @@
+{
+  "nota": "Fotos ilustrativas del zip de ChatGPT del prospecto (h76hCmB5QiSjMGHnGgZ4): el cliente pidió imágenes genéricas de casas y edificios hasta mandar las suyas. Los JPG/PNG del zip quedan sin tocar; los WebP son conversiones. El mock up se usó solo como referencia de colores, tono y estilo de marca (barra inclinada, mayúsculas condensadas). Sin fotos de bancos ni logo del cliente (wordmark HTML).",
+  "fotos": {
+    "casa-dos-plantas.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_01.jpg", "ratio": "9:16", "uso": "cuadra de la portada M1 (Casas), portada M2 en celular, Mantenimiento y reparaciones (recorte)"},
+    "edificio-departamentos.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_02.jpg", "ratio": "16:9", "uso": "cuadra de la portada M1 (Departamentos y edificios), portada M2 a pantalla completa, og.jpg"},
+    "obra-convencional.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_03.jpg", "ratio": "1:1", "uso": "sistema Convencional"},
+    "galpon-metalico.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_04.jpg", "ratio": "1:1", "uso": "cuadra M1 (Galpones) y sistema Metalúrgica"},
+    "steel-framing.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_05.jpg", "ratio": "1:1", "uso": "sistema Steel Framing"},
+    "cochera-metalica.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_06.jpg", "ratio": "1:1", "uso": "cuadra M1 (Cocheras) y sistema Metalúrgica (foto chica)"},
+    "pintura-interior.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_07.jpg", "ratio": "1:1", "uso": "Pinturas comunes"},
+    "texturado.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_08.jpg", "ratio": "1:1", "uso": "Texturados"},
+    "piso-epoxi.webp": {"origen": "Ceballes_Construcciones_h76hCmB5QiSjMGHnGgZ4_09.jpg", "ratio": "1:1", "uso": "Pinturas epóxicas"},
+    "og.jpg": {"origen": "edificio-departamentos + wordmark", "ratio": "1200x630", "uso": "Open Graph"}
+  }
+}
