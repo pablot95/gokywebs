@@ -1,0 +1,20 @@
+{
+  "logo.webp": { "origen": "cliente", "detalle": "Logo horizontal enviado por WhatsApp (18-imagen.jpg en imagenes-prospectos/kinedeportes), fondo blanco pasado a transparente sin redibujar" },
+  "logo-claro.webp": { "origen": "cliente", "detalle": "Mismo logo con KINE y el texto en blanco y el violeta aclarado, para fondos oscuros" },
+  "logo-vertical.webp": { "origen": "cliente", "detalle": "Logo vertical enviado por WhatsApp (02-imagen.jpg), fondo blanco pasado a transparente" },
+  "logo-vertical-claro.webp": { "origen": "cliente", "detalle": "Versión clara del logo vertical para el inicio oscuro del Modelo 2" },
+  "favicon.png": { "origen": "cliente", "detalle": "Corredor del logo vertical, recortado" },
+  "pablo-miranda.webp": { "origen": "cliente", "detalle": "Foto del Lic. Pablo Javier Miranda en su consultorio (09-imagen.jpg, 400x400)" },
+  "pesa-kinedeportes.webp": { "origen": "cliente", "detalle": "Pesa rusa con la marca, parte de arriba de 11-imagen.jpg (sin la franja de texto PLANIFICAR)" },
+  "bandas-sentadilla.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_02.jpg", "slot": "inicio (16:9)" },
+  "sesion-rodilla.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_01.jpg", "slot": "cierre (9:16)" },
+  "goniometro-tobillo.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_03.jpg", "slot": "Kinecheck" },
+  "vendaje-rodilla.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_04.jpg", "slot": "Vendajes terapéuticos" },
+  "equilibrio.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_05.jpg", "slot": "Kinesiología integral y deportiva" },
+  "kinedomicilio.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_06.jpg", "slot": "Kinedomicilios" },
+  "recuperacion.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_07.jpg", "slot": "AutoKinesia" },
+  "prevencion-campo.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_08.jpg", "slot": "Kinefilaxia" },
+  "evaluacion-planilla.webp": { "origen": "zip ChatGPT", "archivo": "KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_09.jpg", "slot": "Metodología" },
+  "og.jpg": { "origen": "armada", "detalle": "Logo horizontal + bandas-sentadilla, 1200x630" },
+  "sin_usar": ["KINEDEPORTES_o4kNb3USSYXy7WEKwOLj_10_mockup_720x480.png (mock up dorado: solo referencia; la marca es violeta)", "Capturas de su web, del mapa y de Instagram (03-08), flyers y placas con texto (12-16, 19-21), selfie con sticker (17), logo de Cultura Oriente (01)"]
+}
