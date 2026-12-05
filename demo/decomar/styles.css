@@ -7,7 +7,7 @@
   --color-secondary: #467e77;
   --color-cta: #365b83;
   --color-cta-text: #fff;
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Lora", Georgia, serif;
   --font-body: "Karla", Arial, sans-serif;
   --section-pad-y: clamp(2.5rem, 5vw, 4.5rem);
   --gutter: clamp(18px, 4vw, 64px);
