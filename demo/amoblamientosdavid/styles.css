@@ -257,7 +257,7 @@ body.no-scroll .wsp-float { opacity: 0; pointer-events: none; }
 .site-header--m2 .nav__cta { background: var(--color-bg); color: var(--color-text); }
 .site-header--m2 .nav__cta:hover { background: #fff; }
 
-.hero--taller { position: relative; display: flow-root; }
+.hero--taller { --placa-sube: clamp(150px, 22svh, 230px); position: relative; display: flow-root; }
 .dupla { --dupla-h: clamp(400px, calc(100svh - 350px), 680px); --cola-v: 36px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: var(--dupla-h); background: var(--nogal); }
 .dupla__lado { position: relative; min-width: 0; height: 100%; }
 .dupla__lado--taller { z-index: 1; overflow: hidden; }
@@ -271,7 +271,6 @@ body.no-scroll .wsp-float { opacity: 0; pointer-events: none; }
 .dupla__tag { position: absolute; bottom: calc(var(--placa-sube) + 18px); z-index: 3; display: inline-flex; align-items: center; min-height: 34px; padding: .35rem .8rem; border-radius: var(--radius); background: rgba(46, 28, 16, .78); color: #FBF7F2; font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 .dupla__lado--taller .dupla__tag { left: clamp(16px, 3vw, 40px); }
 .dupla__lado--casa .dupla__tag { right: clamp(16px, 3vw, 40px); }
-.hero--taller { --placa-sube: clamp(150px, 22svh, 230px); }
 .hero__placa-wrap { position: relative; z-index: 4; margin-top: calc(-1 * var(--placa-sube)); }
 .hero__placa { position: relative; width: min(100%, 880px); margin-inline: auto; display: grid; justify-items: center; gap: 1rem; padding: clamp(56px, 5vw, 66px) clamp(20px, 4.5vw, 64px) clamp(28px, 3.4vw, 44px); background: var(--color-bg); border-radius: var(--radius); text-align: center; box-shadow: 0 24px 60px rgba(46, 28, 16, .2); }
 .hero__placa h1 { font-size: clamp(2.05rem, 3.6vw, 3.25rem); max-width: 25ch; }
@@ -382,7 +381,7 @@ body.no-scroll .wsp-float { opacity: 0; pointer-events: none; }
   .site-header--m2 .brand { margin-block: 4px -40px; }
   .site-header--m2 .brand img { width: 78px; height: 78px; }
   .hero-ctas { flex-direction: column; align-items: stretch; }
-  .hero-ctas .btn { width: 100%; }
+  .hero-ctas .btn { width: 100%; padding-inline: 1rem; font-size: .97rem; }
   .dupla { --dupla-h: clamp(250px, 40svh, 360px); }
   .hero--taller { --placa-sube: 40px; }
   .dupla__tag { bottom: auto; top: 12px; min-height: 28px; padding: .25rem .55rem; font-size: .66rem; }
@@ -390,7 +389,6 @@ body.no-scroll .wsp-float { opacity: 0; pointer-events: none; }
   .dupla__lado--casa .dupla__tag { right: 10px; }
   .hero__placa { width: 100%; padding: 48px 14px 22px; gap: .8rem; }
   .hero__placa .hero-eyebrow { font-size: .72rem; letter-spacing: .1em; }
-  .hero-ctas .btn { padding-inline: 1rem; font-size: .97rem; }
   .hero__placa h1 { font-size: clamp(1.8rem, 7.4vw, 2.3rem); }
   .placa__sello { width: 76px; }
   .ambiente { grid-template-columns: 2.25rem minmax(0, 1fr); row-gap: .25rem; }
