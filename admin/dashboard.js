@@ -12428,9 +12428,14 @@ function renderCredenciales() {
 function _credNorm(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim(); }
 function credencialesDeCliente(c) {
     const claves = [c.nombre, c.proyecto].map(_credNorm).filter(k => k.length >= 3);
-    if (!claves.length) return [];
+    // 5-dic: una web puede tener varios usuarios; también se cruzan por el mail del cliente o su dominio.
+    const mail = String(c.email || "").trim().toLowerCase();
+    const dom = _credSinDominioWeb(c.dominio || c.web || c.url);
     return credenciales.filter(k => {
         const n = _credNorm(k.cliente);
+        const km = String(k.email || "").toLowerCase();
+        if (mail && km === mail) return true;
+        if (dom && km.endsWith("@" + dom)) return true;
         return n && claves.some(cl => n.includes(cl) || cl.includes(n));
     });
 }
@@ -12492,6 +12497,153 @@ document.getElementById("credForm")?.addEventListener("submit", async (e) => {
     }
 });
 document.getElementById("credCancelarBtn")?.addEventListener("click", _credResetForm);
+
+/* ── Contraseñas: pegar varias (5-dic) ──
+   Bloques separados por línea en blanco. En cada bloque, los mails van arriba y las claves abajo;
+   una clave vale para los mails que la esperan (varios mails + una clave = esa clave para todos).
+   Si después de una clave viene otro mail, arranca otro usuario de la misma web (Giudicatti, Lessence).
+   «admin: X», «mail: X», «pass admin: X» o «X (admin)» dejan la etiqueta como nota; un link queda
+   como nota del bloque. El nombre de la web sale del cliente que tenga ese mail o ese dominio;
+   si no hay, del dominio del mail o de la clave sin los números del final. Se ve antes de guardar. */
+const _CRED_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const _CRED_GENERICOS = /^(gmail|hotmail|outlook|yahoo|live|icloud|msn)\./i;
+function _credLeerClave(linea) {
+    let t = linea.trim(), nota = "";
+    const m = t.match(/^(pass(?:word)?\s+admin|admin|e-?mail|mail|correo|pass)\s*:\s*(.+)$/i);
+    if (m) { nota = /admin/i.test(m[1]) ? "admin" : /mail|correo/i.test(m[1]) ? "mail" : ""; t = m[2].trim(); }
+    const p = t.match(/^(\S+)\s+\((.+)\)$/);
+    if (p) { t = p[1]; nota = nota || p[2].trim(); }
+    return { clave: t, nota };
+}
+function credParsearLote(texto) {
+    const salida = [];
+    const bloques = String(texto || "").replace(/\r/g, "").split(/\n\s*\n/);
+    for (const b of bloques) {
+        const lineas = b.split("\n").map(l => l.trim()).filter(Boolean);
+        if (!lineas.length) continue;
+        const links = [], filas = [];
+        let esperando = [], grupo = [];   // mails sin clave todavía / mails de la última clave
+        for (const l of lineas) {
+            if (/^https?:\/\//i.test(l)) { links.push(l); continue; }
+            if (_CRED_MAIL.test(l)) {
+                const mail = l.toLowerCase();
+                if (!esperando.includes(mail)) esperando.push(mail);
+                continue;
+            }
+            const { clave, nota } = _credLeerClave(l);
+            if (!clave) continue;
+            if (esperando.length) { grupo = esperando; esperando = []; }
+            const mails = grupo.length ? grupo : [""];
+            const yaTiene = filas.filter(f => mails.includes(f.email)).length;
+            for (const email of mails) filas.push({ email, clave, nota, otra: yaTiene > 0 });
+        }
+        if (!filas.length) continue;
+        const web = credAdivinarWeb(filas.map(f => f.email).filter(Boolean), filas[0].clave);
+        filas.forEach(f => salida.push({
+            cliente: web,
+            email: f.email,
+            clave: f.clave,
+            nota: [f.nota || (f.otra ? "otra clave" : ""), ...links].filter(Boolean).join(" · ")
+        }));
+    }
+    return salida;
+}
+function _credSinDominioWeb(d) { return String(d || "").toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0]; }
+function credAdivinarWeb(mails, clave) {
+    const lista = typeof clients !== "undefined" ? clients : [];
+    const nombreDe = c => c.proyecto || c.nombre || "";
+    // 1) un cliente con ese mail
+    for (const m of mails) {
+        const c = lista.find(x => String(x.email || "").trim().toLowerCase() === m);
+        if (c && nombreDe(c)) return nombreDe(c);
+    }
+    // 2) un cliente con el dominio del mail
+    const dominios = mails.map(m => m.split("@")[1]).filter(d => d && !_CRED_GENERICOS.test(d));
+    for (const d of dominios) {
+        const c = lista.find(x => _credSinDominioWeb(x.dominio || x.web || x.url) === d);
+        if (c && nombreDe(c)) return nombreDe(c);
+    }
+    // 3) la clave sin números ni signos del final («Floreriaromina1@» → Floreriaromina), si coincide con un cliente
+    const raiz = String(clave || "").replace(/[\d\W_]+$/u, "");
+    const nr = _credNorm(raiz).replace(/\s/g, "");
+    if (nr.length >= 4) {
+        const c = lista.find(x => [x.proyecto, x.nombre, _credSinDominioWeb(x.dominio)].some(v => {
+            const n = _credNorm(v).replace(/[\s.\-]/g, "");
+            return n.length >= 4 && (n.includes(nr) || nr.includes(n));
+        }));
+        if (c && nombreDe(c)) return nombreDe(c);
+    }
+    // 4) sin cliente: el dominio propio del mail, o la clave
+    if (dominios.length) return dominios[0].split(".")[0];
+    return raiz || (mails[0] || "").split("@")[0] || "Sin nombre";
+}
+
+let credLote = [];
+function _credLoteYaEsta(f) {
+    return credenciales.some(k => String(k.email || "").toLowerCase() === f.email && String(k.clave || "") === f.clave);
+}
+function renderCredLote() {
+    const tb = document.getElementById("credLoteTbody");
+    const nuevas = credLote.filter(f => !f.repetida);
+    document.getElementById("credLotePrevia").hidden = !credLote.length;
+    document.getElementById("credLoteGuardar").hidden = !nuevas.length;
+    document.getElementById("credLoteGuardar").textContent = `Guardar ${nuevas.length}`;
+    const repetidas = credLote.length - nuevas.length;
+    const webs = new Set(nuevas.map(f => _credNorm(f.cliente))).size;
+    document.getElementById("credLoteEstado").textContent = credLote.length
+        ? `${nuevas.length} para agregar de ${webs} web${webs === 1 ? "" : "s"}${repetidas ? ` · ${repetidas} ya estaban` : ""}`
+        : "No encontré mails ni contraseñas en el texto.";
+    tb.innerHTML = credLote.map((f, i) => `<tr${f.repetida ? ' class="muted"' : ""}>
+        <td><input type="text" class="form-input" data-lote-i="${i}" data-lote-campo="cliente" value="${escapeHtml(f.cliente)}" maxlength="80" ${f.repetida ? "disabled" : ""}></td>
+        <td>${f.email ? escapeHtml(f.email) : '<span class="muted">—</span>'}</td>
+        <td><code>${escapeHtml(f.clave)}</code></td>
+        <td><input type="text" class="form-input" data-lote-i="${i}" data-lote-campo="nota" value="${escapeHtml(f.nota)}" maxlength="120" ${f.repetida ? "disabled" : ""}></td>
+        <td>${f.repetida ? "ya estaba" : `<button type="button" class="btn-ghost btn-sm" data-lote-sacar="${i}">Sacar</button>`}</td>
+    </tr>`).join("");
+}
+document.getElementById("credLoteLeer")?.addEventListener("click", () => {
+    credLote = credParsearLote(document.getElementById("credLoteTexto").value)
+        .map(f => ({ ...f, repetida: _credLoteYaEsta(f) }));
+    renderCredLote();
+});
+document.getElementById("credLoteTbody")?.addEventListener("input", (e) => {
+    const el = e.target.closest("[data-lote-i]");
+    if (el) credLote[+el.dataset.loteI][el.dataset.loteCampo] = el.value;
+});
+document.getElementById("credLoteTbody")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lote-sacar]");
+    if (!b) return;
+    credLote.splice(+b.dataset.loteSacar, 1);
+    renderCredLote();
+});
+document.getElementById("credLoteGuardar")?.addEventListener("click", async () => {
+    const nuevas = credLote.filter(f => !f.repetida && !_credLoteYaEsta(f) && f.cliente.trim() && f.clave);
+    if (!nuevas.length) return;
+    const btn = document.getElementById("credLoteGuardar");
+    btn.disabled = true;
+    let ok = 0;
+    try {
+        for (let i = 0; i < nuevas.length; i += 400) {
+            const lote = writeBatch(db);
+            for (const f of nuevas.slice(i, i + 400)) {
+                lote.set(doc(collection(db, "credenciales")), {
+                    cliente: f.cliente.trim(), email: f.email, clave: f.clave, nota: f.nota.trim(),
+                    origen: "pegar-varias", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+                });
+            }
+            await lote.commit();
+            ok += Math.min(400, nuevas.length - i);
+        }
+        credLote = [];
+        document.getElementById("credLoteTexto").value = "";
+        renderCredLote();
+        document.getElementById("credLoteEstado").textContent = `✓ ${ok} contraseña${ok === 1 ? "" : "s"} guardada${ok === 1 ? "" : "s"}.`;
+    } catch (err) {
+        alert(`No se pudo guardar (${ok} guardadas): ` + err.message);
+    } finally {
+        btn.disabled = false;
+    }
+});
 
 document.getElementById("credTbody")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("button");

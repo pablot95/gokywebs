@@ -3721,3 +3721,9 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .mes-pill--mal { color: var(--bad-soft); border-color: rgba(239,68,68,.45); }
 .mes-num { font-size: 12.5px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 .mes-num--1 { color: var(--info-soft); }
+/* Contraseñas → pegar varias (5-dic) */
+.cred-lote { background: var(--navy-bg); border: 1px solid var(--navy-border); border-radius: 12px; padding: 10px 14px; margin: 0 0 16px; }
+.cred-lote summary { cursor: pointer; font-weight: 600; }
+.cred-lote textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 13px; resize: vertical; }
+.cred-lote [hidden] { display: none !important; }
+.cred-lote td .form-input { padding: 6px 8px; font-size: 13px; min-width: 140px; }

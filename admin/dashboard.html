@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="styles.css?v=20261205-avisosCobro">
+    <link rel="stylesheet" href="styles.css?v=20261205-credLote">
 </head>
 <body class="dashboard-body">
     <main class="admin-main">
@@ -455,6 +455,24 @@
                     <button type="submit" class="btn-primary" id="credGuardarBtn">Agregar</button>
                     <button type="button" class="btn-ghost" id="credCancelarBtn" hidden>Cancelar</button>
                 </form>
+                <!-- Pegar varias (5-dic): bloques separados por línea en blanco, mails arriba y claves abajo.
+                     Una web puede tener varios mails y varias claves; se ve antes de guardar. -->
+                <details class="cred-lote" id="credLote">
+                    <summary>Pegar varias de una vez</summary>
+                    <p class="muted" style="font-size:13px;margin:8px 0">Una web por bloque, separadas por una línea en blanco: primero el mail (o los mails) y abajo la contraseña. Si una clave lleva «admin:» o «mail:» adelante, queda como nota. Las que ya están cargadas no se repiten.</p>
+                    <textarea id="credLoteTexto" class="form-input" rows="8" spellcheck="false" autocomplete="off" placeholder="contacto@negocio.com.ar&#10;Clave1!&#10;&#10;otro@gmail.com&#10;admin: Clave2!"></textarea>
+                    <div style="display:flex;gap:8px;margin:8px 0">
+                        <button type="button" class="btn-ghost" id="credLoteLeer">Ver cómo queda</button>
+                        <button type="button" class="btn-primary" id="credLoteGuardar" hidden>Guardar</button>
+                        <span class="muted" id="credLoteEstado" style="align-self:center;font-size:13px"></span>
+                    </div>
+                    <div class="table-wrapper" id="credLotePrevia" hidden>
+                        <table class="clients-table">
+                            <thead><tr><th>Web / cliente</th><th>Mail / usuario</th><th>Contraseña</th><th>Nota</th><th></th></tr></thead>
+                            <tbody id="credLoteTbody"></tbody>
+                        </table>
+                    </div>
+                </details>
                 <div class="table-wrapper">
                     <table class="clients-table">
                         <thead>
@@ -1468,6 +1486,6 @@
         </div>
     </div>
 
-    <script type="module" src="dashboard.js?v=20261205-avisosCobro"></script>
+    <script type="module" src="dashboard.js?v=20261205-credLote"></script>
 </body>
 </html>
