@@ -41,6 +41,13 @@ foreach ([
     'Te quería preguntar para promocionar mi estetica?'                    => false,  // Ana Verón, 17-nov
     'hacen promoción de la página?'                                       => true,
     'cómo promocionamos nosotros la página nuestra?'                      => true,
+    // Fénix (5-dic 11:43): pasar el Instagram para la demo no es pedir redes.
+    "Nombre: salon de belleza fénix\nInstagram: Joana.peluqueria"         => false,
+    'Mi Instagram es @chunanails'                                         => false,
+    '@manijasdecacerolasmagna'                                            => false,
+    'Instagram. Anto.modestia.estilo'                                     => true,   // sin «:» no se distingue; queda como antes
+    'ustedes manejan instagram?'                                          => true,
+    'mi instagram no lo sé manejar, me ayudan?'                           => true,
 ] as $texto => $esperado) {
     caso("«{$texto}» → " . ($esperado ? 'con rastro' : 'sin rastro'), $r('marketing', $texto) === $esperado);
 }

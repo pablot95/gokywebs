@@ -2109,7 +2109,9 @@ function wabot_info_clave_tiene_rastro($clave, $texto, $conv = null) {
     $limpio = function ($t) use ($clave) {
         // Sin los links: el dominio de una URL no es un rastro de nada. Ver
         // wabot_texto_sin_urls().
-        $t = wabot_normalizar_frase(wabot_texto_sin_urls((string)$t));
+        $t = wabot_texto_sin_urls((string)$t);
+        if ($clave === 'marketing') $t = wabot_texto_sin_dato_de_instagram($t);
+        $t = wabot_normalizar_frase($t);
         return $clave === 'bilingue' ? wabot_texto_sin_idioma_del_rubro($t) : $t;
     };
     if (preg_match($re, $limpio($texto))) return true;
@@ -2122,6 +2124,21 @@ function wabot_info_clave_tiene_rastro($clave, $texto, $conv = null) {
         if (++$vistos >= 3) break;
     }
     return false;
+}
+
+/**
+ * Sin el Instagram dado como dato: «Instagram: Joana.peluqueria», «mi
+ * Instagram es @x» o un @usuario suelto contestan «Instagram del negocio, si
+ * tenés» de los datos de la demo; no son una consulta de redes. Fénix
+ * (peluquería, 5-dic 11:43) pasó nombre e Instagram y se llevó «Publicidad y
+ * redes no hacemos». «Manejan Instagram?» sigue contando.
+ */
+function wabot_texto_sin_dato_de_instagram($t) {
+    return (string)preg_replace([
+        '/\b(?:instagram|insta|ig)\s*[:=]\s*@?[\w.]+/iu',
+        '/\b(?:mi|el|nuestro|su)\s+(?:instagram|insta|ig)(?:\s+(?:del negocio|de la marca|del local))?\s*(?:es|:)\s*@?[\w.]+/iu',
+        '/(?<![\w.])@[\w.]+/u',
+    ], ' ', (string)$t);
 }
 
 /**
