@@ -1,0 +1,82 @@
+[
+  {
+    "file": "estudio.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/4793154/",
+    "downloadUrl": "https://images.pexels.com/photos/4793154/pexels-photo-4793154.jpeg?auto=compress&cs=tinysrgb&w=2000&q=90",
+    "author": "Anete Lusina",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "usage": "Hero",
+    "reviewed": "2026-12-05: inspección individual y hoja de contacto; sin marcas legibles ni texto superpuesto",
+    "note": "Imagen ilustrativa. No representa un trabajo ni al equipo de Studio Lumina."
+  },
+  {
+    "file": "ideas.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/6373296/",
+    "downloadUrl": "https://images.pexels.com/photos/6373296/pexels-photo-6373296.jpeg?auto=compress&cs=tinysrgb&w=2000&q=90",
+    "author": "Monstera Production",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "usage": "Portfolio ilustrativo: identidad",
+    "reviewed": "2026-12-05: inspección individual y hoja de contacto; sin marcas legibles ni texto superpuesto",
+    "note": "Imagen ilustrativa. No representa un trabajo ni al equipo de Studio Lumina."
+  },
+  {
+    "file": "contenido.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/6373148/",
+    "downloadUrl": "https://images.pexels.com/photos/6373148/pexels-photo-6373148.jpeg?auto=compress&cs=tinysrgb&w=2000&q=90",
+    "author": "KATRIN BOLOVTSOVA",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "usage": "Portfolio ilustrativo: contenido",
+    "reviewed": "2026-12-05: inspección individual y hoja de contacto; sin marcas legibles ni texto superpuesto",
+    "note": "Imagen ilustrativa. No representa un trabajo ni al equipo de Studio Lumina."
+  },
+  {
+    "file": "planificacion.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/5185157/",
+    "downloadUrl": "https://images.pexels.com/photos/5185157/pexels-photo-5185157.jpeg?auto=compress&cs=tinysrgb&w=2000&q=90",
+    "author": "cottonbro studio",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "usage": "Portfolio ilustrativo: planificación",
+    "reviewed": "2026-12-05: inspección individual y hoja de contacto; sin marcas legibles ni texto superpuesto",
+    "note": "Imagen ilustrativa. No representa un trabajo ni al equipo de Studio Lumina."
+  },
+  {
+    "file": "conversacion.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/6787051/",
+    "downloadUrl": "https://images.pexels.com/photos/6787051/pexels-photo-6787051.jpeg?auto=compress&cs=tinysrgb&w=2000&q=90",
+    "author": "Artem Podrez",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "usage": "Presentación",
+    "reviewed": "2026-12-05: inspección individual y hoja de contacto; sin marcas legibles ni texto superpuesto",
+    "note": "Imagen ilustrativa. No representa un trabajo ni al equipo de Studio Lumina."
+  },
+  {
+    "file": "escritorio.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/8534373/",
+    "downloadUrl": "https://images.pexels.com/photos/8534373/pexels-photo-8534373.jpeg?auto=compress&cs=tinysrgb&w=2000&q=90",
+    "author": "Hanna Pad",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "usage": "Contacto",
+    "reviewed": "2026-12-05: inspección individual y hoja de contacto; sin marcas legibles ni texto superpuesto",
+    "note": "Imagen ilustrativa. No representa un trabajo ni al equipo de Studio Lumina."
+  },
+  {
+    "file": "og-studiolumina.jpg",
+    "source": "Derivada de estudio.webp",
+    "sourceUrl": "https://www.pexels.com/photo/4793154/",
+    "usage": "Open Graph",
+    "author": "Anete Lusina",
+    "license": "Pexels License"
+  }
+]
