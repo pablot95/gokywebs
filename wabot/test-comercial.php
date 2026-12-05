@@ -1017,6 +1017,13 @@ $c = cv();
 oa([dc(['accion' => 'cotizar', 'solucion' => 'cursos', 'modalidad_clases' => 'desconocida', 'mensajes' => ['Podemos armarte una web para tus capacitaciones'], 'ficha' => ['que_vende' => 'capacitaciones']])]);
 $r = turno('Doy capacitaciones', $c, $cfg);
 caso('sin modalidad pregunta presencial o virtual antes de cotizar', $r === ['Te consulto, las clases son presenciales o virtuales?'] && empty($c['precio_dado']), json_encode($r));
+// 5-dic (Palabras Mayores): la pregunta va UNA vez; si ya se hizo, no se repite aunque el modelo siga en «desconocida».
+$c = cv();
+wabot_conv_transcript($c, 'cliente', 'Doy talleres');
+wabot_conv_transcript($c, 'bot', 'Te consulto, las clases son presenciales o virtuales?');
+oa([dc(['accion' => 'cotizar', 'solucion' => 'informativa', 'modalidad_clases' => 'desconocida', 'mensajes' => ['Podemos armarte una web para presentar tus talleres'], 'ficha' => ['que_vende' => 'talleres']])]);
+$r = turno('Ya te dije, pueden ser una u otra', $c, $cfg);
+caso('modalidad ya preguntada → no la repite y cotiza', !in_array('Te consulto, las clases son presenciales o virtuales?', (array)$r, true) && count((array)$r) >= 2, json_encode($r, JSON_UNESCAPED_UNICODE));
 
 $c = cv();
 oa([dc(['accion' => 'cotizar', 'solucion' => 'cursos', 'mensajes' => ['Podemos armarte una web de cursos online donde tus alumnos se inscriben y pagan desde la web'], 'ficha' => ['que_vende' => 'cursos de cocina']])]);

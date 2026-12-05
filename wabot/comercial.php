@@ -2010,6 +2010,18 @@ function wabot_comercial_cursos_funciones_de_mas($propuesta, $cliente, $modalida
     return $de_mas;
 }
 
+/**
+ * ¿El bot ya preguntó en esta charla si las clases son presenciales o virtuales?
+ * Se pregunta UNA vez (5-dic, Palabras Mayores: se la preguntó 4 veces aunque
+ * contestó «pueden ser una u otra»). Con la respuesta que haya, sigue el modelo.
+ */
+function wabot_comercial_modalidad_ya_preguntada($conv) {
+    foreach ((array)($conv['transcript'] ?? []) as $t) {
+        if (($t['q'] ?? '') === 'bot' && mb_stripos((string)($t['t'] ?? ''), 'presenciales o virtuales') !== false) return true;
+    }
+    return false;
+}
+
 function wabot_comercial_validar($d, $texto, $conv, $cfg) {
     $ajustes = [];
     $t = wabot_normalizar_frase((string)$texto);
@@ -2020,7 +2032,8 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
     // La modalidad cambia el plan. El modelo debe extraerla de toda la charla.
     if (($d['modalidad_clases'] ?? '') === 'desconocida' && $d['accion'] === 'cotizar'
         && in_array($sol, ['cursos', 'informativa', 'informativa_panel', 'sin_definir'], true)
-        && wabot_comercial_cotizacion($conv, $cfg) === null) {
+        && wabot_comercial_cotizacion($conv, $cfg) === null
+        && !wabot_comercial_modalidad_ya_preguntada($conv)) {
         $d['accion'] = 'responder';
         $d['mensajes'] = ['Te consulto, las clases son presenciales o virtuales?'];
         $ajustes[] = 'preguntar_modalidad_clases';
