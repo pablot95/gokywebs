@@ -1,0 +1,54 @@
+{
+  "providedImages": [
+    {
+      "file": "deposito.webp",
+      "source": "Logistica_Olavarria_L7TmdlKXlI0Tzq1Ku5AM_01.jpg",
+      "use": "deposito",
+      "illustrative": true
+    },
+    {
+      "file": "ruta.webp",
+      "source": "Logistica_Olavarria_L7TmdlKXlI0Tzq1Ku5AM_02.jpg",
+      "use": "ruta",
+      "illustrative": true
+    },
+    {
+      "file": "encomiendas.webp",
+      "source": "Logistica_Olavarria_L7TmdlKXlI0Tzq1Ku5AM_03.jpg",
+      "use": "encomiendas",
+      "illustrative": true
+    },
+    {
+      "file": "entrega.webp",
+      "source": "Logistica_Olavarria_L7TmdlKXlI0Tzq1Ku5AM_04.jpg",
+      "use": "entrega",
+      "illustrative": true
+    },
+    {
+      "file": "carga.webp",
+      "source": "Logistica_Olavarria_L7TmdlKXlI0Tzq1Ku5AM_06.jpg",
+      "use": "carga",
+      "illustrative": true
+    },
+    {
+      "file": "paquetes.webp",
+      "source": "Logistica_Olavarria_L7TmdlKXlI0Tzq1Ku5AM_08.jpg",
+      "use": "paquetes",
+      "illustrative": true
+    }
+  ],
+  "logo": {
+    "file": "logo.webp",
+    "source": "Flyer proporcionado por el cliente por WhatsApp: 02-imagen.jpg",
+    "crop": [
+      6,
+      6,
+      307,
+      109
+    ],
+    "note": "Logo original del flyer, recorte rectangular sin alpha ni redibujo"
+  },
+  "missingMockup": true,
+  "stockDownloads": [],
+  "unusedClientImage": "01-imagen.jpg: captura negra sin contenido útil"
+}
