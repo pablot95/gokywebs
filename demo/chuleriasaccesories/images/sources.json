@@ -1,0 +1,153 @@
+[
+  {
+    "file": "te-rosa.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/pastel-pink-floral-mug-with-tea-on-table-31870687/",
+    "author": "Mariah N",
+    "usage": "Fotografía de ambiente ilustrativa; sección editorial en ambos modelos",
+    "reviewed": true
+  },
+  {
+    "file": "logo.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "01-logo.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      220,
+      90,
+      1380,
+      1010
+    ]
+  },
+  {
+    "file": "marca.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "01-logo.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      285,
+      100,
+      1320,
+      470
+    ]
+  },
+  {
+    "file": "set-rosa.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "02-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      0,
+      540,
+      721,
+      1280
+    ]
+  },
+  {
+    "file": "coleccion.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "03-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      0,
+      0,
+      1600,
+      721
+    ]
+  },
+  {
+    "file": "vela-gratitud.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "04-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      0,
+      340,
+      721,
+      1061
+    ]
+  },
+  {
+    "file": "pino-rosa.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "05-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      0,
+      80,
+      721,
+      1430
+    ]
+  },
+  {
+    "file": "taza-celeste.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "06-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      0,
+      480,
+      721,
+      1201
+    ]
+  },
+  {
+    "file": "anillo-corazon.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "07-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": null
+  },
+  {
+    "file": "conejos.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "08-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": null
+  },
+  {
+    "file": "aros-alas.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "09-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": null
+  },
+  {
+    "file": "cadena-cruz.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "10-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": null
+  },
+  {
+    "file": "rosario.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "11-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": null
+  },
+  {
+    "file": "casita.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "03-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      420,
+      235,
+      784,
+      721
+    ]
+  },
+  {
+    "file": "tetera.webp",
+    "source": "Cliente por WhatsApp",
+    "original": "03-imagen.jpg",
+    "usage": "Logo o producto real aportado por el negocio",
+    "crop": [
+      742,
+      300,
+      1360,
+      721
+    ]
+  }
+]
