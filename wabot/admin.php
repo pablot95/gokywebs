@@ -586,6 +586,24 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
                           'error' => $n > 0 ? '' : 'No salió por ningún lado. Por WhatsApp hace falta la ventana abierta o la plantilla aprobada; por push, "Activar acá" en el celular.']);
         exit;
     }
+    /* Un texto escrito acá, a tu WhatsApp (5-dic). Lo pide la revisión de Meta para
+     * pasar a Tech Provider: un mensaje creado y enviado desde la app que llega a un
+     * WhatsApp. Solo texto libre, así que hace falta la ventana de 24 h abierta. */
+    if ($a === 'aviso_texto_probar') {
+        header('Content-Type: application/json; charset=utf-8');
+        $texto = trim((string)($_POST['texto'] ?? ''));
+        $telAviso = wabot_aviso_tel($cfg);
+        if ($texto === '' || $telAviso === '') {
+            echo json_encode(['ok' => false, 'error' => $telAviso === '' ? 'Falta tu número arriba.' : 'Escribí el mensaje.']); exit;
+        }
+        if (!wabot_aviso_ventana_abierta()) {
+            echo json_encode(['ok' => false, 'error' => 'La ventana de 24 h está cerrada: mandale cualquier cosa al bot desde ese número y probá de nuevo.']); exit;
+        }
+        $ok = wabot_wa_send_text($telAviso, mb_substr($texto, 0, 1000));
+        wabot_salida_tomar();
+        wabot_log('aviso_texto_probar', ['ok' => (bool)$ok]);
+        echo json_encode(['ok' => (bool)$ok, 'error' => $ok ? '' : 'Meta no lo aceptó (mirá el log).']); exit;
+    }
     /* Los avisos por WhatsApp (1-nov): prendido/apagado y el número de Pablo,
      * desde la pestaña Estado. El número pasa a ser "propio": lo que escriba
      * desde ahí no es un cliente (webhook.php). */
@@ -2543,6 +2561,11 @@ function burbujaCita(t, chat) {
                     <button class="sec">Guardar</button>
                     <button type="button" class="sec" id="pushProbar">Probar</button>
                 </form>
+            </div>
+            <div class="fila" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+                <input type="text" id="avisoTextoPrueba" maxlength="1000" placeholder="Mensaje de prueba a tu WhatsApp" style="<?= $estiloCampo ?>;flex:1;min-width:220px">
+                <button type="button" class="sec" id="avisoTextoEnviar">Enviar a mi WhatsApp</button>
+                <span class="meta" id="avisoTextoEstado"></span>
             </div>
             <p class="meta">
             <?php if ($avisoHasta > time()): ?>
@@ -6571,6 +6594,24 @@ async function registrar(pedirPermiso) {
 }
 
 btnActivar?.addEventListener('click', () => registrar(true));
+// El texto de prueba a su WhatsApp (5-dic, para la revisión de Meta).
+document.getElementById('avisoTextoEnviar')?.addEventListener('click', async () => {
+    const campo = document.getElementById('avisoTextoPrueba');
+    const est = document.getElementById('avisoTextoEstado');
+    est.textContent = 'Enviando…';
+    try {
+        const r = await fetch('admin.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ accion: 'aviso_texto_probar', texto: campo.value }),
+            credentials: 'same-origin'
+        }).then(x => x.json());
+        est.textContent = r.ok ? 'Enviado ✓' : (r.error || 'No salió.');
+        if (r.ok) campo.value = '';
+    } catch (e) {
+        est.textContent = 'Falló: ' + e.message;
+    }
+});
 // Si ya dio permiso antes, se refresca solo el token, sin molestarlo.
 registrar(false);
 
