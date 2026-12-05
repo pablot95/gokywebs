@@ -1,0 +1,65 @@
+[
+  {
+    "file": "taller-clasico.webp",
+    "source": "Fotografía original enviada por el cliente por WhatsApp",
+    "original": "09-imagen.jpg",
+    "type": "real"
+  },
+  {
+    "file": "frente-enmascarado.webp",
+    "source": "Fotografía original enviada por el cliente por WhatsApp",
+    "original": "10-imagen.jpg",
+    "type": "real"
+  },
+  {
+    "file": "camioneta-preparacion.webp",
+    "source": "Fotografía original enviada por el cliente por WhatsApp",
+    "original": "21-imagen.jpg",
+    "type": "real"
+  },
+  {
+    "file": "caja-pintada.webp",
+    "source": "Fotografía original enviada por el cliente por WhatsApp",
+    "original": "22-imagen.jpg",
+    "type": "real"
+  },
+  {
+    "file": "clasico-verde.webp",
+    "source": "Fotografía original enviada por el cliente por WhatsApp",
+    "original": "01-imagen.jpg",
+    "type": "real"
+  },
+  {
+    "file": "optica-antes.webp",
+    "source": "Fotografía original enviada por el cliente por WhatsApp",
+    "original": "18-imagen.jpg",
+    "type": "real"
+  },
+  {
+    "file": "optica-despues.webp",
+    "source": "Fotografía original enviada por el cliente por WhatsApp",
+    "original": "17-imagen.jpg",
+    "type": "real"
+  },
+  {
+    "file": "servicio-chapa.webp",
+    "source": "ZIP suministrado para la demo",
+    "original": "Autoestetica_DR_13u6JfwlBLsVHJdsRMVx_03.jpg",
+    "type": "illustration",
+    "visible_label": "Imagen ilustrativa del servicio"
+  },
+  {
+    "file": "servicio-pintura.webp",
+    "source": "ZIP suministrado para la demo",
+    "original": "Autoestetica_DR_13u6JfwlBLsVHJdsRMVx_04.jpg",
+    "type": "illustration",
+    "visible_label": "Imagen ilustrativa del servicio"
+  },
+  {
+    "file": "servicio-restauracion.webp",
+    "source": "ZIP suministrado para la demo",
+    "original": "Autoestetica_DR_13u6JfwlBLsVHJdsRMVx_09.jpg",
+    "type": "illustration",
+    "visible_label": "Imagen ilustrativa del servicio"
+  }
+]
