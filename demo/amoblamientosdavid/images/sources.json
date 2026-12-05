@@ -1,0 +1,16 @@
+{
+  "logo-amoblamientos-david.webp": { "origen": "cliente", "detalle": "Emblema enviado por WhatsApp (01-logo.jpg en imagenes-prospectos/amoblamientosdavid), recortado en círculo con fondo transparente, sin redibujar" },
+  "favicon-64.png": { "origen": "cliente", "detalle": "El mismo emblema achicado" },
+  "favicon-180.png": { "origen": "cliente", "detalle": "El mismo emblema achicado" },
+  "biblioteca.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_01.jpg" },
+  "cocina.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_02.jpg" },
+  "mesa-de-luz.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_03.jpg" },
+  "comedor.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_04.jpg" },
+  "placard.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_05.jpg" },
+  "mueble-bano.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_06.jpg" },
+  "escritorio.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_07.jpg" },
+  "sillon.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_08.jpg" },
+  "taller.webp": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_09.jpg" },
+  "og.jpg": { "origen": "zip ChatGPT", "archivo": "Amoblamientos_David_581fnE0KNyzuyx91VKue_02.jpg", "detalle": "recorte 1200x630 de la cocina" },
+  "sin_usar": ["Amoblamientos_David_581fnE0KNyzuyx91VKue_10_mockup_720x480.png (mock up: solo referencia de color y tono)"]
+}
