@@ -153,16 +153,22 @@ function prospecto_demo_slug(string $nombre): string {
  * instrucciones de demo), para armar la demo sola cuando llegan las imágenes
  * (tools/demo-auto, 18-oct). Si cambia el prefijo del botón, cambiar este también.
  */
-function prospecto_demo_pedido(array $p, string $carpeta = ''): string {
+function prospecto_demo_pedido(array $p, string $carpeta = '', bool $bancos = false): string {
     [$nombre] = prospecto_chatgpt_negocio($p);
     // $carpeta: otra que la del nombre cuando esa ya es de otra demo (preparar.php, 4-dic).
     $slug = $carpeta !== '' ? $carpeta : (prospecto_demo_slug($nombre) ?: '[definir-nombre-del-negocio]');
     $prefijo = [
         'Pedido de demo: armá la web completa para este negocio, siguiendo los prompts base de Gokywebs según el tipo de web.',
         "La carpeta del proyecto está en Gokywebsweb/demo/{$slug}/, con su subcarpeta images/.",
-        'Ya hay imágenes cargadas en esa carpeta images/: usalas para armar la demo.',
-        'Entre las imágenes de images/ hay un mock up que armó ChatGPT: usalo solo como referencia de colores, tono de las fotos y estilo de la marca, no de la estructura. Ninguno de los dos modelos copia su layout (portada partida con la foto al costado, fila de tarjetas, franja de contacto al pie): la estructura, el hero y el formato los decidís según el rubro y este cliente, y distintos de las últimas demos del registro de ADN.',
     ];
+    if ($bancos) {
+        // 5-dic: sin «Copiar 10» de ChatGPT, la demo sale directo del prospecto (tools/demo-auto).
+        $prefijo[] = 'La carpeta images/ está vacía: no hay imágenes de ChatGPT. Buscá y bajá todas las fotos de bancos libres, Pexels primero y Unsplash de respaldo, con la skill goky-image-curator (sección «Fotos extra»; en esta demo esas fotos cubren también las base). Que muestren el rubro real de este negocio, coherentes entre sí en luz y tono, abiertas y revisadas antes de usarlas (sin marcas ajenas ni texto incrustado), en WebP y anotadas en images/sources.json. Nada de imágenes generadas ni de Google.';
+        $prefijo[] = 'La estructura, el hero y el formato de los dos modelos los decidís según el rubro y este cliente, distintos de las últimas demos del registro de ADN.';
+    } else {
+        $prefijo[] = 'Ya hay imágenes cargadas en esa carpeta images/: usalas para armar la demo.';
+        $prefijo[] = 'Entre las imágenes de images/ hay un mock up que armó ChatGPT: usalo solo como referencia de colores, tono de las fotos y estilo de la marca, no de la estructura. Ninguno de los dos modelos copia su layout (portada partida con la foto al costado, fila de tarjetas, franja de contacto al pie): la estructura, el hero y el formato los decidís según el rubro y este cliente, y distintos de las últimas demos del registro de ADN.';
+    }
     if (preg_match('/e-?commerce|tienda|cat[aá]logo|shop|carrito/iu', prospecto_chatgpt_tipo($p))) {
         $prefijo[] = 'Regla obligatoria para el panel de administración del ecommerce: no cargues todos los productos al abrir. La primera consulta debe traer como máximo 100 productos.';
         $prefijo[] = 'Implementá paginación con cursor: el botón «Ver más» debe pedir la siguiente página de hasta 100 productos y la búsqueda debe traer páginas adicionales solo cuando necesita encontrar coincidencias.';

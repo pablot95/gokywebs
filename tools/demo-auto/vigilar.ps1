@@ -150,6 +150,48 @@ function Reclamar-Siguiente {
     }
 }
 
+# --- Demo sin zip (5-dic, Pablo: "deshabilitamos el copiar 10 de chat gpt... una vez que se arma
+# el prospecto, se envia a chat gpt / claude para armar la demo, que las imagenes las obtengan de
+# bancos de imagenes gratuitas"). Si no hay zip, tomar reclama el prospecto listo mas viejo
+# (preparar.php --listos: nuevo desde el corte, con 15 min de creado, sin zip de ChatGPT ni boceto).
+# Queda en estado.json como un zip que no existe, <slug>_<id>.zip con tam 0, asi terminar, gpt,
+# las cortadas y marcar-boceto andan igual. Un prospecto cuyo id ya esta en estado.json (su zip
+# de ChatGPT o una demo sin zip anterior) no se vuelve a tomar.
+function Reclamar-Prospecto {
+    $hayLugar = Bajo-Candado {
+        $e = Leer-Estado
+        $enCurso = @($e.hechos | Where-Object { $_.resultado -eq 'en proceso' -and [datetime]::Parse($_.fecha) -gt (Get-Date).AddHours(-6) })
+        $enCurso.Count -lt $Maximo
+    }
+    if (-not $hayLugar) { return $null }
+    [Console]::OutputEncoding = $Utf8
+    $ErrorActionPreference = 'Continue'
+    $salida = & php (Join-Path $PSScriptRoot 'preparar.php') '--listos' 2>$null
+    $ErrorActionPreference = 'Stop'
+    try { $l = ($salida | Out-String) | ConvertFrom-Json } catch { $l = $null }
+    if (-not $l -or -not $l.ok) {
+        Anotar ('No se pudieron leer los prospectos listos para demo: ' + $(if ($l) { $l.error } else { 'sin respuesta de preparar.php' }))
+        return $null
+    }
+    $listos = @($l.listos)
+    if (-not $listos.Count) { return $null }
+    $aMano = Join-Path $Datos 'a-mano.txt'
+    $palabras = if (Test-Path -LiteralPath $aMano) { @(Get-Content -LiteralPath $aMano | ForEach-Object { ($_ -replace '[^A-Za-z0-9]', '').ToLower() } | Where-Object { $_ }) } else { @() }
+    Bajo-Candado {
+        $e = Leer-Estado
+        $tomados = (@($e.hechos | ForEach-Object { $_.zip }) -join '|')
+        foreach ($p in $listos) {
+            if ($tomados.Contains([string]$p.id)) { continue }
+            if (@($palabras | Where-Object { ([string]$p.slug).Contains($_) }).Count) { continue }
+            $nombreZip = [string]$p.slug + '_' + [string]$p.id + '.zip'
+            $e.hechos = @($e.hechos) + [pscustomobject]@{ zip = $nombreZip; tam = 0; fecha = (Get-Date).ToString('o'); resultado = 'en proceso' }
+            Guardar-Estado $e
+            return [pscustomobject]@{ id = [string]$p.id; slug = [string]$p.slug; zip = $nombreZip }
+        }
+        return $null
+    }
+}
+
 function Mover-Zip($zip, [string]$sub) {
     $dest = Join-Path $Descargas ('demos-auto\' + $sub)
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
@@ -527,7 +569,57 @@ try {
         else { Avisar ('Demo con problemas: ' + $r.nombre) $final }
         # sigue el while: toma el proximo zip libre si hay lugar
     }
-    if ($Modo -eq 'tomar') { '{"ok":false}' }
+    if ($Modo -eq 'tomar') {
+        $p = Reclamar-Prospecto
+        if ($p) {
+            $zip = [pscustomobject]@{ Name = $p.zip; Length = 0 }
+            [Console]::OutputEncoding = $Utf8
+            $ErrorActionPreference = 'Continue'
+            $salida = & php (Join-Path $PSScriptRoot 'preparar.php') '--id' $p.id 2>$null
+            $ErrorActionPreference = 'Stop'
+            $r = ($salida | Out-String) | ConvertFrom-Json
+            if (-not $r.ok -and [string]$r.error -like 'Firestore:*') {
+                Anotar ('Firestore no responde, el prospecto ' + $p.id + ' se reintenta en la proxima corrida: ' + $r.error)
+                Bajo-Candado {
+                    $e = Leer-Estado
+                    $e.hechos = @($e.hechos | Where-Object { -not ($_.zip -eq $p.zip -and $_.resultado -eq 'en proceso') })
+                    Guardar-Estado $e
+                }
+                $zip = $null
+                '{"ok":false}'
+                exit 0
+            }
+            if (-not $r.ok) {
+                Anotar ('SIN ASIGNAR prospecto ' + $p.id + ' (' + $p.slug + '): ' + $r.error)
+                Marcar $zip ('sin asignar: ' + $r.error)
+                Avisar 'Demo automatica: prospecto sin demo' ($p.slug + ' - ' + $r.error)
+                $zip = $null
+                '{"ok":false}'
+                exit 0
+            }
+            New-Item -ItemType Directory -Force -Path (Join-Path $r.carpeta 'images') | Out-Null
+            # Mismo formato que la linea de un zip: Datos-Del-Log la lee para retomar las cortadas.
+            Anotar ('Zip ' + $p.zip + ' -> ' + $r.slug + ' (prospecto ' + $r.id + '), sin zip de ChatGPT: fotos de bancos libres')
+            $motor = Bajo-Candado {
+                $e = Leer-Estado
+                $m = if ($e.ultimoMotor -eq 'claude') { 'gpt' } else { 'claude' }
+                $m = Motor-De-Turno $m
+                $e | Add-Member -NotePropertyName ultimoMotor -NotePropertyValue $m -Force
+                Guardar-Estado $e
+                $m
+            }
+            $sesion = Join-Path $Datos ('sesiones\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $r.slug)
+            $pedido = $sesion + '.md'
+            $instrucciones = if ($motor -eq 'gpt') { 'instrucciones-gpt.md' } else { 'instrucciones.md' }
+            $texto = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $instrucciones), $Utf8) + [IO.File]::ReadAllText($r.pedido, $Utf8)
+            [IO.File]::WriteAllText($pedido, $texto, $Utf8)
+            $relativo = if ($pedido.StartsWith($Repo + '\')) { $pedido.Substring($Repo.Length + 1).Replace('\', '/') } else { $pedido }
+            Anotar ('Tomado por una sesion de Desktop (' + $motor + '): ' + $r.slug + ' (pedido ' + $relativo + ')')
+            [pscustomobject]@{ ok = $true; motor = $motor; zip = $p.zip; id = $r.id; nombre = $r.nombre; slug = $r.slug; pedido = $relativo; imagenes = 'bancos' } | ConvertTo-Json -Compress
+            exit 0
+        }
+        '{"ok":false}'
+    }
 } catch {
     Anotar ('ERROR: ' + $_.Exception.Message)
     Avisar 'Demo automatica: error' $_.Exception.Message

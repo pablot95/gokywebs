@@ -210,12 +210,25 @@ function prospecto_chatgpt_vigia(array $estado, int $ahora, $docs = null, $envia
     return $estado;
 }
 
+/* «Copiar 10» apagado (Pablo, 5-dic: «por el momento deshabilitamos el copiar 10 de chat gpt…
+ * que las imagenes las obtengan de bancos de imagenes gratuitas»). No sale el mail a ChatGPT ni
+ * corre la vigía: la demo la arma tools/demo-auto (vigilar.ps1 -Modo tomar) directo desde el
+ * prospecto, con fotos de Pexels/Unsplash. Mientras está apagado, `ultimo` sigue avanzando: al
+ * volver a prenderlo no salen los mails de todos los prospectos del medio. */
+const PROSPECTO_CHATGPT_MAIL = false;
+
 function prospecto_chatgpt_cron(): void {
     wabot_ensure_dirs();
     $lock = fopen(WABOT_DATA . '/prospectos-chatgpt.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return;
     try {
         $estado = json_decode((string)@file_get_contents(PROSPECTO_CHATGPT_ESTADO), true);
+        if (!PROSPECTO_CHATGPT_MAIL) {
+            if (is_array($estado) && !empty($estado['inicio'])) {
+                wabot_json_guardar_atomico(PROSPECTO_CHATGPT_ESTADO, array_merge($estado, ['ultimo' => gmdate('Y-m-d\TH:i:s\Z')]));
+            }
+            return;
+        }
         if (!is_array($estado) || empty($estado['inicio'])) {
             $inicio = PROSPECTO_CHATGPT_DESDE;
             if (!wabot_json_guardar_atomico(PROSPECTO_CHATGPT_ESTADO, [

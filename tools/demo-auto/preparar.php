@@ -163,8 +163,73 @@ function demo_auto_salir(array $r): void {
     exit(!empty($r['ok']) ? 0 : 1);
 }
 
+/**
+ * Los prospectos listos para una demo sin zip (Pablo, 5-dic: «una vez que se arma el
+ * prospecto, se envia a chat gpt / claude para armar la demo, que las imagenes las obtengan
+ * de bancos de imagenes gratuitas»): los de `propuestas` creados desde DEMO_AUTO_SIN_ZIP_DESDE
+ * (y en los últimos 2 días), con más de DEMO_AUTO_SIN_ZIP_ESPERA de creados (así llegan las
+ * fotos que mandó por WhatsApp, modo imagenes), sin zip de ChatGPT ni boceto hecho. Del más
+ * viejo al más nuevo: [['id' => …, 'nombre' => …, 'slug' => …], …]. Una sola consulta.
+ */
+const DEMO_AUTO_SIN_ZIP_DESDE = '2026-12-05T12:41:00Z';
+const DEMO_AUTO_SIN_ZIP_ESPERA = 900;
+
+function demo_auto_listos(array $docs, int $ahora): array {
+    $listos = [];
+    $desde = max(strtotime(DEMO_AUTO_SIN_ZIP_DESDE), $ahora - 2 * 86400);
+    foreach ($docs as $id => $p) {
+        $creado = (int)strtotime((string)($p['createdAt'] ?? ''));
+        if (!$creado || $creado < $desde || $ahora - $creado < DEMO_AUTO_SIN_ZIP_ESPERA) continue;
+        if (!empty($p['imagenesIa']) || !empty($p['bocetoHecho'])) continue;
+        [$nombre] = prospecto_chatgpt_negocio($p);
+        $slug = prospecto_demo_slug($nombre);
+        if ($slug === '') continue;
+        $listos[] = ['id' => (string)$id, 'nombre' => $nombre, 'slug' => $slug, 'creado' => $creado];
+    }
+    usort($listos, fn($a, $b) => $a['creado'] <=> $b['creado']);
+    return array_map(fn($l) => ['id' => $l['id'], 'nombre' => $l['nombre'], 'slug' => $l['slug']], $listos);
+}
+
+/** Carpeta + pedido de la demo del prospecto: el JSON que devuelve preparar.php. */
+function demo_auto_preparar(string $id, array $p, bool $bancos): array {
+    [$nombre] = prospecto_chatgpt_negocio($p);
+    $slug = prospecto_demo_slug($nombre);
+    if ($slug === '') return ['ok' => false, 'error' => 'El prospecto ' . $id . ' no tiene nombre de negocio.'];
+    $raiz = realpath(__DIR__ . '/../..');
+    $elegida = demo_auto_carpeta($raiz . DIRECTORY_SEPARATOR . 'demo', $slug, (int)strtotime((string)($p['createdAt'] ?? '')));
+    if (isset($elegida['error'])) return ['ok' => false, 'id' => $id, 'slug' => $slug, 'error' => $elegida['error']];
+    $slug = $elegida['slug'];
+    $carpeta = $raiz . DIRECTORY_SEPARATOR . 'demo' . DIRECTORY_SEPARATOR . $slug;
+    $dirPedidos = __DIR__ . '/data/pedidos';
+    if (!is_dir($dirPedidos)) mkdir($dirPedidos, 0755, true);
+    $pedido = $dirPedidos . '/' . date('Ymd-His') . '-' . $slug . '.txt';
+    file_put_contents($pedido, prospecto_demo_pedido($p, $slug, $bancos));
+    return ['ok' => true, 'id' => $id, 'nombre' => $nombre, 'slug' => $slug, 'carpeta' => $carpeta, 'pedido' => realpath($pedido)];
+}
+
 if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
-    $zip = (string)($argv[1] ?? '');
+    $arg = (string)($argv[1] ?? '');
+    // php preparar.php --listos       → {ok, listos: [{id, nombre, slug}]}
+    if ($arg === '--listos') {
+        try {
+            $docs = prospecto_chatgpt_nuevos(gmdate('Y-m-d\TH:i:s\Z', max(strtotime(DEMO_AUTO_SIN_ZIP_DESDE), time() - 2 * 86400)));
+        } catch (Throwable $e) {
+            demo_auto_salir(['ok' => false, 'error' => 'Firestore: ' . $e->getMessage()]);
+        }
+        demo_auto_salir(['ok' => true, 'listos' => demo_auto_listos($docs, time())]);
+    }
+    // php preparar.php --id <id>      → la demo sin zip: fotos de bancos libres
+    if ($arg === '--id') {
+        $id = (string)($argv[2] ?? '');
+        try {
+            $docs = preg_match('/^[A-Za-z0-9]{20}$/', $id) ? demo_auto_por_id($id) : [];
+        } catch (Throwable $e) {
+            demo_auto_salir(['ok' => false, 'error' => 'Firestore: ' . $e->getMessage()]);
+        }
+        if (!isset($docs[$id])) demo_auto_salir(['ok' => false, 'error' => 'No hay prospecto ' . $id . '.']);
+        demo_auto_salir(demo_auto_preparar($id, $docs[$id], true));
+    }
+    $zip = $arg;
     if ($zip === '' || !is_file($zip)) demo_auto_salir(['ok' => false, 'error' => 'No existe el zip: ' . $zip]);
     try {
         // Con el id en el nombre (los de ChatGPT) se lee solo esa ficha: el barrido de
@@ -177,19 +242,5 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
     $elegido = demo_auto_elegir(basename($zip), $docs);
     if (is_string($elegido)) demo_auto_salir(['ok' => false, 'error' => $elegido]);
     [$id, $p] = $elegido;
-    [$nombre] = prospecto_chatgpt_negocio($p);
-    $slug = prospecto_demo_slug($nombre);
-    if ($slug === '') demo_auto_salir(['ok' => false, 'error' => 'El prospecto ' . $id . ' no tiene nombre de negocio.']);
-
-    $raiz = realpath(__DIR__ . '/../..');
-    $elegida = demo_auto_carpeta($raiz . DIRECTORY_SEPARATOR . 'demo', $slug, (int)strtotime((string)($p['createdAt'] ?? '')));
-    if (isset($elegida['error'])) demo_auto_salir(['ok' => false, 'id' => $id, 'slug' => $slug, 'error' => $elegida['error']]);
-    $slug = $elegida['slug'];
-    $carpeta = $raiz . DIRECTORY_SEPARATOR . 'demo' . DIRECTORY_SEPARATOR . $slug;
-    $dirPedidos = __DIR__ . '/data/pedidos';
-    if (!is_dir($dirPedidos)) mkdir($dirPedidos, 0755, true);
-    $pedido = $dirPedidos . '/' . date('Ymd-His') . '-' . $slug . '.txt';
-    file_put_contents($pedido, prospecto_demo_pedido($p, $slug));
-    demo_auto_salir(['ok' => true, 'id' => $id, 'nombre' => $nombre, 'slug' => $slug,
-                     'carpeta' => $carpeta, 'pedido' => realpath($pedido)]);
+    demo_auto_salir(demo_auto_preparar($id, $p, false));
 }
