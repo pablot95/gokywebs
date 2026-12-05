@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gokywebs - zips de ChatGPT",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Baja a Descargas los zips de imágenes de la tarea «Gokywebs Copiar 10» de ChatGPT, cada 5 minutos. Y en el admin, «Ver demo» abre la demo en otra pestaña sin sacarte de la que estás.",
   "permissions": [
     "alarms",
