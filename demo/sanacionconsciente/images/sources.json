@@ -1,0 +1,21 @@
+{
+  "logo-sanacionconsciente.jpg": { "origen": "logo enviado por la clienta por WhatsApp (05-dic), copia sin tocar", "tamano": "1080x1080" },
+  "logo-trazo-360.webp": { "origen": "trazo del logo de la clienta separado del fondo tornasolado (alfa por tinta), tinta ciruela", "tamano": "360x367" },
+  "logo-medallon.webp": { "origen": "logo de la clienta recortado en círculo con su fondo tornasolado", "tamano": "720x720" },
+  "logo-medallon-360.webp": { "origen": "logo-medallon.webp reducido", "tamano": "360x360" },
+  "favicon-64.png": { "origen": "logo-medallon reducido", "tamano": "64x64" },
+  "favicon-180.png": { "origen": "logo-medallon reducido", "tamano": "180x180" },
+  "yoga-grupo-cuadrado.webp": { "origen": "zip ChatGPT 02 (ilustrativa), recorte 1:1 de la clase grupal 16:9", "tamano": "900x900", "uso": "portada M1 (círculo), mosaico M2, curso Yoga en vivo" },
+  "yoga-postura.webp": { "origen": "zip ChatGPT 01 (ilustrativa, 9:16)", "tamano": "900x1600", "uso": "Beneficios del yoga" },
+  "yoga-postura-cuadrado.webp": { "origen": "zip ChatGPT 01, recorte 1:1", "tamano": "900x900", "uso": "curso Yoga desde cero" },
+  "yoga-restaurativo.webp": { "origen": "zip ChatGPT 03 (ilustrativa)", "tamano": "1024x1024", "uso": "curso Yoga restaurativo" },
+  "escuchar-al-cuerpo.webp": { "origen": "zip ChatGPT 04 (ilustrativa)", "tamano": "1024x1024", "uso": "Formación en Biorecodificación, mosaico M2" },
+  "ayurveda-alimentacion.webp": { "origen": "zip ChatGPT 05 (ilustrativa)", "tamano": "1024x1024", "uso": "Formación en Ayurveda, mosaico M2" },
+  "infusion-hierbas.webp": { "origen": "zip ChatGPT 06 (ilustrativa)", "tamano": "1024x1024", "uso": "curso Rituales diarios de Ayurveda" },
+  "clase-grabada.webp": { "origen": "zip ChatGPT 07 (ilustrativa)", "tamano": "1024x1024", "uso": "En vivo o a tu ritmo, mosaico M2" },
+  "sesion-individual.webp": { "origen": "zip ChatGPT 08 (ilustrativa)", "tamano": "1024x1024", "uso": "Sesión individual de biorecodificación" },
+  "relajacion-guiada.webp": { "origen": "zip ChatGPT 09 (ilustrativa)", "tamano": "1024x1024", "uso": "taller Escuchar al cuerpo" },
+  "og-sanacionconsciente.jpg": { "origen": "zip ChatGPT 02 recortada 1200x630", "tamano": "1200x630" },
+  "Sanacion_Consciente_6sIVwkMtbedisV9mjHvF_10_mockup_720x480.png": { "origen": "mock up de ChatGPT", "uso": "solo referencia de colores y tono, no se publica en la página" },
+  "_nota": "Los -640.webp son copias reducidas de cada foto para las tarjetas. Las 9 fotos de ChatGPT son ilustrativas (personas generadas): ninguna se presenta como la docente."
+}
