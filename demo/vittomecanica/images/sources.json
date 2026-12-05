@@ -1,0 +1,79 @@
+[
+  {
+    "file": "elevador.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_01.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      900,
+      1600
+    ]
+  },
+  {
+    "file": "motor.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_02.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      1600,
+      900
+    ]
+  },
+  {
+    "file": "aceite.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_03.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "escaner.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_04.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "frenos.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_05.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "suspension.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_06.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "tren-delantero.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_07.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "mecanica.webp",
+    "source": "Vitto_Mecanica_YaMKs4Mja6xv7LubNpMB_08.jpg",
+    "origin": "Imagen ilustrativa recibida en el pedido de demo",
+    "size": [
+      1024,
+      1024
+    ]
+  },
+  {
+    "file": "logo-vitto.webp",
+    "source": "Tarjeta original del cliente, 04-imagen.jpg",
+    "origin": "Logotipo original extraído de la tarjeta real: rotación, recorte y eliminación del fondo; sin redibujar."
+  }
+]
