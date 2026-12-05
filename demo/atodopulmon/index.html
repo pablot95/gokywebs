@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A todo pulmón — Desarrollo personal en Pinamar</title>
+    <meta
+      name="description"
+      content="Dos días de desarrollo personal VIP en Pinamar. Liderazgo, PNL y trabajo corporal con Manuel Alonso, Vanesa Mejido y Noelia Rojas. Consultá por marzo.">
+    <meta name="theme-color" content="#F7F9FC">
+    <link rel="canonical" href="https://gokywebs.com/demo/atodopulmon/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_AR">
+    <meta property="og:site_name" content="A todo pulmón">
+    <meta
+      property="og:title"
+      content="A todo pulmón — Desarrollo personal en Pinamar">
+    <meta
+      property="og:description"
+      content="Dos días para dedicarte a vos. Un encuentro VIP de desarrollo personal en Pinamar, en marzo. Fecha exacta y sede por confirmar.">
+    <meta property="og:url" content="https://gokywebs.com/demo/atodopulmon/">
+    <meta
+      property="og:image"
+      content="https://gokywebs.com/demo/atodopulmon/images/og.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;500&amp;display=swap"
+      rel="stylesheet">
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="styles.css?v=20261205083550">
+    <noscript
+      ><style>
+        [data-animate] {
+          opacity: 1 !important;
+          transform: none !important;
+          filter: none !important;
+          clip-path: none !important;
+        }
+        [data-animate] img {
+          scale: none !important;
+        }
+      </style></noscript
+    >
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "A todo pulmón",
+        "description": "Encuentro de desarrollo personal VIP de dos días en Pinamar. Fecha exacta y sede por confirmar.",
+        "url": "https://gokywebs.com/demo/atodopulmon/",
+        "telephone": "+5492254411803",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Pinamar",
+          "addressRegion": "Buenos Aires",
+          "addressCountry": "AR"
+        },
+        "image": "https://gokywebs.com/demo/atodopulmon/images/og.jpg"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Cuándo y dónde se realiza?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "El encuentro está previsto para marzo en Pinamar. La fecha exacta, los horarios y la sede están por confirmar. Consultanos por WhatsApp para conocer las novedades."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué temas propone el encuentro?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Desarrollo personal, liderazgo, programación neurolingüística (PNL) y trabajo corporal. Participan Manuel Alonso, Vanesa Mejido y Noelia Rojas, creadora de Tiger. El programa detallado se informará al confirmarse."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cómo consulto por mi participación?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Escribinos por WhatsApp. Te compartimos la información disponible sobre inscripción, valor y alcance de la experiencia VIP. La consulta no confirma una reserva."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Se va a repetir el evento?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A todo pulmón está pensado como un encuentro único de dos días. No hay otras ediciones anunciadas."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="m1">
+    <nav class="gw-modelos" aria-label="Modelos de la web">
+      <a class="gw-modelos__btn" href="./" data-modelo="1" aria-current="page"
+        >Modelo 1</a
+      >
+      <a class="gw-modelos__btn" href="modelo-2.html" data-modelo="2"
+        >Modelo 2</a
+      >
+    </nav>
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="A todo pulmón, inicio"
+          >A todo <span>pulmón</span></a
+        >
+        <nav class="main-nav" id="mainNav" aria-label="Principal" inert>
+          <button
+            type="button"
+            class="nav-close"
+            id="navClose"
+            aria-label="Cerrar menú"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+          <a href="#experiencia">La experiencia</a>
+          <a href="#participantes">Participantes</a>
+          <a href="#pinamar">Pinamar</a>
+          <a class="nav-cta" href="#contacto"
+            >Quiero participar <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menuToggle"
+          aria-label="Abrir menú"
+          aria-expanded="false"
+          aria-controls="mainNav"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy container">
+          <p class="hero-eyebrow eyebrow">MARZO · PINAMAR · EXPERIENCIA VIP</p>
+          <p class="hero-wordmark" aria-hidden="true">
+            A todo <span>pulmón</span><i class="wordmark-line"></i>
+          </p>
+          <h1 id="hero-title">
+            Dos días de desarrollo personal para volver a vos.
+          </h1>
+          <p class="hero-lead">
+            Liderazgo, PNL y trabajo corporal. Un encuentro único para empezar a
+            respirar tu vida.
+          </p>
+          <div class="hero-ctas">
+            <a
+              class="btn btn-primary"
+              href="https://wa.me/5492254411803?text=Hola%20A%20todo%20pulm%C3%B3n%2C%20quiero%20consultar%20por%20el%20encuentro%20de%20marzo%20en%20Pinamar."
+              target="_blank"
+              rel="noopener noreferrer"
+              >Consultar por mi lugar <span aria-hidden="true">↗</span></a
+            ><a class="text-link" href="#experiencia"
+              >Conocé el encuentro <span aria-hidden="true">↓</span></a
+            >
+          </div>
+          <p class="hero-note">Fecha exacta y sede por confirmar.</p>
+        </div>
+        <figure class="hero-photo">
+          <img
+            src="images/horizonte.webp"
+            alt="Horizonte de mar al atardecer, imagen ilustrativa del espíritu del encuentro"
+            width="1200"
+            height="1200"
+            fetchpriority="high"
+            data-hero-img>
+          <figcaption>Un tiempo para vos. Un nuevo horizonte.</figcaption>
+        </figure>
+        <div class="event-ticket container hero-badge">
+          <div class="ticket-main">
+            <span class="ticket-number">02</span>
+            <p>Días de encuentro<span>Una experiencia única</span></p>
+          </div>
+          <p class="ticket-place">
+            Pinamar<span>Buenos Aires, Argentina</span>
+          </p>
+          <p class="ticket-date">Marzo<span>Fecha y sede a confirmar</span></p>
+          <a
+            href="#contacto"
+            class="ticket-link"
+            aria-label="Consultar por el encuentro"
+            ><span aria-hidden="true">↗</span></a
+          >
+        </div>
+      </section>
+      <section
+        class="experience"
+        id="experiencia"
+        aria-labelledby="experience-title"
+      >
+        <div class="container">
+          <div
+            class="section-heading"
+            data-animate="izq"
+            style="opacity: 0; transform: translateX(-32px)"
+          >
+            <p class="eyebrow">EL ENCUENTRO</p>
+            <h2 id="experience-title">Dale espacio a lo que viene.</h2>
+          </div>
+          <div class="experience-grid">
+            <figure
+              class="experience-photo"
+              data-animate="mascara"
+              style="clip-path: inset(100% 0 0 0)"
+            >
+              <img
+                id="experience-image"
+                src="images/encuentro.webp"
+                alt="Conferencista frente a un auditorio, imagen ilustrativa"
+                width="1080"
+                height="1920">
+              <figcaption>
+                Fotos de ambiente ilustrativas. No corresponden a una edición
+                anterior.
+              </figcaption>
+            </figure>
+            <div class="experience-copy">
+              <p
+                class="intro"
+                data-animate="subir"
+                style="opacity: 0; transform: translateY(32px)"
+              >
+                Una pausa en la rutina para poner la atención en vos: en cómo
+                pensás, cómo elegís y cómo habitás tu cuerpo.
+              </p>
+              <div
+                class="themes"
+                data-animate="subir"
+                style="opacity: 0; transform: translateY(32px)"
+              >
+                <details
+                  class="theme"
+                  name="ejes"
+                  open
+                  data-photo="encuentro.webp"
+                  data-alt="Conferencista frente a un auditorio, imagen ilustrativa"
+                >
+                  <summary>
+                    <span class="theme-num">01</span
+                    ><span>Liderazgo personal</span
+                    ><span class="plus" aria-hidden="true"></span>
+                  </summary>
+                  <div class="theme-content">
+                    <p>
+                      Un espacio para revisar tu manera de elegir y explorar
+                      hacia dónde querés dirigir tu energía.
+                    </p>
+                    <span class="theme-tag"
+                      >DECISIONES · DIRECCIÓN · PROPÓSITO</span
+                    >
+                  </div>
+                </details>
+                <details
+                  class="theme"
+                  name="ejes"
+                  data-photo="pausa.webp"
+                  data-alt="Persona en un momento de introspección, imagen ilustrativa"
+                >
+                  <summary>
+                    <span class="theme-num">02</span><span>Mente y PNL</span
+                    ><span class="plus" aria-hidden="true"></span>
+                  </summary>
+                  <div class="theme-content">
+                    <p>
+                      Una invitación a observar tus formas de pensar y
+                      comunicarte desde la programación neurolingüística.
+                    </p>
+                    <span class="theme-tag"
+                      >MENTALIDAD · LENGUAJE · MIRADA</span
+                    >
+                  </div>
+                </details>
+                <details
+                  class="theme"
+                  name="ejes"
+                  data-photo="movimiento.webp"
+                  data-alt="Grupo en una actividad corporal junto al mar, imagen ilustrativa"
+                >
+                  <summary>
+                    <span class="theme-num">03</span
+                    ><span>Cuerpo en movimiento</span
+                    ><span class="plus" aria-hidden="true"></span>
+                  </summary>
+                  <div class="theme-content">
+                    <p>
+                      Noelia Rojas presenta Tiger, su propuesta de gimnasia y
+                      terapia corporal, como parte del encuentro.
+                    </p>
+                    <span class="theme-tag">TIGER · CUERPO · PRESENCIA</span>
+                  </div>
+                </details>
+              </div>
+              <p
+                class="small-note"
+                data-animate="subir"
+                style="opacity: 0; transform: translateY(24px)"
+              >
+                Estos son los ejes anunciados. El programa y los horarios se
+                compartirán al confirmarse.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        class="speakers"
+        id="participantes"
+        aria-labelledby="speakers-title"
+      >
+        <div class="container">
+          <div
+            class="section-heading heading-split"
+            data-animate="izq"
+            style="opacity: 0; transform: translateX(-32px)"
+          >
+            <div>
+              <p class="eyebrow">TRES MIRADAS, UN ENCUENTRO</p>
+              <h2 id="speakers-title">Quiénes te acompañan.</h2>
+            </div>
+            <p>Conocé a los participantes de A todo pulmón.</p>
+          </div>
+          <div class="speakers-grid">
+            <article
+              class="speaker"
+              data-animate="subir"
+              style="opacity: 0; transform: translateY(32px)"
+            >
+              <button
+                type="button"
+                class="speaker-art"
+                data-flyer="manuel.webp"
+                data-person="Manuel Alonso Inclán"
+                aria-label="Ampliar flyer original de Manuel Alonso Inclán"
+              >
+                <img
+                  src="images/manuel.webp"
+                  alt="Flyer original de Manuel Alonso Inclán para A todo pulmón"
+                  width="959"
+                  height="1251"><span class="art-open" aria-hidden="true">↗</span>
+              </button>
+              <div class="speaker-copy">
+                <span class="speaker-origin">PERÚ</span>
+                <h3>Manuel Alonso Inclán</h3>
+                <p>
+                  Conferencista y capacitador. Transformación personal,
+                  liderazgo y programación neurolingüística.
+                </p>
+                <span class="speaker-role">Liderazgo &amp; PNL</span>
+              </div>
+            </article>
+            <article
+              class="speaker"
+              data-animate="subir"
+              style="opacity: 0; transform: translateY(32px)"
+            >
+              <button
+                type="button"
+                class="speaker-art"
+                data-flyer="vanesa.webp"
+                data-person="Vanesa Mejido"
+                aria-label="Ampliar flyer original de Vanesa Mejido"
+              >
+                <img
+                  src="images/vanesa.webp"
+                  alt="Flyer original de Vanesa Mejido para A todo pulmón"
+                  width="1091"
+                  height="1331"><span class="art-open" aria-hidden="true">↗</span>
+              </button>
+              <div class="speaker-copy">
+                <span class="speaker-origin">BUENOS AIRES</span>
+                <h3>Vanesa Mejido</h3>
+                <p>
+                  Mentora de alto rendimiento, coach de mentalidad y speaker.
+                  Creadora del proyecto Mentalidad.
+                </p>
+                <span class="speaker-role"
+                  >Mentalidad &amp; desarrollo personal</span
+                >
+              </div>
+            </article>
+            <article
+              class="speaker"
+              data-animate="subir"
+              style="opacity: 0; transform: translateY(32px)"
+            >
+              <button
+                type="button"
+                class="speaker-art"
+                data-flyer="noelia.webp"
+                data-person="Noelia Rojas"
+                aria-label="Ampliar flyer original de Noelia Rojas"
+              >
+                <img
+                  src="images/noelia.webp"
+                  alt="Flyer original de Noelia Rojas, creadora de Tiger"
+                  width="1600"
+                  height="1376"><span class="art-open" aria-hidden="true">↗</span>
+              </button>
+              <div class="speaker-copy">
+                <span class="speaker-origin">TIGER</span>
+                <h3>Noelia Rojas</h3>
+                <p>
+                  Creadora de Tiger. Su propuesta reúne gimnasia y terapia
+                  corporal para poner el cuerpo en la experiencia.
+                </p>
+                <span class="speaker-role"
+                  >Movimiento &amp; trabajo corporal</span
+                >
+              </div>
+            </article>
+          </div>
+          <p
+            class="small-note"
+            data-animate="subir"
+            style="opacity: 0; transform: translateY(24px)"
+          >
+            Piezas originales compartidas por la organización. Tocá cada imagen
+            para verla completa.
+          </p>
+        </div>
+      </section>
+      <section
+        class="destination"
+        id="pinamar"
+        aria-labelledby="destination-title"
+      >
+        <div class="container destination-grid">
+          <div
+            class="destination-copy"
+            data-animate="izq"
+            style="opacity: 0; transform: translateX(-32px)"
+          >
+            <p class="eyebrow">MARZO EN LA COSTA</p>
+            <h2 id="destination-title">El encuentro es en Pinamar.</h2>
+            <p>
+              Dos días fuera de lo cotidiano, con espacio para encontrarte con
+              otras personas y con vos.
+            </p>
+            <p class="destination-status">
+              <span class="status-dot"></span>La sede está por confirmar.
+            </p>
+            <p class="small-note">
+              Consultá los datos definitivos antes de organizar tu viaje.
+            </p>
+          </div>
+          <figure
+            class="destination-photo"
+            data-animate="mascara"
+            style="clip-path: inset(100% 0 0 0)"
+          >
+            <img
+              src="images/costa.webp"
+              alt="Atardecer sobre el mar, fotografía de ambiente ilustrativa"
+              width="1920"
+              height="1080">
+            <figcaption>Imagen ilustrativa · No representa la sede.</figcaption>
+          </figure>
+          <div
+            class="map-wrap"
+            data-animate="subir"
+            style="opacity: 0; transform: translateY(32px)"
+          >
+            <section
+              id="event-map"
+              aria-label="Mapa de referencia de Pinamar, no indica la sede del evento"
+            >
+              <p class="map-fallback">
+                Pinamar, Buenos Aires. La ubicación de la sede se informará al
+                confirmarse.
+              </p>
+            </section>
+            <p>
+              Referencia de ciudad · La ubicación de la sede aún no está
+              definida.
+            </p>
+          </div>
+          <figure
+            class="brand-art"
+            data-animate="subir"
+            style="opacity: 0; transform: translateY(32px)"
+          >
+            <img
+              src="images/identidad.webp"
+              alt="A todo pulmón: el evento para empezar a respirar tu vida. Pieza original de la marca"
+              width="1125"
+              height="1019">
+          </figure>
+        </div>
+      </section>
+      <section class="faq-section" id="preguntas" aria-labelledby="faq-title">
+        <div class="container faq-grid">
+          <div
+            class="section-heading"
+            data-animate="izq"
+            style="opacity: 0; transform: translateX(-32px)"
+          >
+            <p class="eyebrow">ANTES DE DAR EL PASO</p>
+            <h2 id="faq-title">Lo que querés saber.</h2>
+          </div>
+          <div class="faq-list">
+            <details
+              data-animate="subir"
+              style="opacity: 0; transform: translateY(32px)"
+            >
+              <summary>
+                ¿Cuándo y dónde se realiza?<span
+                  class="plus"
+                  aria-hidden="true"
+                ></span>
+              </summary>
+              <p>
+                El encuentro está previsto para marzo en Pinamar. La fecha
+                exacta, los horarios y la sede están por confirmar. Consultanos
+                por WhatsApp para conocer las novedades.
+              </p>
+            </details>
+            <details
+              data-animate="subir"
+              style="opacity: 0; transform: translateY(32px)"
+            >
+              <summary>
+                ¿Qué temas propone el encuentro?<span
+                  class="plus"
+                  aria-hidden="true"
+                ></span>
+              </summary>
+              <p>
+                Desarrollo personal, liderazgo, programación neurolingüística
+                (PNL) y trabajo corporal. Participan Manuel Alonso, Vanesa
+                Mejido y Noelia Rojas, creadora de Tiger. El programa detallado
+                se informará al confirmarse.
+              </p>
+            </details>
+            <details
+              data-animate="subir"
+              style="opacity: 0; transform: translateY(32px)"
+            >
+              <summary>
+                ¿Cómo consulto por mi participación?<span
+                  class="plus"
+                  aria-hidden="true"
+                ></span>
+              </summary>
+              <p>
+                Escribinos por WhatsApp. Te compartimos la información
+                disponible sobre inscripción, valor y alcance de la experiencia
+                VIP. La consulta no confirma una reserva.
+              </p>
+            </details>
+            <details
+              data-animate="subir"
+              style="opacity: 0; transform: translateY(32px)"
+            >
+              <summary>
+                ¿Se va a repetir el evento?<span
+                  class="plus"
+                  aria-hidden="true"
+                ></span>
+              </summary>
+              <p>
+                A todo pulmón está pensado como un encuentro único de dos días.
+                No hay otras ediciones anunciadas.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section class="contact" id="contacto" aria-labelledby="contact-title">
+        <div class="container contact-panel">
+          <div
+            class="contact-copy"
+            data-animate="izq"
+            style="opacity: 0; transform: translateX(-32px)"
+          >
+            <p class="eyebrow">TU PRÓXIMO PASO</p>
+            <h2 id="contact-title">Empezá por una conversación.</h2>
+            <p>
+              Conocé los detalles del encuentro y consultá cómo participar de A
+              todo pulmón.
+            </p>
+            <a
+              class="btn btn-primary"
+              href="https://wa.me/5492254411803?text=Hola%20A%20todo%20pulm%C3%B3n%2C%20quiero%20consultar%20por%20el%20encuentro%20de%20marzo%20en%20Pinamar."
+              target="_blank"
+              rel="noopener noreferrer"
+              >Consultar por mi lugar <span aria-hidden="true">↗</span></a
+            ><a
+              class="contact-number"
+              href="https://wa.me/5492254411803?text=Hola%20A%20todo%20pulm%C3%B3n%2C%20quiero%20informaci%C3%B3n%20del%20evento."
+              target="_blank"
+              rel="noopener noreferrer"
+              >+54 9 225 441-1803</a
+            >
+            <p class="small-note">
+              Marzo · Pinamar · Fecha y sede por confirmar
+            </p>
+          </div>
+          <form
+            id="contact-form"
+            method="post"
+            novalidate
+            data-animate="subir"
+            style="opacity: 0; transform: translateY(32px)"
+          >
+            <p class="form-title">También podés dejarnos tu consulta.</p>
+            <p class="form-note" id="form-note">
+              Formulario de muestra. Para contactar a la organización, usá
+              WhatsApp.
+            </p>
+            <div class="field">
+              <label for="name">Tu nombre</label
+              ><input
+                id="name"
+                name="name"
+                type="text"
+                autocomplete="name"
+                placeholder="¿Cómo te llamás?"
+                required
+                minlength="2"
+                maxlength="80"
+                aria-describedby="name-error"><span id="name-error" class="field-error"></span>
+            </div>
+            <div class="field">
+              <label for="phone">Tu WhatsApp</label
+              ><input
+                id="phone"
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                placeholder="Código de área + número"
+                required
+                aria-describedby="phone-error"><span id="phone-error" class="field-error"></span>
+            </div>
+            <div class="field">
+              <label for="message">Tu consulta</label
+              ><textarea
+                id="message"
+                name="message"
+                rows="3"
+                maxlength="1200"
+                placeholder="Contanos qué te gustaría saber"
+                required
+                aria-describedby="message-error"
+              ></textarea
+              ><span id="message-error" class="field-error"></span>
+            </div>
+            <button
+              class="btn btn-outline"
+              type="submit"
+              aria-describedby="form-note"
+            >
+              Dejar mi consulta <span aria-hidden="true">↗</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="container footer-main">
+        <a
+          class="brand footer-brand"
+          href="#top"
+          data-animate="subir"
+          style="opacity: 0; transform: translateY(32px)"
+          >A todo <span>pulmón</span></a
+        >
+        <p data-animate="subir" style="opacity: 0; transform: translateY(32px)">
+          El evento para empezar<br>a respirar tu vida.
+        </p>
+        <a
+          class="text-link"
+          href="#top"
+          data-animate="subir"
+          style="opacity: 0; transform: translateY(24px)"
+          >Volver al inicio <span aria-hidden="true">↑</span></a
+        >
+      </div>
+      <div
+        class="container footer-bottom"
+        data-animate="subir"
+        style="opacity: 0; transform: translateY(24px)"
+      >
+        <span>A todo pulmón · Pinamar</span
+        ><a
+          href="https://gokywebs.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Developed and designed by Gokywebs</a
+        >
+      </div>
+    </footer>
+    <div
+      class="flyer-modal"
+      id="flyer-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Flyer original del participante"
+      hidden
+    >
+      <div class="flyer-dialog">
+        <button type="button" class="modal-close" aria-label="Cerrar flyer">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg></button
+        ><img
+          id="flyer-image"
+          src="images/manuel.webp"
+          alt="Flyer original de Manuel Alonso Inclán"
+          width="959"
+          height="1251">
+        <p id="flyer-caption">Manuel Alonso Inclán</p>
+      </div>
+    </div>
+    <a
+      class="wsp-float"
+      id="wsp-float"
+      href="https://wa.me/5492254411803?text=Hola%20A%20todo%20pulm%C3%B3n%2C%20quiero%20consultar%20por%20el%20encuentro%20de%20marzo%20en%20Pinamar."
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Escribir por WhatsApp"
+    >
+      <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path
+          d="M16.003 0h-.006C7.166 0 0 7.168 0 16c0 3.504 1.129 6.752 3.047 9.392L1.05 31.35l6.156-1.968A15.9 15.9 0 0 0 16.003 32C24.834 32 32 24.83 32 16S24.834 0 16.003 0zm9.318 22.594c-.387 1.09-1.92 1.996-3.144 2.26-.837.178-1.93.32-5.61-1.204-4.706-1.95-7.737-6.73-7.973-7.04-.226-.31-1.902-2.533-1.902-4.832 0-2.299 1.168-3.428 1.638-3.898.387-.387.998-.563 1.585-.563.19 0 .36.01.514.017.47.02.706.048 1.016.79.387.93 1.328 3.23 1.44 3.463.114.234.228.55.07.86-.148.32-.278.46-.512.73-.234.27-.456.478-.69.767-.214.253-.456.524-.184.994.272.46 1.21 1.996 2.6 3.234 1.794 1.598 3.276 2.093 3.79 2.307.383.16.84.122 1.12-.184.356-.386.796-1.028 1.244-1.66.318-.452.72-.508 1.14-.352.428.148 2.72 1.282 3.19 1.516.47.234.782.348.896.542.114.196.114 1.122-.273 2.212z"
+        />
+      </svg>
+    </a>
+    <script src="https://unpkg.com/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://unpkg.com/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/imask@7.6.1/dist/imask.min.js"></script>
+    <script src="script.js?v=20261205083550"></script>
+    <script src="/demo/track.js" defer></script>
+  </body>
+</html>
