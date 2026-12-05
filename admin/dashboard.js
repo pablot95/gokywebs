@@ -1868,20 +1868,26 @@ function ingresosPorDia(hastaYmd) {
         if (s.estado !== "authorized" || !s.proximoCobro || !(Number(s.monto) > 0)) continue;
         // El cobro rebotó y MP lo reintenta (semáforo amarillo o rojo; en MP, "Atrasado"): el próximo cobro ya
         // pasó al mes que viene, así que el de este mes no figuraba en ningún lado (Yanzón y Gianaria, 24-oct).
-        if (s.semaforo === "yellow" || s.semaforo === "red") {
-            agregar(hoy, { monto: Number(s.monto), clase: "subs", tipo: "Suscripción atrasada", origen: "mp", cobrado: false, atrasada: true, ...deMp(s.id, s.nombre) });
-        }
         const prox = new Date(s.proximoCobro);
-        if (Number.isNaN(prox.getTime())) continue;
-        const [y, m, d] = _diaDe(prox).split("-").map(Number);
+        const proxYmd = Number.isNaN(prox.getTime()) ? "" : _diaDe(prox);
+        if (s.semaforo === "yellow" || s.semaforo === "red") {
+            // El que rebotó es el de un mes antes del próximo cobro (`cobroDe`: la tarjeta del mes no cuenta
+            // los atrasados de otro mes, 5-dic).
+            const [py, pm, pd] = (proxYmd || hoy).split("-").map(Number);
+            agregar(hoy, { monto: Number(s.monto), clase: "subs", tipo: "Suscripción atrasada", origen: "mp", cobrado: false, atrasada: true,
+                cobroDe: proxYmd ? _ymdDelMes(py, pm - 2, pd) : "", ...deMp(s.id, s.nombre) });
+        }
+        if (!proxYmd) continue;
+        const [y, m, d] = proxYmd.split("-").map(Number);
         for (let i = 0; i < 36; i++) {
             let ymd = _ymdDelMes(y, m - 1 + i, d);
             if (ymd > hastaYmd) break;
+            const cobroDe = ymd;
             if (ymd < hoy) {
                 if (i > 0) continue;
                 ymd = hoy;
             }
-            agregar(ymd, { monto: Number(s.monto), clase: "subs", tipo: "Suscripción", origen: "mp", cobrado: false, ...deMp(s.id, s.nombre) });
+            agregar(ymd, { monto: Number(s.monto), clase: "subs", tipo: "Suscripción", origen: "mp", cobrado: false, cobroDe, ...deMp(s.id, s.nombre) });
         }
     }
     // Los mensuales que no cobra Mercado Pago (no están arriba), el día del mes del alta (o el que se cargó
@@ -2063,6 +2069,9 @@ function _cobrosResumenHTML(calMes, dias) {
                 if (it.anual) { anuales += it.monto; nAnuales++; }
                 else { otros += it.monto; nOtros++; }
             }
+            // 5-dic (Pablo): «todas las suscripciones del mes, sin incluir cobros atrasados». Lo atrasado
+            // de otro mes va al día de hoy (`cobroDe` dice el mes que le tocaba): se ve en el día, no suma acá.
+            else if (it.cobroDe && it.cobroDe.slice(0, 7) !== calMes) continue;
             else if (it.cobrado) subsCobrado += it.monto;
             else subsFalta += it.monto;
         }
