@@ -1,0 +1,479 @@
+[
+  {
+    "file": "motorola-moto-g17-256-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      65,
+      281,
+      256,
+      529
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g15-256-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      379,
+      287,
+      581,
+      538
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g15-power-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      708,
+      287,
+      905,
+      538
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g15-512-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      1020,
+      287,
+      1227,
+      538
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g15-128-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      65,
+      760,
+      266,
+      988
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g24-power-128-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      399,
+      762,
+      592,
+      988
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g17-128-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      714,
+      762,
+      905,
+      988
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g06-128-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      1040,
+      760,
+      1234,
+      985
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-poco-c71-128-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "03-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      143,
+      385,
+      524,
+      884
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-poco-x7-pro-512-12.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "03-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      757,
+      385,
+      1166,
+      884
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-redmi-15c-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      70,
+      266,
+      282,
+      515
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-redmi-15c-256-16.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      391,
+      266,
+      603,
+      515
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-xiaomi-a5-128-3.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      711,
+      266,
+      925,
+      515
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-redmi-note-14-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      68,
+      753,
+      284,
+      966
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-redmi-note-14-proplus-5g-512-12.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      389,
+      755,
+      604,
+      966
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-redmi-note-15-pro-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      712,
+      752,
+      926,
+      966
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "xiaomi-redmi-15c-256-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      1037,
+      751,
+      1248,
+      966
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g67-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      698,
+      739,
+      867,
+      960
+    ],
+    "note": "Vista del mismo Moto G67 del folleto, capacidad y color a confirmar; se descartó el recorte con sello NFC superpuesto."
+  },
+  {
+    "file": "motorola-moto-g-max-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "05-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      444,
+      436,
+      561,
+      774
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g77-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "05-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      850,
+      433,
+      971,
+      774
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a56-5g-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      53,
+      278,
+      220,
+      511
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a36-5g-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      367,
+      278,
+      533,
+      511
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a17-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      681,
+      278,
+      843,
+      511
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a07-64-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      989,
+      278,
+      1155,
+      511
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a16-128-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      58,
+      759,
+      223,
+      991
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a06-128-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      370,
+      760,
+      539,
+      991
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a06-64-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      680,
+      759,
+      844,
+      991
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "samsung-galaxy-a17-128-6.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "06-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      989,
+      759,
+      1152,
+      991
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g56-5g-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      51,
+      271,
+      217,
+      515
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g86-power-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      374,
+      270,
+      553,
+      515
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g86-5g-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      697,
+      271,
+      874,
+      515
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-edge-60-fusion-256-12.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      1021,
+      271,
+      1199,
+      515
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-edge-60-fusion-256-8.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      48,
+      739,
+      216,
+      960
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g35-128-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      375,
+      739,
+      553,
+      959
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g67-256-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      698,
+      739,
+      867,
+      960
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "motorola-moto-g04s-64-4.webp",
+    "source": "Material provisto por el cliente",
+    "sourceFile": "08-imagen.jpg",
+    "usage": "Producto, recorte rectangular sin identidad CeluYa",
+    "originalCrop": [
+      1054,
+      739,
+      1243,
+      947
+    ],
+    "note": "Resolución limitada por el folleto; sin ampliación artificial. Especificaciones y seis cuotas del material recibido; vigencia a confirmar."
+  },
+  {
+    "file": "servicio-tecnico.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/man-person-smartphone-broken-6755092/",
+    "author": "Tima Miroshnichenko",
+    "usage": "Servicio técnico, fotografía ilustrativa",
+    "license": "https://www.pexels.com/license/",
+    "review": "Abierta a 1920 px; sin marca ajena legible ni texto publicitario."
+  }
+]
