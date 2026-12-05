@@ -11,5 +11,15 @@ window.addEventListener('message', e => {
   if (e.source !== window || e.origin !== location.origin) return;
   const url = e.data && e.data.gokyAbrirFondo;
   if (typeof url !== 'string' || !/^https:\/\/(www\.)?gokywebs\.com\//.test(url)) return;
-  chrome.runtime.sendMessage({ abrirFondo: url });
+  // 5-dic: al recargar la extensión, este script queda desconectado en las
+  // pestañas del admin ya abiertas («Extension context invalidated») y el link
+  // no abría nada. Entonces se abre en otra pestaña como siempre, y los clics
+  // siguientes ya no pasan por acá (hasta recargar el admin).
+  try {
+    if (!chrome.runtime?.id) throw new Error('extensión recargada');
+    chrome.runtime.sendMessage({ abrirFondo: url }).catch(() => {});
+  } catch {
+    document.documentElement.dataset.gokyFondo = '0';
+    window.open(url, '_blank');
+  }
 });
