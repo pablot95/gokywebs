@@ -51,14 +51,126 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "ProfessionalService",
-      "name": "GokyWebs",
-      "description": "Agencia de diseño y desarrollo web: landing pages, e-commerce y sitios a medida.",
-      "url": "https://www.gokywebs.com/",
-      "logo": "https://www.gokywebs.com/logo.png",
-      "areaServed": "Argentina",
-      "sameAs": ["https://www.instagram.com/gokywebs.net"],
-      "priceRange": "$$"
+      "@graph": [
+        {
+          "@type": "ProfessionalService",
+          "@id": "https://www.gokywebs.com/#negocio",
+          "name": "GokyWebs",
+          "alternateName": "Goky Webs",
+          "description": "Estudio de diseño y desarrollo web de Argentina: sitios profesionales, tiendas online con Mercado Pago, plataformas de cursos, webs inmobiliarias y desarrollos a medida para pymes, comercios y profesionales.",
+          "url": "https://www.gokywebs.com/",
+          "logo": "https://www.gokywebs.com/logo.png",
+          "image": "https://www.gokywebs.com/og-gokywebs.jpg",
+          "telephone": "+5491140688675",
+          "areaServed": {
+            "@type": "Country",
+            "name": "Argentina"
+          },
+          "sameAs": [
+            "https://www.instagram.com/gokywebs.net"
+          ],
+          "priceRange": "$$",
+          "currenciesAccepted": "ARS",
+          "knowsAbout": [
+            "Diseño web",
+            "Desarrollo web",
+            "Landing pages",
+            "Tiendas online",
+            "E-commerce con Mercado Pago",
+            "Plataformas de cursos online",
+            "Webs inmobiliarias",
+            "SEO",
+            "Posicionamiento en asistentes con IA (GEO)"
+          ],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "sales",
+            "telephone": "+5491140688675",
+            "url": "https://wa.me/5491140688675",
+            "availableLanguage": [
+              "es",
+              "en"
+            ],
+            "areaServed": "AR"
+          },
+          "hasOfferCatalog": {
+            "@type": "OfferCatalog",
+            "name": "Servicios de diseño y desarrollo web",
+            "itemListElement": [
+              {
+                "@type": "Offer",
+                "itemOffered": {
+                  "@type": "Service",
+                  "name": "Sitio profesional (landing page)",
+                  "description": "El negocio en una página pensada para convertir visitas en consultas por WhatsApp. Para servicios, oficios, turnos y profesionales.",
+                  "areaServed": {
+                    "@type": "Country",
+                    "name": "Argentina"
+                  }
+                }
+              },
+              {
+                "@type": "Offer",
+                "itemOffered": {
+                  "@type": "Service",
+                  "name": "Tienda online",
+                  "description": "Catálogo, carrito, envíos y pagos con Mercado Pago, con panel propio para cargar productos, precios y stock.",
+                  "areaServed": {
+                    "@type": "Country",
+                    "name": "Argentina"
+                  }
+                }
+              },
+              {
+                "@type": "Offer",
+                "itemOffered": {
+                  "@type": "Service",
+                  "name": "Plataforma de cursos online",
+                  "description": "Venta de cursos y membresías con aula virtual, videos y material descargable.",
+                  "areaServed": {
+                    "@type": "Country",
+                    "name": "Argentina"
+                  }
+                }
+              },
+              {
+                "@type": "Offer",
+                "itemOffered": {
+                  "@type": "Service",
+                  "name": "Web inmobiliaria",
+                  "description": "Buscador de propiedades con fichas, fotos y consulta por WhatsApp, con panel para cargarlas.",
+                  "areaServed": {
+                    "@type": "Country",
+                    "name": "Argentina"
+                  }
+                }
+              },
+              {
+                "@type": "Offer",
+                "itemOffered": {
+                  "@type": "Service",
+                  "name": "Web a medida",
+                  "description": "Reservas, turnos, sistemas internos, membresías y lo que el negocio necesite.",
+                  "areaServed": {
+                    "@type": "Country",
+                    "name": "Argentina"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://www.gokywebs.com/#sitio",
+          "name": "GokyWebs",
+          "url": "https://www.gokywebs.com/",
+          "inLanguage": "es-AR",
+          "publisher": {
+            "@id": "https://www.gokywebs.com/#negocio"
+          }
+        }
+      ]
     }
     </script>
     <script src="https://gokywebs.com/err/err.js" defer></script>

@@ -1,0 +1,30 @@
+# Buscadores y asistentes con IA: mismas reglas que el resto (resumen en /llms.txt).
+User-agent: *
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: DuckAssistBot
+User-agent: meta-externalagent
+Allow: /
+Disallow: /admin/
+Disallow: /wabot/
+Disallow: /paneladmin/
+Disallow: /panelelearning/
+Disallow: /facturador/
+Disallow: /cromor/
+Disallow: /cromor5/
+Disallow: /err/
+Disallow: /config/
+Disallow: /tools/
+# /form/, /pago/, /presupuesto/, /mp-conectar/ y los planes NO van acá: el bot manda esos links por
+# WhatsApp y su vista previa tiene que salir. Ya tienen «noindex» en la página.
+
+Sitemap: https://www.gokywebs.com/sitemap.xml

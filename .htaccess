@@ -12,6 +12,10 @@ RedirectMatch 404 \.[mM][dD]$
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
+# /llms.txt (resumen para ChatGPT, Claude, Perplexity, Gemini…) lo arma llms.php con los
+# trabajos de portfolio/catalogo-online.json (GEO, 4-dic-2026).
+RewriteRule ^llms\.txt$ llms.php [L]
+
 # Las páginas del plan mensual se mudaron a /planmensual (Pablo, 19-sep-2026):
 # los links viejos que ya se mandaron por WhatsApp redirigen a los nuevos. Van
 # antes del case-router, que no las encontraría. /mantenimiento/api/ (el webhook
