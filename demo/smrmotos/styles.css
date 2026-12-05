@@ -2937,3 +2937,21 @@ body.no-scroll .float-btn {
     aspect-ratio: 3/5;
   }
 }
+@media (max-width: 480px) {
+  .m1 .hero {
+    padding-top: 24px;
+  }
+  .m1 .hero-eyebrow {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .m1 .hero-eyebrow > .wordmark {
+    font-size: 45px;
+  }
+  .m1 .hero-lead {
+    margin-block: 12px;
+  }
+  .m1 .hero-footnote {
+    display: none;
+  }
+}
