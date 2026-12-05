@@ -1,0 +1,95 @@
+[
+  {
+    "file": "prendas.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_01.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1080,
+      1920
+    ]
+  },
+  {
+    "file": "lavanderia.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_02.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "file": "lavado.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_03.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1200,
+      1200
+    ]
+  },
+  {
+    "file": "toallas-color.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_04.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1200,
+      1200
+    ]
+  },
+  {
+    "file": "toallas.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_05.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1200,
+      1200
+    ]
+  },
+  {
+    "file": "abrigo.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_06.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1200,
+      1200
+    ]
+  },
+  {
+    "file": "ropa-blanca.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_07.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1200,
+      1200
+    ]
+  },
+  {
+    "file": "sabanas.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_08.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1200,
+      1200
+    ]
+  },
+  {
+    "file": "cuidado.webp",
+    "source": "Lavanderia_Burbujitas_Express_pV3DEuyiSAKFE2fhx4oD_09.jpg",
+    "origin": "Set provisto para la demo; fotografía ilustrativa, no atribuida al local",
+    "dimensions": [
+      1200,
+      1200
+    ]
+  },
+  {
+    "file": "logo-burbujitas.webp",
+    "source": "folleto-original.jpg",
+    "origin": "Folleto real del cliente",
+    "crop": [
+      91,
+      30,
+      865,
+      365
+    ],
+    "note": "Marca completa, recorte rectangular sin reconstrucción ni transparencia"
+  }
+]
