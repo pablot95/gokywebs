@@ -204,8 +204,12 @@ function initHeroMotion() {
   const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
   const img = hero.querySelector("[data-hero-img]");
   if (img) tl.from(img, { scale: 1.06, duration: 1.8 }, 0);
+  const portraits = hero.querySelectorAll("[data-hero-portrait]");
+  if (portraits.length) {
+    tl.from(portraits, { scale: 1.06, duration: 1.8, clearProps: "transform" }, 0);
+  }
   tl.from(
-    hero.querySelectorAll(".hero-eyebrow"),
+    hero.querySelectorAll(".hero-eyebrow, .hero-portrait figcaption"),
     { y: 18, opacity: 0, duration: 0.9 },
     0.1,
   )
@@ -226,7 +230,7 @@ function initHeroMotion() {
       0.45,
     )
     .from(
-      hero.querySelectorAll(".hero-ctas .btn"),
+      hero.querySelectorAll(".hero-ctas a"),
       {
         y: 22,
         opacity: 0,
