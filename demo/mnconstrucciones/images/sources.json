@@ -1,0 +1,89 @@
+[
+  {
+    "file": "balcon.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "23-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "cocina.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "53-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "ducha.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "45-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "paredes.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "17-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "piso-claro.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "14-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "ambiente.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "65-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "gran-formato.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "02-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "colocacion.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "38-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "revestimiento.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "42-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "cocina-obra.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "35-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "bano.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "56-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "piso-madera.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "61-imagen.jpg",
+    "usage": "Galería de trabajos reales; balcón y cocina también en portada"
+  },
+  {
+    "file": "oficio.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/construction-worker-laying-tile-in-renovation-project-29181494/",
+    "author": "Sergei Starostin",
+    "license": "https://www.pexels.com/license/",
+    "usage": "Proceso: fotografía ilustrativa del oficio, rotulada; no representa a Nico",
+    "review": "Abierta a 1920 px, sin texto superpuesto ni marcas comerciales legibles"
+  },
+  {
+    "file": "logo-mn.webp",
+    "source": "Cliente, WhatsApp",
+    "original": "01-logo.jpg",
+    "usage": "Recorte rectangular del logo real, sin reconstruirlo; nombre comercial actualizado en texto"
+  }
+]
