@@ -1,0 +1,74 @@
+{
+  "nota": "Productos: fotos que VISTIMA mandó por WhatsApp (Downloads/imagenes-prospectos/vistima, originales sin tocar). 01 y 02 son capturas: se recortó la interfaz (botones, panel inferior, ícono de Lens). Ambientes: zip de ChatGPT (originales VISTIMA_TXZHzsqpnNuNKUUhkNyt_0N.jpg, se dejan en la carpeta). Sin fotos de bancos.",
+  "archivos": [
+    {
+      "archivo": "p-pollera-hebillas.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 01-imagen.jpg (captura, recorte 24,165-696,1005)",
+      "uso": "Pollera short de ecocuero con hebillas; línea Polleras"
+    },
+    {
+      "archivo": "p-short-ojales.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 02-imagen.jpg (captura, sin flecha ni ícono de Lens)",
+      "uso": "Short de ecocuero con ojales; vidriera M2"
+    },
+    {
+      "archivo": "p-oxford-ojales.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 03-imagen.jpg",
+      "uso": "Oxford de morley con ojales; vidriera M2"
+    },
+    {
+      "archivo": "p-short-sastrero-rojo.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 04-imagen.jpg",
+      "uso": "Short sastrero con cinto rojo; línea Shorts"
+    },
+    {
+      "archivo": "p-oxford-rojo.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 05-imagen.jpg",
+      "uso": "Pantalón oxford rojo; vidriera M2"
+    },
+    {
+      "archivo": "p-short-sastrero-blanco.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 06-imagen.jpg",
+      "uso": "Short sastrero con cinto blanco"
+    },
+    {
+      "archivo": "p-recto-hebilla.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 07-imagen.jpg",
+      "uso": "Pantalón recto con cinto hebilla; línea Pantalones"
+    },
+    {
+      "archivo": "p-wide-leg-jean.webp / -ficha.webp",
+      "origen": "WhatsApp del cliente 08-imagen.jpg (trae el rótulo «Azul jean» del cliente)",
+      "uso": "Wide leg de jean con cinto; vidriera M2"
+    },
+    {
+      "archivo": "perchero.webp",
+      "origen": "zip de ChatGPT VISTIMA_TXZHzsqpnNuNKUUhkNyt_01.jpg (9:16)",
+      "uso": "Para tu local (ilustrativa)"
+    },
+    {
+      "archivo": "local.webp",
+      "origen": "zip de ChatGPT VISTIMA_TXZHzsqpnNuNKUUhkNyt_05.jpg (1:1)",
+      "uso": "Para tu local (ilustrativa)"
+    },
+    {
+      "archivo": "og.jpg",
+      "origen": "collage de 4 fotos del cliente",
+      "uso": "Open Graph"
+    },
+    {
+      "archivo": "favicon.png / apple-touch-icon.png",
+      "origen": "inicial V sobre azul de la paleta",
+      "uso": "favicon"
+    }
+  ],
+  "sin_uso_del_zip": [
+    "02 (16:9, grupo con camisas)",
+    "03",
+    "04",
+    "06",
+    "07",
+    "08",
+    "09: prendas que VISTIMA no mostró (vestidos, trajes, remeras)"
+  ]
+}
