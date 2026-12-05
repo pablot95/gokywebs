@@ -1,0 +1,52 @@
+{
+  "client_original": "Folleto original de IL recibido por WhatsApp: 01-imagen.jpg",
+  "logo": "Recorte rectangular del folleto real, sin reemplazo ni alpha.",
+  "photos": [
+    {
+      "file": "espacio.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_01.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    },
+    {
+      "file": "ambiente.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_02.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    },
+    {
+      "file": "departamentos.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_03.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    },
+    {
+      "file": "polvo.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_04.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    },
+    {
+      "file": "oficinas.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_05.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    },
+    {
+      "file": "rincones.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_06.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    },
+    {
+      "file": "superficies.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_07.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    },
+    {
+      "file": "casas.webp",
+      "source": "IL_855RenuXZRcOt7BUtbYG_08.jpg",
+      "kind": "Imagen ilustrativa recibida con el pedido; no trabajo acreditado de IL"
+    }
+  ],
+  "mockup": "Solo referencia de blanco, negro y tono fotográfico; no estructura.",
+  "unused": [
+    "09: utensilios; no aporta alcance nuevo"
+  ],
+  "missing_slots": [],
+  "resolution_note": "Hero1600x900 y vertical900x1600 usados sin ampliación mayor a su resolución."
+}
