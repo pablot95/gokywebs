@@ -1,0 +1,137 @@
+[
+  {
+    "file": "portada.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/8217431/",
+    "downloadUrl": "https://images.pexels.com/photos/8217431/pexels-photo-8217431.jpeg",
+    "author": "MART PRODUCTION",
+    "usage": "Portada y franja del segundo modelo",
+    "reviewed": true,
+    "note": "Foto ilustrativa, no representa stock propio confirmado."
+  },
+  {
+    "file": "blanca-oversize.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/9558716/",
+    "downloadUrl": "https://images.pexels.com/photos/9558716/pexels-photo-9558716.jpeg",
+    "author": "MART PRODUCTION",
+    "usage": "Producto y editorial",
+    "reviewed": true,
+    "note": "Foto ilustrativa, no representa stock propio confirmado."
+  },
+  {
+    "file": "negra-lisa.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/8532616/",
+    "downloadUrl": "https://images.pexels.com/photos/8532616/pexels-photo-8532616.jpeg",
+    "author": "Anna Nekrashevich",
+    "usage": "Producto",
+    "reviewed": true,
+    "note": "Foto ilustrativa, no representa stock propio confirmado."
+  },
+  {
+    "file": "rosa-oversize.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/9558761/",
+    "downloadUrl": "https://images.pexels.com/photos/9558761/pexels-photo-9558761.jpeg",
+    "author": "MART PRODUCTION",
+    "usage": "Producto",
+    "reviewed": true,
+    "note": "Foto ilustrativa, no representa stock propio confirmado."
+  },
+  {
+    "file": "cruda-clasica.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/6786614/",
+    "downloadUrl": "https://images.pexels.com/photos/6786614/pexels-photo-6786614.jpeg",
+    "author": "Artem Podrez",
+    "usage": "Producto",
+    "reviewed": true,
+    "note": "Foto ilustrativa, no representa stock propio confirmado."
+  },
+  {
+    "file": "blanca-clasica.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/8217461/",
+    "downloadUrl": "https://images.pexels.com/photos/8217461/pexels-photo-8217461.jpeg",
+    "author": "MART PRODUCTION",
+    "usage": "Producto",
+    "reviewed": true,
+    "note": "Foto ilustrativa, no representa stock propio confirmado."
+  },
+  {
+    "file": "rosa-clasica.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/8801076/",
+    "downloadUrl": "https://images.pexels.com/photos/8801076/pexels-photo-8801076.jpeg",
+    "author": "MART PRODUCTION",
+    "usage": "Producto",
+    "reviewed": true,
+    "note": "Foto ilustrativa, no representa stock propio confirmado."
+  },
+  {
+    "file": "logo.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "institucional-original.jpg",
+    "crop": [
+      133,
+      573,
+      578,
+      788
+    ],
+    "usage": "Logo real",
+    "note": "Original conservado; referencia de producto en resolución limitada, sin inventar foto."
+  },
+  {
+    "file": "sello.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "institucional-original.jpg",
+    "crop": [
+      282,
+      573,
+      426,
+      711
+    ],
+    "usage": "Logo real",
+    "note": "Original conservado; referencia de producto en resolución limitada, sin inventar foto."
+  },
+  {
+    "file": "referencia-nevada.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "institucional-original.jpg",
+    "crop": [
+      190,
+      832,
+      344,
+      991
+    ],
+    "usage": "Referencia del folleto de marca",
+    "note": "Original conservado; referencia de producto en resolución limitada, sin inventar foto."
+  },
+  {
+    "file": "referencia-botanica.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "institucional-original.jpg",
+    "crop": [
+      363,
+      832,
+      515,
+      991
+    ],
+    "usage": "Referencia del folleto de marca",
+    "note": "Original conservado; referencia de producto en resolución limitada, sin inventar foto."
+  },
+  {
+    "file": "referencia-oliva.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "institucional-original.jpg",
+    "crop": [
+      534,
+      832,
+      682,
+      991
+    ],
+    "usage": "Referencia del folleto de marca",
+    "note": "Original conservado; referencia de producto en resolución limitada, sin inventar foto."
+  }
+]
