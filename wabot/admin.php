@@ -241,6 +241,21 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['accion'] ?? '')
     exit;
 }
 
+/* Mantenimiento → Pagos fallidos (5-dic): qué avisos de cobro ya le mandó el bot a cada cliente
+ * y en qué quedó cada plazo (pagos-seguimiento.php). Solo lee. */
+if ($logueado && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['accion'] ?? '') === 'pagos_seguimiento_json') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, max-age=0, no-store');
+    require_once __DIR__ . '/pagos-seguimiento.php';
+    try {
+        echo json_encode(wabot_pagos_seguimiento($cfg), JSON_UNESCAPED_UNICODE);
+    } catch (\Throwable $err) {
+        wabot_log('error', ['donde' => 'pagos_seguimiento_json', 'msg' => mb_substr($err->getMessage(), 0, 200)]);
+        echo json_encode(['ok' => false, 'error' => mb_substr($err->getMessage(), 0, 200)], JSON_UNESCAPED_UNICODE);
+    }
+    exit;
+}
+
 /**
  * Estadísticas por anuncio para Inversión → Por anuncio del admin principal
  * (Pablo, 10-oct: la buscaba ahí). El embudo de anuncios-stats.php por rango

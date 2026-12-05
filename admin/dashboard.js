@@ -11309,7 +11309,9 @@ function _cobrosFallidos() {
     const destinoDe = k => k ? `${k.esCliente ? "clientes" : "mantenimiento"}:${k.ref.id}` : "";
     const detalleDe = c => {
         const e = c ? _intentoEstado(c) : null;
-        return { motivo: e?.motivo || "", proximo: e?.proximo || "", intento: e?.clase === "reintentando" ? e.texto.replace(/^⏳ Rechazado · /, "") : "" };
+        return { motivo: e?.motivo || "", proximo: e?.proximo || "", intento: e?.clase === "reintentando" ? e.texto.replace(/^⏳ Rechazado · /, "") : "",
+            // Para los avisos al cliente (5-dic): el cobro de MP es la marca del bot (primero:/ultimo:{id}).
+            cobroId: String(c?.id || ""), intentoN: Number(c?.intento) || 0, venceMp: c?.vence || "", fechaCobro: c?.fecha || "" };
     };
     const agregar = r => {
         if (vistos.has(r.clave)) return;
@@ -11651,6 +11653,181 @@ function _mantCambiosHTML(c, m) {
         <input type="checkbox" ${attr} ${pidio ? "checked" : ""}> Cambio del mes <span class="muted">(${mantShortDate(period.start)} al ${mantShortDate(period.next)})</span></label>`;
 }
 
+/* ── Pagos fallidos → los avisos al cliente (Pablo, 5-dic: «agregar a pagos fallidos un listado de mensajes
+   que ya se mandaron (las etapas, no los textos enteros) y que falta mandar y cuándo se van a mandar»).
+   Lo que ya salió lo guarda el bot (wabot/pagos-seguimiento.php: cobros-rechazados.json y renovaciones.json);
+   lo que falta se calcula acá con los mismos plazos que usan sus crons (vienen en la respuesta).
+   Las secuencias (ver memoria plantillas-pagos-cliente-23nov):
+     suscripción de MP: 1.er rechazo → último intento (pagar por transferencia) → a los 2 días, pago pendiente
+                        → a la semana, a vos «dar de baja»;
+     se dio de baja:    aviso de baja → el día que se le termina lo pago, pago pendiente → a la semana, a vos;
+     paga por afuera:   recordatorio el día del cobro → a los 7 días, pago pendiente → a la semana, a vos. */
+let pagosSeg = null;
+let pagosSegCargando = false;
+let pagosSegTs = 0;
+async function cargarPagosSeguimiento(forzar = false) {
+    if (pagosSegCargando || !currentUser) return;
+    if (!forzar && pagosSeg && Date.now() - pagosSegTs < 10 * 60 * 1000) return;
+    pagosSegCargando = true;
+    try {
+        try { await wabotAuthHandshake(); } catch (e) { /* el fetch de abajo falla con 401/403 */ }
+        const res = await fetch("../wabot/admin.php?accion=pagos_seguimiento_json", { credentials: "same-origin", cache: "no-store" });
+        const data = res.ok ? await res.json() : null;
+        if (data?.ok) { pagosSeg = data; pagosSegTs = Date.now(); }
+    } catch (err) {
+        console.warn("No se pudieron traer del bot los avisos de cobro:", err);
+    } finally {
+        pagosSegCargando = false;
+        if (activeTab === "mantenimiento" && pagosSeg) renderMantenimiento();
+    }
+}
+
+const SEG_RES = {
+    ok: "enviado", ya: "ya lo tenía", antes: "no se mandó: es de antes del 24-nov", baja: "no se manda: la web está en Bajas",
+    inactiva: "no salió: la plantilla está apagada", sin_chat: "no salió: sin teléfono en la ficha", telefono: "no salió: el teléfono no parece de WhatsApp",
+    ambiguo: "no salió: el número coincide con dos chats", pago_mp: "no se mandó: ya pagó según Mercado Pago", pagado: "no se mandó: ya estaba marcado «Pagó»",
+    cruzado: "frenado: el vínculo con MP está cruzado", dudoso: "frenado: entró un pago sin dueño de ese monto (se reintenta)",
+    error_mp: "Mercado Pago no contestó (se reintenta)", error: "falló el envío (se reintenta)", ocupado: "se reintenta", frenado: "frenado",
+};
+const _segHecho = r => r === "ok" || r === "ya";
+function _segDia(ts) { return fechaCortaJs(aAR(new Date(ts * 1000))).slice(0, 5); }
+// "05/12 · en 3 días" para lo que falta (ymd en hora argentina).
+function _segCuando(ymd) {
+    const hoy = argYmd(Math.floor(Date.now() / 1000));
+    const dias = Math.round((_fechaMp(ymd) - _fechaMp(hoy)) / 86400000);
+    const rel = dias <= 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`;
+    return `${fechaCorta(ymd)} · ${rel}`;
+}
+// El día en que el cron lo manda: el primer momento entre las `desde` y las 20 h desde `ts` (hora argentina).
+function _segYmdDesde(ts) {
+    const P = pagosSeg?.plazos || {};
+    const d = aAR(new Date(ts * 1000));
+    let ymd = argYmd(ts);
+    if (d.getHours() >= (P.hora_hasta || 20)) ymd = ymdAgregarDias(ymd, 1);
+    return ymd;
+}
+const _segHoras = h => h % 24 === 0 ? (h / 24 === 7 ? "una semana" : `${h / 24} días`) : `${h} h`;
+
+/* Etapas de una fila: [{ estado: "ok" | "no" | "espera" | "corta", texto, detalle }] o { nota } si no hay secuencia. */
+function _segEtapas(it) {
+    const S = pagosSeg, P = S.plazos;
+    const r = it.fallido, pf = it.pf;
+    const et = [];
+    const hecho = (texto, e, ts) => et.push({ estado: _segHecho(e) ? "ok" : "no", texto, detalle: [ts ? _segDia(ts) : "", _segHecho(e) && e === "ok" ? "" : (SEG_RES[e] || e)].filter(Boolean).join(" · ") });
+    const espera = (texto, detalle, plantilla) => et.push({ estado: "espera", texto,
+        detalle: detalle + (plantilla && S.plantillas?.[plantilla] === false ? " · ⚠ la plantilla está apagada" : "") });
+    const corta = (texto, detalle) => et.push({ estado: "corta", texto, detalle });
+    const aVos = "A vos: «no pagó, dar de baja»";
+    // Pago pendiente + a vos, desde un registro con a48_ts / vencido_ts (el de MP o el de por afuera).
+    const plazo = (e, ymdAviso, tituloAviso) => {
+        const horas = e.plazo_h || P.aviso_horas;
+        tituloAviso = tituloAviso || `Pago pendiente (${_segHoras(horas)} para pagar)`;
+        if (e.cerrado) { corta("Se cortó: pagó", _segDia(e.cerrado)); return; }
+        if (e.cruzado_ts) { corta("Plazo frenado: el vínculo con MP está cruzado", _segDia(e.cruzado_ts)); return; }
+        if (e.a48_ts) hecho(tituloAviso, e.a48_res, e.a48_ts);
+        else espera(tituloAviso, _segCuando(ymdAviso < argYmd(Math.floor(Date.now() / 1000)) ? argYmd(Math.floor(Date.now() / 1000)) : ymdAviso), "aviso_pago_48h");
+        if (e.vencido_ts) hecho(aVos, "ok", e.vencido_ts);
+        else if (e.a48_ts && !_segHecho(e.a48_res)) corta(aVos, "no corre: el aviso de pago pendiente no le llegó");
+        else if (e.a48_ts) espera(aVos, _segCuando(_segYmdDesde(e.a48_ts + horas * 3600)));
+        else espera(aVos, `${_segHoras(horas)} después del pago pendiente`);
+    };
+
+    if (pf?.pendiente && !r) {
+        // Paga por afuera, con un cobro sin pagar.
+        const cobro = pf.pendiente;
+        const R = S.renov?.[it.key] || {};
+        const pl = R.plazo?.cobro === cobro ? R.plazo : null;
+        const env = R.envio?.mes === cobro.slice(0, 7) ? R.envio : null;
+        et.notas = pl?.nota ? [pl.nota] : [];
+        const titulo = `Recordatorio del cobro del ${fechaCorta(cobro)}`;
+        if (pl) hecho(titulo, "ok", pl.aviso_ts);
+        else if (env) hecho(titulo, env.res, env.ts);
+        else if (cobro >= argYmd(Math.floor(Date.now() / 1000))) espera(titulo, `${_segCuando(cobro)}, desde las ${P.hora_renovacion || 10} h`, "renovacion_por_fuera");
+        else corta(titulo, "no salió: el bot no lo tenía en su lista ese día");
+        if (pl) plazo(pl, _segYmdDesde(pl.aviso_ts + P.dias_por_fuera * 86400));
+        else {
+            corta("Pago pendiente", `${P.dias_por_fuera} días después del recordatorio, si el recordatorio le llegó`);
+            corta(aVos, "una semana después");
+        }
+        return et;
+    }
+    if (!r) return null;
+    if (r.tipo === "pausada") return { nota: "Pausada: el bot no le manda avisos de cobro." };
+    if (r.primerPago) return { nota: "Es el primer pago de la suscripción: el bot no le escribe (lo atendés vos)." };
+    const pre = r.clave.startsWith("sub:") ? r.clave.slice(4) : "";
+    const vinc = pre ? S.lista?.[pre] : null;
+    const bloqueo = !vinc ? "El bot no sabe de quién es esta suscripción: al cliente no le escribe (a vos sí te avisa)."
+        : !vinc.seguro ? "El vínculo con MP está elegido solo por la fecha: al cliente no le escribe hasta que lo confirmes en Vincular con MP."
+        : !vinc.tel ? "Sin teléfono en la ficha: al cliente no le puede escribir." : "";
+    // El registro de esa marca; si hay varios (uno mandado a mano, «ultimo:{cobro}:30nov»), el último.
+    const reg = marca => {
+        let mejor = null;
+        for (const [k, v] of Object.entries(S.mp || {})) {
+            if ((k === marca || k.startsWith(marca + ":")) && (!mejor || (v.ts || 0) >= (mejor.ts || 0))) mejor = v;
+        }
+        return mejor;
+    };
+    const prim = r.cobroId ? reg("primero:" + r.cobroId) : null;
+    const ult = r.cobroId ? reg("ultimo:" + r.cobroId) : null;
+    const baja = pre ? reg("baja:" + pre) : null;
+    et.notas = [prim, ult, baja].map(x => x?.nota).filter(Boolean);
+
+    if (r.tipo === "baja" && baja && !ult) {
+        hecho("Aviso de baja: ¿seguir por otro medio?", baja.res, baja.ts);
+        if (!_segHecho(baja.res)) { corta("Pago pendiente", "no corre: el aviso de baja no le llegó"); return et; }
+        if (baja.hasta) plazo(baja, baja.hasta, `Pago pendiente (el ${fechaCorta(baja.hasta)} se le termina lo pago)`);
+        return et;
+    }
+    if (r.tipo === "baja" && !ult && !prim) {
+        return { nota: bloqueo || "No le salió ningún aviso: la baja se vio tarde (más de 3 días) o no era una renovación." };
+    }
+
+    // Rechazo de la cuota (reintentando, o MP ya no reintenta / la canceló tras el último intento).
+    const hoy = argYmd(Math.floor(Date.now() / 1000));
+    const primerDia = r.fechaCobro ? argYmd(Math.floor(new Date(r.fechaCobro).getTime() / 1000)) : "";
+    if (prim) hecho("Cobro rechazado (1.er intento)", prim.res, prim.ts);
+    else if (ult || r.intentoN >= 4 || !primerDia || Math.round((_fechaMp(hoy) - _fechaMp(primerDia)) / 86400000) > 2) corta("Cobro rechazado (1.er intento)", "no salió: se vio tarde");
+    else espera("Cobro rechazado (1.er intento)", `${_segCuando(hoy)}, de ${P.hora_desde} a ${P.hora_hasta} h`, "cobro_rechazado");
+
+    const tUlt = "Último intento de MP: pagar por transferencia";
+    if (ult) hecho(tUlt, ult.res, ult.ts);
+    else if (r.tipo === "reintentando") {
+        const hasta = r.venceMp ? argYmd(Math.floor(new Date(r.venceMp).getTime() / 1000)) : "";
+        espera(tUlt, `cuando MP haga el 4.º intento${r.intentoN ? ` (va ${r.intentoN} de 4)` : ""}${hasta ? `, a más tardar el ${fechaCorta(hasta)}` : ""}`, "cobro_rechazado_ultimo");
+    } else corta(tUlt, "no salió: MP ya no reintenta");
+
+    if (ult && ult.paso === "transferencia" && _segHecho(ult.res)) plazo(ult, _segYmdDesde(ult.ts + P.dias_ultimo * 86400));
+    else if (ult && _segHecho(ult.res)) {
+        // Los de antes del 30-nov: sin aviso de pago pendiente, a las 48 h a vos.
+        if (ult.cerrado) corta("Se cortó: pagó", _segDia(ult.cerrado));
+        else if (ult.vencido_ts) hecho(aVos, "ok", ult.vencido_ts);
+        else espera(aVos, _segCuando(_segYmdDesde(ult.ts + 48 * 3600)));
+    } else if (ult) corta("Pago pendiente", "no corre: el aviso del último intento no le llegó");
+    else if (r.tipo === "reintentando") {
+        espera("Pago pendiente (una semana para pagar)", `${P.dias_ultimo} días después del último intento`, "aviso_pago_48h");
+        espera(aVos, "una semana después del pago pendiente");
+    }
+    // Bloqueado y sin nada enviado: lo que falta tampoco va a salir.
+    if (bloqueo && !et.some(e => e.estado === "ok")) return { nota: bloqueo };
+    return et;
+}
+
+function _segHTML(it) {
+    if (!pagosSeg) return pagosSegCargando ? `<div class="seg-avisos muted">Trayendo del bot los avisos…</div>` : "";
+    const x = _segEtapas(it);
+    if (!x) return "";
+    const nota = Array.isArray(x) ? "" : x.nota;
+    const et = Array.isArray(x) ? x : [];
+    const notas = Array.isArray(x) ? (x.notas || []) : [];
+    const icono = { ok: "✓", no: "✕", espera: "⏳", corta: "–" };
+    return `<div class="seg-avisos" title="Los avisos de cobro que el bot le manda al cliente por WhatsApp">
+        <div class="seg-avisos-tit">📨 Avisos al cliente</div>
+        ${nota ? `<div class="seg-avisos-nota">${escapeHtml(nota)}</div>` : ""}
+        ${et.length ? `<ol>${et.map(e => `<li class="seg-${e.estado}"><span class="seg-ico">${icono[e.estado]}</span><span><strong>${escapeHtml(e.texto)}</strong>${e.detalle ? ` <span class="muted">· ${escapeHtml(e.detalle)}</span>` : ""}</span></li>`).join("")}</ol>` : ""}
+        ${notas.map(n => `<div class="seg-avisos-nota">✎ ${escapeHtml(n)}</div>`).join("")}
+    </div>`;
+}
+
 function _mantItemHTML(it, ctx) {
     const { c, m, pf, fallido: r, tipo, anualR } = it;
     const destino = it.key.startsWith("fallido:") ? "" : it.key;
@@ -11720,7 +11897,7 @@ function _mantItemHTML(it, ctx) {
     } else {
         cobro = `<span style="color:#4ade80;font-weight:700">● Al día</span>`;
     }
-    const cobroTd = `<td>${cobro}</td>`;
+    const cobroTd = `<td>${cobro}${it.fallidoFiltro ? _segHTML(it) : ""}</td>`;
 
     // Contacto y web
     let contactoTd;
@@ -12101,6 +12278,8 @@ function renderMantenimiento() {
     vincAuditoriaAlDia();
     // Los cobros de Mercado Pago: con qué pagó cada uno y los cobros fallidos (25-oct).
     if (activeTab === "mantenimiento" && !intentosCobro && !intentosCobroCargando && !intentosCobroError) cargarIntentosCobro();
+    // Los avisos de cobro que el bot ya le mandó a cada uno, para Pagos fallidos (5-dic; cada 10 min como mucho).
+    if (activeTab === "mantenimiento") cargarPagosSeguimiento();
 
     const { anual, mensual } = _clientesEnMantenimiento();
     const sinSusc = mensual.filter(c => !mantenimientoDeCliente(c));
