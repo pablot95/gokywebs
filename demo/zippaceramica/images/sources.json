@@ -1,0 +1,168 @@
+[
+  {
+    "archivo": "ovo.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195129-6fe1d158.jpg",
+    "recorte": [
+      43,
+      560,
+      486,
+      982
+    ],
+    "dimensiones": [
+      443,
+      422
+    ]
+  },
+  {
+    "archivo": "pocillo.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195130-17dcf019.jpg",
+    "recorte": [
+      30,
+      699,
+      339,
+      986
+    ],
+    "dimensiones": [
+      309,
+      287
+    ]
+  },
+  {
+    "archivo": "notting.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195130-17dcf019.jpg",
+    "recorte": [
+      400,
+      699,
+      685,
+      986
+    ],
+    "dimensiones": [
+      285,
+      287
+    ]
+  },
+  {
+    "archivo": "danesa.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195130-1dc8862f.jpg",
+    "recorte": [
+      30,
+      700,
+      339,
+      989
+    ],
+    "dimensiones": [
+      309,
+      289
+    ]
+  },
+  {
+    "archivo": "cuenco.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195130-1dc8862f.jpg",
+    "recorte": [
+      401,
+      700,
+      709,
+      989
+    ],
+    "dimensiones": [
+      308,
+      289
+    ]
+  },
+  {
+    "archivo": "nordica.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195130-db45c8d6.jpg",
+    "recorte": [
+      30,
+      762,
+      339,
+      1056
+    ],
+    "dimensiones": [
+      309,
+      294
+    ]
+  },
+  {
+    "archivo": "bb.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195130-db45c8d6.jpg",
+    "recorte": [
+      400,
+      646,
+      709,
+      1055
+    ],
+    "dimensiones": [
+      309,
+      409
+    ]
+  },
+  {
+    "archivo": "malvin.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195131-21908a58.jpg",
+    "recorte": [
+      64,
+      350,
+      674,
+      922
+    ],
+    "dimensiones": [
+      610,
+      572
+    ]
+  },
+  {
+    "archivo": "malvin-verde.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195132-bdbacfb2.jpg",
+    "recorte": [
+      64,
+      349,
+      674,
+      920
+    ],
+    "dimensiones": [
+      610,
+      571
+    ]
+  },
+  {
+    "archivo": "fuente.webp",
+    "origen": "Captura enviada por el cliente",
+    "original": "20261204-195131-df594d5c.jpg",
+    "recorte": [
+      29,
+      350,
+      709,
+      924
+    ],
+    "dimensiones": [
+      680,
+      574
+    ]
+  },
+  {
+    "archivo": "mesa.webp",
+    "origen": "https://zippaceramica.com.ar/",
+    "url": "https://dcdn-us.mitiendanube.com/stores/001/034/876/themes/amazonas/2-slide-1776258682839-8142059261-6acd9f8cb93f4d085bfcce916c83a4401776258684-480-0.webp?1383276563925113964=",
+    "uso": "Portada fotográfica real"
+  },
+  {
+    "archivo": "oficio.webp",
+    "origen": "Zippa_Ceramica_LrH08XDRt3wXwMVcSEdm_01.jpg",
+    "uso": "Imagen de ambiente ilustrativa del oficio"
+  },
+  {
+    "archivo": "torno.webp",
+    "origen": "Zippa_Ceramica_LrH08XDRt3wXwMVcSEdm_06.jpg",
+    "uso": "Imagen de ambiente ilustrativa del oficio"
+  }
+]
