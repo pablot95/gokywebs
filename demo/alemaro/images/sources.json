@@ -1,0 +1,79 @@
+[
+  {
+    "file": "inicio.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/young-man-helping-older-man-with-physical-activity-7551635/",
+    "author": "Kampus Production",
+    "usage": "Portada de los dos modelos (16:9 en el Modelo 2, recorte 5:4 en el Modelo 1)"
+  },
+  {
+    "file": "inicio-5x4.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/young-man-helping-older-man-with-physical-activity-7551635/",
+    "author": "Kampus Production",
+    "usage": "Recorte 5:4 de la misma foto de portada para el Modelo 1"
+  },
+  {
+    "file": "cuidado-personal.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/man-in-white-button-up-long-sleeve-shirt-combing-the-hair-of-a-man-in-blue-sweater-7551653/",
+    "author": "Kampus Production",
+    "usage": "Servicio: cuidado de la persona"
+  },
+  {
+    "file": "kinesiologia-domicilio.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/a-woman-helping-a-man-in-doing-exercise-7551622/",
+    "author": "Kampus Production",
+    "usage": "Servicio: kinesiología a domicilio"
+  },
+  {
+    "file": "cuidado-y-kinesiologia.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/a-man-and-a-woman-assisting-an-elderly-man-in-standing-7551686/",
+    "author": "Kampus Production",
+    "usage": "Servicio: cuidado y kinesiología juntos"
+  },
+  {
+    "file": "en-casa.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/a-woman-teaching-an-elderly-man-doing-an-exercise-7551608/",
+    "author": "Kampus Production",
+    "usage": "Franja «En casa»"
+  },
+  {
+    "file": "primera-visita.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/an-elderly-man-in-blue-sweater-sitting-beside-the-woman-in-yellow-cardigan-7551610/",
+    "author": "Kampus Production",
+    "usage": "Cómo empezamos (primera visita)"
+  },
+  {
+    "file": "medicacion.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/a-person-in-blue-long-sleeve-shirt-holding-medicines-7551633/",
+    "author": "Kampus Production",
+    "usage": "Preguntas frecuentes (recortada para sacar el pastillero con texto en inglés)"
+  },
+  {
+    "file": "compania.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/woman-in-yellow-cardigan-sitting-beside-a-man-in-blue-long-sleeve-shirt-lying-on-bed-7551672/",
+    "author": "Kampus Production",
+    "usage": "Cierre y contacto"
+  },
+  {
+    "file": "logo-alemaro.webp",
+    "source": "Cliente (WhatsApp)",
+    "sourceUrl": "Downloads/imagenes-prospectos/alemaro/03-imagen.jpg",
+    "author": "Alemaro",
+    "usage": "Logo real recortado del folleto del cliente, fondo pasado a transparente"
+  },
+  {
+    "file": "logo-alemaro-horizontal.webp",
+    "source": "Cliente (WhatsApp)",
+    "sourceUrl": "Downloads/imagenes-prospectos/alemaro/03-imagen.jpg",
+    "author": "Alemaro",
+    "usage": "Mismo logo con el corazón a la izquierda y el nombre a la derecha, para el encabezado"
+  }
+]
