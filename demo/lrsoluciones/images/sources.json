@@ -1,0 +1,14 @@
+{
+  "logo.webp": { "origen": "cliente", "detalle": "Logo enviado por WhatsApp (captura de Canva, 01-logo.jpg en imagenes-prospectos/lrsoluciones), limpiado a fondo transparente sin redibujar" },
+  "logo-claro.webp": { "origen": "cliente", "detalle": "Mismo logo con la R y el texto en marfil para fondos oscuros" },
+  "laura-ross.webp": { "origen": "cliente", "detalle": "Foto propia enviada por WhatsApp (05-imagen.jpg), recortada 4:5 y pasada a blanco y negro cálido" },
+  "campo-trigo.webp": { "origen": "zip ChatGPT", "archivo": "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_04.jpg" },
+  "cosecha-panoramica.webp": { "origen": "zip ChatGPT", "archivo": "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_02.jpg" },
+  "ruta-camion.webp": { "origen": "zip ChatGPT", "archivo": "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_05.jpg", "detalle": "insignia de marca y patente difuminadas, cielo desaturado" },
+  "transporte-acoplado.webp": { "origen": "zip ChatGPT", "archivo": "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_06.jpg", "detalle": "textos del acoplado, numeración e insignia difuminados" },
+  "gestion-firma.webp": { "origen": "zip ChatGPT", "archivo": "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_07.jpg", "detalle": "texto en inglés de la hoja difuminado" },
+  "tesoreria-papeles.webp": { "origen": "zip ChatGPT", "archivo": "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_08.jpg" },
+  "proceso-documentos.webp": { "origen": "zip ChatGPT", "archivo": "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_01.jpg" },
+  "hacienda-hereford.webp": { "origen": "Pexels", "id": "14514729", "url": "https://www.pexels.com/photo/14514729/", "slot": "área Agro y ganadería" },
+  "sin_usar": ["L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_03.jpg (trigo verde, no hizo falta)", "L_R_SOLUCIONES_BYgpeZhTHZIcYFy39jjo_09.jpg (arrozal con casas de otro país)"]
+}
