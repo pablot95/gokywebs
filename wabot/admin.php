@@ -1189,6 +1189,8 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         $ultimoTs = (int)($ultimaFila['ts'] ?? 0);
         if (!empty($_POST['visto']) && $ultimoTs > (int)($conv['panel_visto_ts'] ?? 0)) {
             wabot_conv_marcar_visto(wabot_conversation_key($conv), $ultimoTs);
+            // Y en el celular se va la notificación de este chat (5-dic).
+            wabot_push_leido_app(wabot_conversation_key($conv));
         }
         $salida = [
             // Con las tildes de enviado/entregado/leído de WhatsApp (4-nov, wabot_transcript_estados).
@@ -1547,6 +1549,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
             $conv['panel_visto_ts'] = max((int)$conv['panel_visto_ts'], $conv['contestado_ts']);
         }
         wabot_conv_save($conv);
+        if (wabot_conv_contestada($conv)) wabot_push_leido_app(wabot_conversation_key($conv));
         if (!empty($_POST['ajax'])) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => true, 'contestado' => wabot_conv_contestada($conv)]);
@@ -1588,6 +1591,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         $conv = wabot_conv_load($_POST['tel']);
         $conv['archivado'] = empty($conv['archivado']);
         wabot_conv_save($conv);
+        if ($conv['archivado']) wabot_push_leido_app(wabot_conversation_key($conv));
         header('Location: admin.php?tab=conversaciones'); exit;
     }
     if ($a === 'conv_eliminar' && !empty($_POST['tel'])) {

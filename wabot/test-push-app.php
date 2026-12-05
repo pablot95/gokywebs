@@ -37,6 +37,15 @@ caso('título y mensajes viajan en data', ($m['message']['data']['titulo'] ?? ''
 caso('el chat y el link también', ($m['message']['data']['tel'] ?? '') === 'ig123' && strpos($m['message']['data']['link'] ?? '', 'ver=ig123') !== false);
 caso('todo en data es string (FCM rechaza el resto)', count(array_filter($m['message']['data'], 'is_string')) === count($m['message']['data']));
 
+echo "Leído en el panel = se borra en el celular (5-dic)
+";
+$l = wabot_push_mensaje_app('tok-app', '', '', ['tipo' => 'leido', 'tel' => '5491100000000']);
+caso('«leído» va sin notification (no se ve nada)', !isset($l['message']['notification']) && ($l['message']['data']['tipo'] ?? '') === 'leido');
+caso('«leído» con prioridad normal (no despierta al celular)', ($l['message']['android']['priority'] ?? '') === 'NORMAL');
+caso('«leído» lleva el chat a borrar', ($l['message']['data']['tel'] ?? '') === '5491100000000');
+caso('«leído» de un chat pisa al anterior del mismo chat', strpos($l['message']['android']['collapse_key'] ?? '', 'leido-') === 0);
+caso('el panel lo manda al abrir, «Ya le contesté» y archivar', substr_count(file_get_contents(__DIR__ . '/admin.php'), 'wabot_push_leido_app(') === 3);
+
 echo "Qué le llega a la app\n";
 caso('los avisos a los navegadores siguen apagados', WABOT_PUSH_ACTIVO === false);
 caso('los chats sin responder van a la app', WABOT_PUSH_APP_MENSAJES === true);

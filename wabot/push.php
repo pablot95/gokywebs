@@ -181,11 +181,34 @@ function wabot_push_token_borrar($token) {
 function wabot_push_mensaje_app($token, $titulo, $cuerpo, array $datos) {
     $datos['titulo'] = (string)$titulo;
     $datos['cuerpo'] = (string)$cuerpo;
+    /* «Ya lo leíste» no tiene que despertar al celular: con prioridad normal
+     * llega al momento si está prendido y, si duerme, al despertarse, antes
+     * de que lo mires. Mismo collapse_key por chat: si se juntan varios, uno. */
+    $leido = ($datos['tipo'] ?? '') === 'leido';
+    $android = $leido
+        ? ['priority' => 'NORMAL', 'ttl' => '86400s', 'collapse_key' => 'leido-' . md5((string)($datos['tel'] ?? ''))]
+        : ['priority' => 'HIGH', 'ttl' => '86400s'];
     return ['message' => [
         'token' => (string)$token,
         'data' => array_map('strval', $datos),
-        'android' => ['priority' => 'HIGH', 'ttl' => '86400s'],
+        'android' => $android,
     ]];
+}
+
+/**
+ * Pablo, 5-dic: «si yo en la computadora abro uno o todos los chats del bot,
+ * las notificaciones en el celular siguen estando». Cuando un chat queda
+ * leído en el panel (abierto a la vista, marcado «Ya le contesté» o
+ * archivado) se le avisa a la app (tipo=leido) y borra la notificación de ese
+ * chat, como WhatsApp cuando lo leés en la web. Solo a la app, nunca a los
+ * navegadores, y sin texto: no se ve nada, solo se saca la que estaba.
+ */
+function wabot_push_leido_app($clave) {
+    $clave = (string)$clave;
+    if ($clave === '' || !WABOT_PUSH_APP_MENSAJES) return 0;
+    $n = (int)wabot_push_fcm_enviar('', '', ['tipo' => 'leido', 'tel' => $clave], true);
+    if ($n > 0) wabot_log('push_leido', ['tel' => $clave, 'dispositivos' => $n]);
+    return $n;
 }
 
 function wabot_push_fcm_enviar($titulo, $cuerpo, $datos = [], $soloApp = false) {
