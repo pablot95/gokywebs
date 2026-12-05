@@ -1,0 +1,239 @@
+{
+  "nota": "Fotos de bancos libres (Pexels) para la demo; images/ llegó vacía (sin zip de ChatGPT). Ilustrativas: no muestran productos reales de la marca.",
+  "imagenes": [
+    {
+      "archivo": "piel-crema.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/woman-in-purple-tank-top-applying-cream-on-face-8140903/",
+      "autor": "Ron Lach",
+      "licencia": "Pexels License",
+      "slot": "Portada Modelo 1 (vertical) y cierre Modelo 2",
+      "tamano": "1200x1800"
+    },
+    {
+      "archivo": "sonrisa-goteros.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/woman-with-two-cosmetics-in-hands-9775163/",
+      "autor": "SHVETS production",
+      "licencia": "Pexels License",
+      "slot": "Portada Modelo 2 (a sangre) y cierre Modelo 1",
+      "tamano": "1920x1280"
+    },
+    {
+      "archivo": "sonrisa-goteros-m.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/woman-with-two-cosmetics-in-hands-9775163/",
+      "autor": "SHVETS production",
+      "licencia": "Pexels License",
+      "slot": "Portada Modelo 2 en celular (recorte 4:5)",
+      "tamano": "900x1125"
+    },
+    {
+      "archivo": "manos-pote.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/woman-using-cream-9774854/",
+      "autor": "SHVETS production",
+      "licencia": "Pexels License",
+      "slot": "Bloque «Con asesora» en los dos modelos",
+      "tamano": "1600x1067"
+    },
+    {
+      "archivo": "cat-piel.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/crop-person-with-smear-of-face-cream-5217926/",
+      "autor": "Anna Shvets",
+      "licencia": "Pexels License",
+      "slot": "Categoría Cuidado de la piel",
+      "tamano": "900x900"
+    },
+    {
+      "archivo": "cat-maquillaje.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/lipsticks-on-pink-surface-7256145/",
+      "autor": "DS stories",
+      "licencia": "Pexels License",
+      "slot": "Categoría Maquillaje",
+      "tamano": "900x900"
+    },
+    {
+      "archivo": "cat-cuerpo.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/close-up-of-woman-shoulder-with-cream-on-elbow-9774871/",
+      "autor": "SHVETS production",
+      "licencia": "Pexels License",
+      "slot": "Categoría Manos, labios y cuerpo",
+      "tamano": "900x900"
+    },
+    {
+      "archivo": "cat-fragancias.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/elegant-pink-perfume-bottles-on-white-background-36437999/",
+      "autor": "Salva F. Ayala",
+      "licencia": "Pexels License",
+      "slot": "Categoría Fragancias",
+      "tamano": "900x900"
+    },
+    {
+      "archivo": "p-set-milagroso.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/cosmetic-products-on-a-pink-background-27544682/",
+      "autor": "Deepa Nishad",
+      "licencia": "Pexels License",
+      "slot": "Producto set-milagroso",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-serum-volu-firm.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/beauty-product-on-hand-9774794/",
+      "autor": "SHVETS production",
+      "licencia": "Pexels License",
+      "slot": "Producto serum-volu-firm",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-clear-proof.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/close-up-shot-of-a-lotion-bottle-on-pink-surface-8533228/",
+      "autor": "Hanna Pad",
+      "licencia": "Pexels License",
+      "slot": "Producto clear-proof",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-gel-botanical.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/person-holding-white-plastic-container-6476115/",
+      "autor": "Hanna Pad",
+      "licencia": "Pexels License",
+      "slot": "Producto gel-botanical",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-agua-micelar.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/woman-holding-in-hand-cosmetic-product-in-bottle-9775102/",
+      "autor": "SHVETS production",
+      "licencia": "Pexels License",
+      "slot": "Producto agua-micelar",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-parches-ojos.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/white-flowers-and-under-eye-patches-8558490/",
+      "autor": "Nataliya Vaitkevich",
+      "licencia": "Pexels License",
+      "slot": "Producto parches-ojos",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-desmaquillante-ojos.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/applying-gel-on-cotton-pad-9775117/",
+      "autor": "SHVETS production",
+      "licencia": "Pexels License",
+      "slot": "Producto desmaquillante-ojos",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-satin-hands.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/person-holding-a-cream-in-white-tube-8140899/",
+      "autor": "Ron Lach",
+      "licencia": "Pexels License",
+      "slot": "Producto satin-hands",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-satin-lips.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/person-holding-round-white-and-pink-lipbalm-374638/",
+      "autor": "Burst",
+      "licencia": "Pexels License",
+      "slot": "Producto satin-lips",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-cc-cream.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/make-up-on-beige-background-7256102/",
+      "autor": "DS stories",
+      "licencia": "Pexels License",
+      "slot": "Producto cc-cream",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-polvo-compacto.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/powder-against-a-pink-background-7256135/",
+      "autor": "DS stories",
+      "licencia": "Pexels License",
+      "slot": "Producto polvo-compacto",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-rubor.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/makeup-brush-and-and-a-product-7256134/",
+      "autor": "DS stories",
+      "licencia": "Pexels License",
+      "slot": "Producto rubor",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-sombras.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/powders-against-a-purple-backgrounds-7256131/",
+      "autor": "DS stories",
+      "licencia": "Pexels License",
+      "slot": "Producto sombras",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-labial-gel.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/lipsticks-against-a-pink-background-7256136/",
+      "autor": "DS stories",
+      "licencia": "Pexels License",
+      "slot": "Producto labial-gel",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-mascara-lash.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/mascara-brush-on-a-pink-surface-8558514/",
+      "autor": "Nataliya Vaitkevich",
+      "licencia": "Pexels License",
+      "slot": "Producto mascara-lash",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-pinceles.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/hand-holding-make-up-brushes-7256095/",
+      "autor": "DS stories",
+      "licencia": "Pexels License",
+      "slot": "Producto pinceles",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-fragancia-floral.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/elegant-pink-perfume-bottles-on-white-background-36437999/",
+      "autor": "Salva F. Ayala",
+      "licencia": "Pexels License",
+      "slot": "Producto fragancia-floral",
+      "tamano": "960x1200"
+    },
+    {
+      "archivo": "p-fragancia-ambar.webp",
+      "fuente": "Pexels",
+      "url": "https://www.pexels.com/photo/elegant-perfume-bottle-on-pink-background-35824747/",
+      "autor": "Mira Fialkova",
+      "licencia": "Pexels License",
+      "slot": "Producto fragancia-ambar",
+      "tamano": "960x1200"
+    }
+  ]
+}
