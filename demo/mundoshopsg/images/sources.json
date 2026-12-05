@@ -1,0 +1,24 @@
+{
+  "provided": "Nueve originales y mockup recibidos en images. Material conservado de la sesión interrumpida.",
+  "derived": {
+    "vidriera.webp": "Original 01: vajilla",
+    "toallas.webp": "Original 02: toallas"
+  },
+  "retained_extra_images": {
+    "files": [
+      "p-ollas.webp",
+      "p-mate.webp",
+      "p-repasadores.webp",
+      "p-mantel.webp",
+      "p-canastos.webp",
+      "p-fuentes.webp",
+      "p-individuales.webp",
+      "p-manta.webp",
+      "p-vasos.webp",
+      "p-alfombra.webp",
+      "p-jarra.webp"
+    ],
+    "provenance": "La sesión interrumpida dejó estas imágenes optimizadas sin un registro de sus URLs de origen. No se atribuye una fuente no comprobada."
+  },
+  "note": "Todas las fotos son ilustrativas; originales conservados. Mockup usado únicamente como referencia de tono y color."
+}
