@@ -1,0 +1,168 @@
+{
+ "fotos_extra": [
+  {
+   "archivo": "p-osita-rosa.webp",
+   "fuente": "Pexels",
+   "id": "12109904",
+   "url": "https://www.pexels.com/photo/12109904/",
+   "uso": "Osita tejida al crochet con vestido rosa",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-osito-floreado.webp",
+   "fuente": "Pexels",
+   "id": "7738663",
+   "url": "https://www.pexels.com/photo/7738663/",
+   "uso": "Osita amigurumi (recoloreada de lila a malva)",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-manta-arroz.webp",
+   "fuente": "Pexels",
+   "id": "14641420",
+   "url": "https://www.pexels.com/photo/14641420/",
+   "uso": "Mantas tejidas crema y arena",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-cuello-tejido.webp",
+   "fuente": "Pexels",
+   "id": "3605077",
+   "url": "https://www.pexels.com/photo/3605077/",
+   "uso": "Cuello tejido caramelo",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-manta-bebe.webp",
+   "fuente": "Pexels",
+   "id": "5789581",
+   "url": "https://www.pexels.com/photo/5789581/",
+   "uso": "Manta con pompones en canasto",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-manta-sillon.webp",
+   "fuente": "Pexels",
+   "id": "19814909",
+   "url": "https://www.pexels.com/photo/19814909/",
+   "uso": "Manta matizada",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-broche-bordado.webp",
+   "fuente": "Pexels",
+   "id": "7528932",
+   "url": "https://www.pexels.com/photo/7528932/",
+   "uso": "Broche bordado en cajita",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-posavasos-bordados.webp",
+   "fuente": "Pexels",
+   "id": "7448412",
+   "url": "https://www.pexels.com/photo/7448412/",
+   "uso": "Posavasos bordados",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-canastos-tapa.webp",
+   "fuente": "Pexels",
+   "id": "13083077",
+   "url": "https://www.pexels.com/photo/13083077/",
+   "uso": "Canastos tejidos con tapa de madera",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-bastidor-flor.webp",
+   "fuente": "Pexels",
+   "id": "8746114",
+   "url": "https://www.pexels.com/photo/8746114/",
+   "uso": "Bastidor bordado con flor rosa",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-pie-de-cama.webp",
+   "fuente": "Pexels",
+   "id": "30838013",
+   "url": "https://www.pexels.com/photo/30838013/",
+   "uso": "Mantas apiladas (recorte sin el diario)",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-bata-waffle.webp",
+   "fuente": "Pexels",
+   "id": "10335071",
+   "url": "https://www.pexels.com/photo/10335071/",
+   "uso": "Bata waffle",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-turbante.webp",
+   "fuente": "Pexels",
+   "id": "17720243",
+   "url": "https://www.pexels.com/photo/17720243/",
+   "uso": "Turbante de toalla y bata",
+   "licencia": "Pexels License"
+  },
+  {
+   "archivo": "p-toalla-flecos.webp",
+   "fuente": "Pexels",
+   "id": "30982901",
+   "url": "https://www.pexels.com/photo/30982901/",
+   "uso": "Toalla rosa con flecos",
+   "licencia": "Pexels License"
+  }
+ ],
+ "zip_y_cliente": [
+  {
+   "archivo": "tejer-alto.webp / tejer-retazo.webp / og.jpg",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_01.jpg"
+  },
+  {
+   "archivo": "carreteles.webp / carreteles-m.webp / carreteles-banda.webp",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_02.jpg",
+   "nota": "carreteles verde agua recoloreados a rosa viejo"
+  },
+  {
+   "archivo": "cat-tejido.webp",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_03.jpg"
+  },
+  {
+   "archivo": "cat-costura.webp / costura-maquina.webp",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_04.jpg"
+  },
+  {
+   "archivo": "p-toallas-mano.webp",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_05.jpg"
+  },
+  {
+   "archivo": "p-tapiz-telar.webp / cat-deco.webp",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_06.jpg",
+   "nota": "franja amarilla recoloreada a rosa viejo"
+  },
+  {
+   "archivo": "cat-bienestar.webp / rincon-calma.webp",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_07.jpg"
+  },
+  {
+   "archivo": "p-pantalla-forrada.webp",
+   "fuente": "zip de ChatGPT",
+   "original": "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_08.jpg",
+   "nota": "pantalla naranja recoloreada a rosa viejo, recorte sin la franja naranja"
+  },
+  {
+   "archivo": "logo.webp / logo.png / logo-crema.webp / marca-ovillo.webp / favicon.png / apple-touch-icon.png",
+   "fuente": "logo que mandó la clienta por WhatsApp (Downloads/imagenes-prospectos/beamls/01-imagen.jpg)"
+  }
+ ],
+ "sin_usar": [
+  "Bea_M_L_S_BxywPg8jD3cjJz7jg0CN_09.jpg (escultura, no es textil)"
+ ]
+}
