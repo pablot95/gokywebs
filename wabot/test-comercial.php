@@ -1365,6 +1365,16 @@ foreach (['Lo cargan ustedes?' => 'carga_nosotros', 'Me hacés un descuento?' =>
     [$v] = wabot_comercial_validar($d, $t, $c, $cfg);
     caso("regla $esperada conserva todas las otras respuestas", count($v['info_claves']) === 4 && in_array($esperada, $v['info_claves'], true));
 }
+// Marisa (4-dic): «Descuento» en el epígrafe o la descripción de una foto no es pedir rebaja.
+$d = wabot_comercial_normalizar(dc(['accion' => 'cotizar', 'solucion' => 'tienda', 'info_claves' => []]), $cfg);
+[$v] = wabot_comercial_validar($d, "Precio PÚBLICO con Descuento\n(Mandó una imagen publicitaria de productos con 35% de descuento y precios tachados.)\nTengo oportunidad de vender productos, quiero saber si es posible implementar algún sistema de venta virtual\nLa foto fue a modo de ejemplo", $c, $cfg);
+caso('«Descuento» en el epígrafe de una foto no dispara el texto de descuento', !in_array('descuento', $v['info_claves'], true), json_encode($v['info_claves'], JSON_UNESCAPED_UNICODE));
+$d = wabot_comercial_normalizar(dc(['accion' => 'cotizar', 'solucion' => 'tienda', 'info_claves' => []]), $cfg);
+[$v] = wabot_comercial_validar($d, "Mandó una captura de su tienda con precios y descuentos.\nCuánto sale algo así?", $c, $cfg);
+caso('la descripción de una foto sin epígrafe tampoco', !in_array('descuento', $v['info_claves'], true), json_encode($v['info_claves'], JSON_UNESCAPED_UNICODE));
+$d = wabot_comercial_normalizar(dc(['accion' => 'responder', 'solucion' => 'tienda', 'info_claves' => []]), $cfg);
+[$v] = wabot_comercial_validar($d, "Mandó una captura de la tienda.\nY si pago todo junto me hacés descuento?", $c, $cfg);
+caso('pero si lo pide escrito, sí va el texto de descuento', in_array('descuento', $v['info_claves'], true), json_encode($v['info_claves'], JSON_UNESCAPED_UNICODE));
 $d = wabot_comercial_normalizar(dc(['accion' => 'responder', 'solucion' => 'tienda', 'pago_unico' => true,
     'info_claves' => ['hosting', 'envios', 'medios_pago_tienda', 'plazos']]), $cfg);
 [$v] = wabot_comercial_validar($d, 'Y el hosting del pago único?', $c, $cfg);

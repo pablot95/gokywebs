@@ -2394,7 +2394,14 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
         $ajustes[] = 'muchos_productos';
     }
     // Un pedido de descuento se contesta con el texto aprobado y se sigue atendiendo.
-    if (in_array($d['accion'], ['responder', 'cotizar', 'formulario'], true) && preg_match('/\bdescuento\b/u', $t)
+    /* La palabra tiene que venir de lo que escribió el cliente, no de una foto:
+     * Marisa (4-dic 17:53) mandó la promo de un proveedor con el epígrafe
+     * «Precio PÚBLICO con Descuento» para preguntar por una tienda, y el bot
+     * abrió con «No manejamos descuentos». Se saca la descripción de la foto
+     * («Mandó …» / «(Mandó …)») y el epígrafe que va pegado arriba. */
+    $tSinFotos = wabot_normalizar_frase((string)preg_replace(
+        ['/^[^\n]*\n\(Mand[oó]\b[^\n]*$/mu', '/^\(?Mand[oó]\b[^\n]*$/mu'], '', (string)$texto));
+    if (in_array($d['accion'], ['responder', 'cotizar', 'formulario'], true) && preg_match('/\bdescuento\b/u', $tSinFotos)
         && !in_array('descuento', $d['info_claves'], true) && !preg_match('/\bcup[oó]n\w*\b/u', $t)) {
         array_unshift($d['info_claves'], 'descuento');
         $ajustes[] = 'descuento';
