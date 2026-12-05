@@ -1,0 +1,15 @@
+{
+  "source": "Imágenes provistas en la sesión 20261205-144116-emprendeconbudines. Uso ilustrativo; originales conservados.",
+  "mockup": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_10_mockup_720x480.png: referencia de tono, no publicado ni copiado como layout.",
+  "images": [
+    { "file": "limon.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_01.jpg", "slot": "Comenzar a emprender" },
+    { "file": "cocina.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_02.jpg", "slot": "Portada M1 y panorama M2" },
+    { "file": "chocolate.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_03.jpg", "slot": "Selector de sabores" },
+    { "file": "naranja.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_04.jpg", "slot": "Selector de sabores" },
+    { "file": "banana.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_05.jpg", "slot": "Selector de sabores" },
+    { "file": "marmolado.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_06.jpg", "slot": "Selector de sabores" },
+    { "file": "coco.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_07.jpg", "slot": "Selector de sabores" },
+    { "file": "arandanos.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_08.jpg", "slot": "Selector de sabores" },
+    { "file": "canela.webp", "original": "Emprende_con_budines_Gndkmf8hj5yaM858uTjG_09.jpg", "slot": "Selector de sabores" }
+  ]
+}
