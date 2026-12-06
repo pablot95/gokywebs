@@ -268,7 +268,7 @@
   /* Sincronización entre pestañas: cuando un comercio escanea, al admin le aparece el punto rojo */
   window.addEventListener('storage', function (e) {
     if (e.key !== B.KEY || !e.newValue) return;
-    var antes = {}; DB.pedidos.forEach(function (p) { antes[p.id] = 1; });
+    var antes = {}; DB.pedidos.forEach(function (p) { antes[p.id] = p.estado; });
     DB = JSON.parse(e.newValue);
     if (sesion && sesion.rol === 'admin') {
       var nuevos = DB.pedidos.filter(function (p) { return !antes[p.id] && p.estado === 'escaneado'; });
@@ -276,9 +276,28 @@
         var c = com(nuevos[0].comercioId);
         toast('<b>' + esc(c ? c.nombre : 'Un comercio') + '</b> escaneó ' + (nuevos.length > 1 ? nuevos.length + ' paquetes' : 'el paquete ' + nuevos[0].id) + '. Ya está en el mapa para asignar.', { red: true, action: 'Ver en el mapa', onAction: function () { if (location.hash === '#/mapa') render(); else location.hash = '#/mapa'; }, ms: 8000 });
       }
+      avisosCadetes(DB.pedidos.filter(function (p) { return antes[p.id] && antes[p.id] !== p.estado; }));
     }
     if (!$('#modal')) render();
   });
+
+  /* Lo que marcan los cadetes desde su celular le llega a la oficina */
+  function avisosCadetes(cambios) {
+    var g = {}, orden = [];
+    cambios.forEach(function (p) {
+      var quien = p.estado === 'en_deposito' ? (p.retiradoPor || p.cadeteId) : (p.cerradoPor || p.cadeteId);
+      var key = p.estado + '|' + quien + (p.estado === 'en_deposito' ? '|' + p.comercioId : '');
+      if (!g[key]) { g[key] = []; orden.push(key); } g[key].push(p);
+    });
+    orden.slice(0, 3).forEach(function (key) {
+      var ps = g[key], p = ps[0], n = ps.length, k = '<b>' + esc(cadNom(key.split('|')[1]).split(' ')[0]) + '</b>', txt = '';
+      if (p.estado === 'en_deposito') txt = k + ' retiró ' + (n > 1 ? n + ' paquetes' : 'el ' + p.id) + ' de <b>' + esc(com(p.comercioId).nombre) + '</b>';
+      else if (p.estado === 'en_camino') txt = k + ' salió a repartir con ' + n + ' paquete' + (n > 1 ? 's' : '');
+      else if (p.estado === 'entregado') txt = k + ' entregó ' + (n > 1 ? n + ' paquetes' : 'el ' + p.id + ' a ' + esc(p.dest.nombre));
+      else if (p.estado === 'no_entregado') txt = k + ' no pudo entregar el ' + p.id + ' (' + esc(p.motivo || '') + ')';
+      if (txt) toast(txt, n === 1 ? { action: 'Ver', onAction: function () { detallePedido(p.id); }, ms: 7000 } : { ms: 7000 });
+    });
+  }
 
   /* ================= Login ================= */
   function vLogin() {
@@ -364,7 +383,7 @@
 
     var depHtml = Object.keys(porCad).length ? DB.cadetes.filter(function (c) { return porCad[c.id]; }).map(function (c) {
       return '<div class="retiro"><span class="avatar" style="background:' + c.color + '">' + iniciales(c.nombre) + '</span><div class="r-info"><b>' + esc(c.nombre) + '</b><div class="r-sub">' +
-        porCad[c.id].map(function (p) { return p.id; }).slice(0, 4).join(', ') + (porCad[c.id].length > 4 ? '…' : '') + '</div></div><div class="r-n">' + porCad[c.id].length + '</div><button class="btn btn-sm" data-despachar="' + c.id + '">' + ic('truck') + 'Entregado al cadete</button></div>';
+        porCad[c.id].map(function (p) { return p.id; }).slice(0, 4).join(', ') + (porCad[c.id].length > 4 ? '…' : '') + '</div></div><div class="r-n">' + porCad[c.id].length + '</div><button class="btn btn-sm" data-despachar="' + c.id + '">' + ic('truck') + 'Salió a reparto</button></div>';
     }).join('') : '<div class="empty">Nada en depósito.</div>';
 
     // últimos 30 días
@@ -385,7 +404,7 @@
       '<div class="card kpi"><div class="k-l">Envíos del mes</div><div class="k-v">' + num(nMes.length) + '</div><div class="k-s"><span class="' + (varPct >= 0 ? 'up' : 'down') + '">' + (varPct >= 0 ? '▲ ' : '▼ ') + Math.abs(varPct) + '%</span> vs. mismos días del mes pasado</div></div>' +
       '<div class="card kpi"><div class="k-l">Facturado en el mes</div><div class="k-v">' + money(factMes) + '</div><div class="k-s">Por cobrar en total: <b>' + money(porCobrar) + '</b></div></div></div>' +
       '<div class="grid g2 mb"><div class="card"><div class="card-h"><h3><span class="reddot" style="margin-right:8px"></span>Para retirar en comercios</h3><span class="muted">Se actualiza solo cuando escanean</span></div><div class="retiros">' + retirosHtml + '</div></div>' +
-      '<div class="card"><div class="card-h"><h3>En depósito: a quién dárselo</h3><span class="muted">Según la zona de cada pedido</span></div><div class="retiros">' + depHtml + '</div></div></div>' +
+      '<div class="card"><div class="card-h"><h3>En depósito</h3><span class="muted">Lo marcan los cadetes al retirar</span></div><div class="retiros">' + depHtml + '</div></div></div>' +
       '<div class="grid g21"><div class="card"><div class="card-h"><h3>Envíos por día</h3><span class="muted">Últimos 30 días</span></div><div class="card-b"><div class="bars">' +
       dias.map(function (d) { var dw = new Date(d.t).getDay(); return '<div class="b' + (d.t === h ? ' today' : (dw === 0 || dw === 6 ? ' we' : '')) + '" style="height:' + Math.max(2, d.n / max * 100) + '%" data-t="' + fdate(d.t).slice(0, 5) + ' · ' + d.n + ' envíos"></div>'; }).join('') +
       '</div><div class="bars-x"><span>' + fdate(dias[0].t).slice(0, 5) + '</span><span>Hoy</span></div></div></div>' +
@@ -653,15 +672,15 @@
       '<div class="f"><label for="fe">Estado</label><select class="input" id="fe"><option value="">Todos</option>' + Object.keys(EST).map(function (k) { return '<option value="' + k + '"' + (PF.estado === k ? ' selected' : '') + '>' + EST[k] + '</option>'; }).join('') + '</select></div>' +
       '</div><div class="sumbar"><span><b>' + num(list.length) + '</b> envíos</span><span>Total: <b>' + money(tot) + '</b></span><span>Promedio por envío: <b>' + money(fact.length ? tot / fact.length : 0) + '</b></span><span>Entregados: <b>' + (list.length ? Math.round(ent / list.length * 100) : 0) + '%</b></span>' + (rjN ? '<span><span class="reddot"></span> <b>' + rjN + '</b> esperando retiro</span>' : '') + (PF.comercio || PF.cadete || PF.estado || PF.zona || PF.q ? '<button class="btn btn-sm btn-ghost" id="limpiar" style="margin-left:auto">Limpiar filtros</button>' : '') + '</div></div>' +
       '<div class="card">' + (nSel ? '<div class="bulk"><b>' + nSel + ' seleccionado' + (nSel > 1 ? 's' : '') + '</b><select class="input" id="bk-cad"><option value="">Asignar a cadete…</option>' + activos().map(function (c) { return '<option value="' + c.id + '">' + esc(c.nombre) + '</option>'; }).join('') + '</select><select class="input" id="bk-est"><option value="">Cambiar estado…</option>' + Object.keys(EST).map(function (k) { return '<option value="' + k + '">' + EST[k] + '</option>'; }).join('') + '</select><button class="btn btn-sm btn-pri" id="bk-conf">' + ic('check') + 'Confirmar a sus cadetes</button><button class="btn btn-sm btn-ghost" id="bk-x">Quitar selección</button></div>' : '') +
-      '<div class="tbl-wrap"><table class="tbl resp"><thead><tr><th><input type="checkbox" class="chk" id="chk-all" aria-label="Seleccionar página"></th><th>ID</th><th>Fecha</th><th>Venta ML</th><th>Comercio</th><th>Destinatario</th><th>Zona</th><th>Asignado a</th><th>Cerró</th><th>Estado</th><th class="r">Unit.</th><th class="r">Total</th></tr></thead><tbody>' +
+      '<div class="tbl-wrap"><table class="tbl resp tbl-ped"><thead><tr><th><input type="checkbox" class="chk" id="chk-all" aria-label="Seleccionar página"></th><th>ID</th><th>Fecha</th><th>Venta ML</th><th>Comercio</th><th>Destinatario</th><th>Zona</th><th>Asignado a</th><th>Cerró</th><th>Estado</th><th class="r">Unit.</th><th class="r">Total</th></tr></thead><tbody>' +
       (slice.length ? slice.map(function (p) {
         var c = com(p.comercioId), z = zon(p.zonaId), red = p.estado === 'escaneado';
-        return '<tr class="click' + (red ? ' is-red' : '') + '" data-p="' + p.id + '"><td class="nolab"><input type="checkbox" class="chk" data-sel="' + p.id + '"' + (PF.sel[p.id] ? ' checked' : '') + ' aria-label="Seleccionar ' + p.id + '"></td>' +
-          '<td data-l="ID"><span class="id">' + (red ? '<span class="reddot" style="margin-right:7px;width:9px;height:9px"></span>' : '') + p.id + '</span>' + (red && !p.visto ? ' <span class="pill pill-new">nuevo</span>' : '') + '</td>' +
-          '<td data-l="Fecha">' + fdate(p.fecha) + '<span class="sub">' + ftime(p.fecha) + '</span></td><td data-l="Venta ML" class="tnum">' + p.ventaML + '</td>' +
-          '<td data-l="Comercio">' + esc(c ? c.nombre : '') + '</td><td data-l="Destinatario">' + esc(p.dest.nombre) + '<span class="sub">' + esc(p.dest.barrio) + '</span></td>' +
-          '<td data-l="Zona">' + esc(z ? z.nombre : '—') + '</td><td data-l="Asignado a">' + asigTag(p) + '</td><td data-l="Cerró">' + (p.cerradoPor ? cadTag(p.cerradoPor) : '<span class="muted">—</span>') + '</td>' +
-          '<td data-l="Estado">' + estTag(p.estado) + '</td><td data-l="Unitario" class="r">' + money(p.costoUnit) + '</td><td data-l="Total" class="r"><b>' + money(p.total) + '</b>' + (p.bultos > 1 ? '<span class="sub">' + p.bultos + ' bultos</span>' : '') + '</td></tr>';
+        return '<tr class="click' + (red ? ' is-red' : '') + '" data-p="' + p.id + '"><td class="nolab c-chk"><input type="checkbox" class="chk" data-sel="' + p.id + '"' + (PF.sel[p.id] ? ' checked' : '') + ' aria-label="Seleccionar ' + p.id + '"></td>' +
+          '<td data-l="ID" class="c-id"><span class="id">' + (red ? '<span class="reddot" style="margin-right:7px;width:9px;height:9px"></span>' : '') + p.id + '</span>' + (red && !p.visto ? ' <span class="pill pill-new">nuevo</span>' : '') + '</td>' +
+          '<td data-l="Fecha" class="c-fecha">' + fdate(p.fecha) + '<span class="sub">' + ftime(p.fecha) + '</span></td><td data-l="Venta ML" class="tnum c-venta">' + p.ventaML + '</td>' +
+          '<td data-l="Comercio" class="c-com">' + esc(c ? c.nombre : '') + '</td><td data-l="Destinatario" class="c-dest">' + esc(p.dest.nombre) + '<span class="sub">' + esc(p.dest.barrio) + '</span></td>' +
+          '<td data-l="Zona" class="c-zona">' + esc(z ? z.nombre : '—') + '</td><td data-l="Asignado a" class="c-asig">' + asigTag(p) + '</td><td data-l="Cerró" class="c-cerro">' + (p.cerradoPor ? cadTag(p.cerradoPor) : '<span class="muted">—</span>') + '</td>' +
+          '<td data-l="Estado" class="c-est">' + estTag(p.estado) + '</td><td data-l="Unitario" class="r c-unit">' + money(p.costoUnit) + '</td><td data-l="Total" class="r c-total"><b>' + money(p.total) + '</b>' + (p.bultos > 1 ? '<span class="sub">' + p.bultos + ' bultos</span>' : '') + '</td></tr>';
       }).join('') : '<tr><td colspan="12" class="nolab"><div class="empty">No hay pedidos con esos filtros.</div></td></tr>') +
       '</tbody></table></div><div class="pager"><span>Mostrando ' + (list.length ? PF.page * per + 1 : 0) + '–' + Math.min(list.length, PF.page * per + per) + ' de ' + num(list.length) + '</span><div class="btns"><button class="btn btn-sm" id="pg-prev"' + (PF.page ? '' : ' disabled') + '>Anterior</button><button class="btn btn-sm" id="pg-next"' + (PF.page < pages - 1 ? '' : ' disabled') + '>Siguiente</button></div></div></div>');
 
@@ -725,7 +744,7 @@
     if (p.estado === e) return;
     p.log = p.log || [];
     if (e === 'escaneado') { p.visto = true; }
-    if (e === 'en_deposito') { p.retiradoEn = p.retiradoEn || t; p.asignadoEn = p.asignadoEn || t; if (p.estado === 'no_entregado') { p.intento = (p.intento || 1) + 1; p.log.push({ t: t, txt: 'Vuelve a salir: intento ' + p.intento }); delete p.noEntregadoEn; delete p.motivo; delete p.cerradoPor; } }
+    if (e === 'en_deposito') { if (quien && quien !== 'admin') p.retiradoPor = quien; p.retiradoEn = p.retiradoEn || t; p.asignadoEn = p.asignadoEn || t; if (p.estado === 'no_entregado') { p.intento = (p.intento || 1) + 1; p.log.push({ t: t, txt: 'Vuelve a salir: intento ' + p.intento }); delete p.noEntregadoEn; delete p.motivo; delete p.cerradoPor; } }
     if (e === 'en_camino') { p.retiradoEn = p.retiradoEn || t; p.asignadoEn = p.asignadoEn || t; p.salioEn = t; }
     if (e === 'entregado') { p.retiradoEn = p.retiradoEn || t; p.salioEn = p.salioEn || t; p.entregadoEn = t; p.cerradoPor = quien === 'admin' ? p.cadeteId : quien; p.recibio = extra.recibio || 'Titular'; delete p.noEntregadoEn; delete p.motivo; }
     if (e === 'no_entregado') { p.noEntregadoEn = t; p.motivo = extra.motivo || 'Sin motivo'; p.cerradoPor = quien === 'admin' ? p.cadeteId : quien; }
@@ -737,7 +756,7 @@
   function timeline(p) {
     var c = com(p.comercioId), ev = [];
     ev.push({ t: p.escaneadoEn || p.fecha, txt: 'Escaneado por <b>' + esc(c ? c.nombre : 'comercio') + '</b>', cls: 'red' });
-    if (p.retiradoEn) ev.push({ t: p.retiradoEn, txt: 'Retirado del comercio, en depósito Blittz' });
+    if (p.retiradoEn) ev.push({ t: p.retiradoEn, txt: 'Retirado del comercio' + (p.retiradoPor ? ' por <b>' + esc(cadNom(p.retiradoPor)) + '</b>' : '') + ', va al depósito Blittz' });
     if (p.asignadoEn) { var ai = cad(p.asignadoInicial || p.cadeteConf || p.cadeteId), z = zon(p.zonaId); ev.push({ t: p.asignadoEn, txt: 'Asignado a <b>' + esc(ai ? ai.nombre : '—') + '</b>' + (z ? ' (' + esc(z.nombre) + ')' : '') }); }
     (p.log || []).forEach(function (l) { ev.push({ t: l.t, txt: esc(l.txt), cls: 'warn' }); });
     if (p.salioEn) ev.push({ t: p.salioEn, txt: 'Salió a reparto con ' + esc((cad(p.cadeteId) || {}).nombre || '') });
@@ -1429,7 +1448,17 @@
     var mes = rango({ rango: 'mes' }), cu = cuentaCadete(k.id, mes), cuAll = cuentaCadete(k.id);
     var body;
     if (CT.tab === 'pend') {
-      body = pend.length ? pend.map(function (p) { return cardPedido(p, true); }).join('') : '<div class="card"><div class="empty">' + ic('check') + '<div><b>¡No te queda nada!</b><br>Cuando la oficina te confirme pedidos, aparecen acá.</div></div></div>';
+      var aRet = pend.filter(function (p) { return p.estado === 'escaneado'; }), enDep = pend.filter(function (p) { return p.estado === 'en_deposito'; }), enCal = pend.filter(function (p) { return p.estado === 'en_camino'; });
+      var porCom = {}, ordCom = []; aRet.forEach(function (p) { if (!porCom[p.comercioId]) { porCom[p.comercioId] = []; ordCom.push(p.comercioId); } porCom[p.comercioId].push(p); });
+      var linea = function (p) { return '<li><span class="id">' + p.id + '</span><span>' + esc(p.dest.nombre) + ' · ' + esc(p.dest.barrio) + '</span></li>'; };
+      body = !pend.length ? '<div class="card"><div class="empty">' + ic('check') + '<div><b>¡No te queda nada!</b><br>Cuando la oficina te confirme pedidos, aparecen acá.</div></div></div>' :
+        (aRet.length ? '<div class="msec"><span class="n">1</span>Retirar en comercios<b>' + aRet.length + '</b></div>' + ordCom.map(function (cid) {
+          var c = com(cid), ps = porCom[cid];
+          return '<div class="card rcard"><div class="rc-h"><span class="reddot"></span><div class="rc-t"><b>' + esc(c.nombre) + '</b><small>' + esc(c.direccion) + '</small></div><a class="btn btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng + '">' + ic('pin') + 'Ir</a></div><ul class="rc-l">' + ps.map(linea).join('') + '</ul>' +
+            '<button class="btn btn-pri btn-block btn-lg" data-ret="' + cid + '">' + ic('check') + 'Retiré ' + (ps.length > 1 ? 'los ' + ps.length + ' paquetes' : 'el paquete') + '</button></div>';
+        }).join('') : '') +
+        (enDep.length ? '<div class="msec"><span class="n">2</span>En el depósito<b>' + enDep.length + '</b></div><div class="card rcard"><ul class="rc-l">' + enDep.map(linea).join('') + '</ul><button class="btn btn-pri btn-block btn-lg" id="salgo">' + ic('truck') + 'Salgo a repartir con ' + (enDep.length > 1 ? 'los ' + enDep.length : 'el paquete') + '</button></div>' : '') +
+        (enCal.length ? '<div class="msec"><span class="n">3</span>Para entregar<b>' + enCal.length + '</b></div>' + enCal.map(function (p) { return cardPedido(p, true); }).join('') : '');
     } else if (CT.tab === 'ent') {
       var hist = DB.pedidos.filter(function (p) { return p.cerradoPor === k.id && p.estado === 'entregado' && p.entregadoEn >= mes[0]; }).length;
       body = '<div class="seg"><button class="on">Hoy (' + entHoy.length + ')</button><button disabled>Este mes: ' + hist + ' entregas</button></div>' + (entHoy.length ? entHoy.map(function (p) { return cardPedido(p, false); }).join('') : '<div class="card"><div class="empty">Todavía no cerraste pedidos hoy.</div></div>');
@@ -1452,6 +1481,20 @@
       };
     });
     bindCards(k);
+    $$('[data-ret]').forEach(function (b) {
+      b.onclick = function () {
+        var list = DB.pedidos.filter(function (p) { return p.cadeteId === k.id && p.confirmado && p.estado === 'escaneado' && p.comercioId === b.dataset.ret; });
+        var snap = list.map(function (p) { return JSON.stringify(p); });
+        list.forEach(function (p) { cambiarEstado(p, 'en_deposito', k.id); }); save(); vCadeteApp();
+        toast('Retiraste ' + list.length + ' paquete' + (list.length > 1 ? 's' : '') + ' de <b>' + esc(com(b.dataset.ret).nombre) + '</b>. Llevalos al depósito.', { action: 'Deshacer', onAction: function () { restaurar(snap); } });
+      };
+    });
+    if ($('#salgo')) $('#salgo').onclick = function () {
+      var list = DB.pedidos.filter(function (p) { return p.cadeteId === k.id && p.confirmado && p.estado === 'en_deposito'; });
+      var snap = list.map(function (p) { return JSON.stringify(p); });
+      list.forEach(function (p) { cambiarEstado(p, 'en_camino', k.id); }); save(); vCadeteApp();
+      toast('¡A repartir! ' + list.length + ' paquete' + (list.length > 1 ? 's' : '') + ' en la calle.', { action: 'Deshacer', onAction: function () { restaurar(snap); } });
+    };
   }
   function cardPedido(p, acciones) {
     var c = com(p.comercioId), tel = p.dest.tel.replace(/\D/g, '');

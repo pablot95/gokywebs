@@ -450,6 +450,20 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .ok-screen .big svg{width:30px;height:30px}
 .scan-ico{width:56px;height:56px;border-radius:12px;background:#F1F3F6;color:var(--ink);display:grid;place-items:center;margin:0 auto 12px}
 .scan-ico svg{width:26px;height:26px}
+/* Recorrido del cadete: 1 retirar, 2 depósito, 3 entregar */
+.msec{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;color:var(--text);margin:16px 2px 9px}
+.msec:first-child{margin-top:2px}
+.msec .n{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.msec b{margin-left:auto;font-weight:600;color:var(--muted);font-size:12.5px}
+.rcard{padding:13px 14px;margin-bottom:10px}
+.rc-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.rc-t{flex:1;min-width:0}
+.rc-t b{display:block;font-size:15px;font-weight:650}
+.rc-t small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-l{list-style:none;margin:0 0 12px;padding:0;border-top:1px solid var(--line)}
+.rc-l li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.rc-l li span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-l .id{font-family:ui-monospace,Consolas,monospace;font-weight:700;font-size:12px;flex:none}
 
 /* ---------- Responsive ---------- */
 @media (max-width:1180px){
@@ -498,11 +512,29 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
   table.tbl.resp thead{display:none}
   table.tbl.resp,table.tbl.resp tbody,table.tbl.resp tr,table.tbl.resp td{display:block;width:100%}
   table.tbl.resp tr{padding:11px 14px;border-bottom:1px solid var(--line);position:relative}
-  table.tbl.resp td{border:0;padding:3px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right}
-  table.tbl.resp td::before{content:attr(data-l);font-size:12px;color:var(--muted);font-weight:500;text-align:left;flex:none}
+  table.tbl.resp td{border:0;padding:3px 0 3px 38%;position:relative;text-align:right;min-height:24px;overflow-wrap:anywhere}
+  table.tbl.resp td::before{content:attr(data-l);position:absolute;left:0;top:4px;max-width:36%;font-size:12px;color:var(--muted);font-weight:500;text-align:left}
+  table.tbl.resp td .sub{display:block}
   table.tbl.resp td.nolab::before{display:none}
-  table.tbl.resp td.nolab{justify-content:flex-start;text-align:left}
-  table.tbl.resp td.nolab.r{justify-content:flex-end}
+  table.tbl.resp td.nolab{padding-left:0;text-align:left}
+  table.tbl.resp td.nolab.r{text-align:right}
+  /* Pedidos: tarjeta compacta */
+  table.tbl-ped.resp tr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;grid-template-areas:"chk id est" "chk dest total" "chk com com" "chk asig fecha";gap:3px 10px;align-items:center;padding:12px 14px}
+  table.tbl-ped.resp td{padding:0;min-height:0;text-align:left}
+  table.tbl-ped.resp td::before{display:none}
+  table.tbl-ped.resp .c-chk{grid-area:chk;align-self:start;padding-top:2px}
+  table.tbl-ped.resp .c-id{grid-area:id}
+  table.tbl-ped.resp .c-est{grid-area:est;text-align:right}
+  table.tbl-ped.resp .c-dest{grid-area:dest;font-weight:600;font-size:14px}
+  table.tbl-ped.resp .c-dest .sub{display:block;font-weight:400;font-size:12.5px;margin-top:1px}
+  table.tbl-ped.resp .c-total{grid-area:total;text-align:right}
+  table.tbl-ped.resp .c-total .sub{display:none}
+  table.tbl-ped.resp .c-com{grid-area:com;font-size:12.5px;color:var(--muted)}
+  table.tbl-ped.resp .c-asig{grid-area:asig;font-size:12.5px}
+  table.tbl-ped.resp .c-fecha{grid-area:fecha;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
+  table.tbl-ped.resp .c-fecha .sub{display:inline;margin-left:4px}
+  table.tbl-ped.resp .c-venta,table.tbl-ped.resp .c-zona,table.tbl-ped.resp .c-cerro,table.tbl-ped.resp .c-unit{display:none}
+  table.tbl-ped.resp td[colspan]{grid-column:1/-1}
   table.tbl.resp tfoot{display:block}
   table.tbl.resp tr.is-red td:first-child{box-shadow:none}
   table.tbl.resp tr.is-red{box-shadow:inset 3px 0 0 var(--coral)}
