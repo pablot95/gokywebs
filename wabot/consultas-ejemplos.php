@@ -610,6 +610,12 @@ return [
         'Me gustaria vender y cobrar online x la pagina',
         'transferencia y efectivo al retirar',
     ],
+    'moneda' => [
+        'Es en pesos argentinos o dólares',
+        'los precios son en pesos?',
+        'eso es en dolares?',
+        'en que moneda es?',
+    ],
     'turnos' => [
         'como es el tema de las reservas online?',
         'Ok gracias. Buscaba un sistema con reservas online',

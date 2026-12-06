@@ -2058,6 +2058,8 @@ function wabot_info_clave_tiene_rastro($clave, $texto, $conv = null) {
         'internet'      => '(internet|conexion|offline|sin señal|sin senal|wifi|se corta)',
         'cupones'       => '(cupon|cupones|codigo de descuento|codigos de descuento)',
         'cobros_tienda' => '(mercado pago|mercadopago)',
+        // 2-dic: «es en pesos o dólares?»; sale solo si nombra la moneda.
+        'moneda'        => '(peso|dolar|usd|moneda|divisa)',
         // 2-dic (la florería de Lolo): cada una solo si nombró el tema.
         'renovacion_pago_unico' => '(renov|vence|vencimiento|primer ano|segundo ano|ano siguiente|siguiente ano|proximo ano|cada ano|por ano|al ano|despues del primer)',
         'zonas_envio'   => '(zona|zonas|barrio|barrios|localidad|localidades|radio|envio|envios|delivery|reparto)',
