@@ -420,8 +420,23 @@
     if (p) detallePedido(p.id); else toast('No encontramos el pedido «' + esc(id) + '»');
   }
 
+  /* Estilos de mapa base */
+  var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+  var MAPAS = {
+    gris: { n: 'Gris claro', capas: [ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'] },
+    limpio: { n: 'Gris sin nombres', capas: [ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'] },
+    oscuro: { n: 'Oscuro', capas: [ESRI + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'] },
+    calles: { n: 'Calles (OpenStreetMap)', capas: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'] }
+  };
+  function estiloMapa() { var e = DB.config.mapa || localStorage.getItem('blittz_mapa'); return MAPAS[e] ? e : 'gris'; }
+  function fondoMapa(m) {
+    var e = estiloMapa(), def = MAPAS[e], c = m.getContainer();
+    Object.keys(MAPAS).forEach(function (k) { c.classList.toggle('est-' + k, k === e); });
+    def.capas.forEach(function (u) { L.tileLayer(u, e === 'calles' ? { maxZoom: 19, attribution: '© OpenStreetMap' } : { maxZoom: 19, maxNativeZoom: 16, attribution: 'Mapa © Esri' }).addTo(m); });
+  }
+
   /* ---------- Mapa de pedidos: pantalla principal ---------- */
-  var DS = { tab: 'pend', sel: {}, q: '', zonas: true, conf: true, foco: null, mk: {} };
+  var DS = { tab: 'pend', sel: {}, q: '', zonas: false, conf: false, foco: null, mk: {} };
   var dsCapas = null;
   function vDespacho() {
     shell('mapa', '<div class="page-head compact"><div><h1>Mapa de pedidos</h1><p>Lo que escanean los comercios aparece acá. Elegí el cadete de cada pedido y confirmá: recién ahí le aparece en su cuenta.</p></div>' +
@@ -437,7 +452,7 @@
     if (map) { map.remove(); map = null; }
     if (!window.L) { $('#map').innerHTML = '<div class="empty">No se pudo cargar el mapa (sin conexión).</div>'; return; }
     map = L.map('map', { zoomControl: true }).setView([-31.418, -64.19], 12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    fondoMapa(map);
     var zoomCls = function () { map.getContainer().classList.toggle('z-lo', map.getZoom() < 14); };
     map.on('zoomend', zoomCls);
     dibujarDespacho();
@@ -544,7 +559,7 @@
     pend.forEach(function (p) {
       var c = com(p.comercioId), k = cad(p.cadeteId);
       var icon = L.divIcon({ className: '', html: '<div class="pin' + (DS.sel[p.id] ? ' sel' : '') + (DS.foco === p.id ? ' foco' : '') + '"><i style="background:' + (k ? k.color : '#fff') + '"></i><b class="ini">' + iniciales(c ? c.nombre : '?') + '</b><span class="full">' + esc(c ? c.nombre : p.id) + '</span></div>', iconSize: [0, 0], iconAnchor: [0, 0] });
-      var mk = L.marker([p.dest.lat, p.dest.lng], { icon: icon, zIndexOffset: 1000 + (DS.foco === p.id ? 2000 : 0) }).addTo(dsCapas).bindPopup(popupPedido(p), { offset: [0, -6] });
+      var mk = L.marker([p.dest.lat, p.dest.lng], { icon: icon, zIndexOffset: 1000 + (DS.foco === p.id ? 2000 : 0) }).addTo(dsCapas).bindPopup(popupPedido(p), { offset: [0, -6], autoPanPaddingTopLeft: [10, 60] });
       mk.on('click', function () { enfocar(p.id, false); });
       DS.mk[p.id] = mk;
     });
@@ -565,8 +580,18 @@
     $$('.ds-row').forEach(function (r) { r.classList.toggle('foco', r.dataset.row === id); });
     var r = $('.ds-row[data-row="' + id + '"]'); if (r && !desdeLista) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     var mk = DS.mk[id];
-    if (mk && desdeLista && map) { map.setView(mk.getLatLng(), Math.max(map.getZoom(), 14), { animate: true }); setTimeout(function () { mk.openPopup(); }, 260); }
-    if (desdeLista && window.innerWidth <= 960) $('.desp-map').scrollIntoView({ behavior: 'smooth' });
+    var centrar = function () { if (mk && map) { map.setView(mk.getLatLng(), Math.max(map.getZoom(), 14), { animate: true }); setTimeout(function () { mk.openPopup(); }, 300); } };
+    if (!desdeLista) return;
+    if (window.innerWidth > 960) return centrar();
+    // Celular: primero subir hasta el mapa (debajo de la barra de arriba) y recién después mover el mapa
+    var tb = $('.topbar'), alto = tb ? tb.offsetHeight : 0;
+    var destino = Math.max(0, Math.round($('.desp-map').getBoundingClientRect().top + window.scrollY - alto - 8));
+    window.scrollTo({ top: destino, behavior: 'smooth' });
+    var t0 = Date.now();
+    (function esperar() {
+      if (Math.abs(window.scrollY - destino) <= 2 || Date.now() - t0 > 900) { window.scrollTo(0, destino); centrar(); }
+      else requestAnimationFrame(esperar);
+    })();
   }
   function modalConfirmar(list) {
     var por = {}, orden = [];
@@ -867,7 +892,7 @@
     if (map) { map.remove(); map = null; }
     if (!window.L) { $('#map').innerHTML = '<div class="empty">No se pudo cargar el mapa (sin conexión).</div>'; return; }
     map = L.map('map', { zoomControl: true }).setView([-31.418, -64.19], 12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    fondoMapa(map);
     dibujarMapa();
   }
   var capas = null;

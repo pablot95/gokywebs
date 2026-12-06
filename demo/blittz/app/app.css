@@ -318,7 +318,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 
 /* ---------- Zonas ---------- */
 .map-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px}
-#map .leaflet-tile-pane{filter:grayscale(.85) contrast(.95) brightness(1.03)}
+#map.est-calles .leaflet-tile-pane{filter:grayscale(.85) contrast(.95) brightness(1.03)}
 #map,.map{height:calc(100vh - 190px);min-height:460px;border-radius:var(--r);border:1px solid var(--line);z-index:1}
 .zlist{display:flex;flex-direction:column;max-height:calc(100vh - 190px);overflow:auto}
 .zitem{padding:13px 14px;border-bottom:1px solid var(--line2)}
