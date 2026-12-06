@@ -578,7 +578,12 @@
   function enfocar(id, desdeLista) {
     DS.foco = id;
     $$('.ds-row').forEach(function (r) { r.classList.toggle('foco', r.dataset.row === id); });
-    var r = $('.ds-row[data-row="' + id + '"]'); if (r && !desdeLista) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // Clic en el mapa: la página no se mueve. En compu solo se desplaza la lista del costado (tiene su propio scroll).
+    var r = $('.ds-row[data-row="' + id + '"]'), lst = $('#ds-list');
+    if (r && lst && !desdeLista && window.innerWidth > 960) {
+      var rr = r.getBoundingClientRect(), lr = lst.getBoundingClientRect();
+      if (rr.top < lr.top + 50 || rr.bottom > lr.bottom) lst.scrollTo({ top: lst.scrollTop + (rr.top - lr.top) - lst.clientHeight / 2 + rr.height / 2, behavior: 'smooth' });
+    }
     var mk = DS.mk[id];
     var centrar = function () { if (mk && map) { map.setView(mk.getLatLng(), Math.max(map.getZoom(), 14), { animate: true }); setTimeout(function () { mk.openPopup(); }, 300); } };
     if (!desdeLista) return;
