@@ -344,6 +344,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 /* ---------- Responsive ---------- */
 @media (max-width:1180px){
   .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g2,.g21{grid-template-columns:1fr}
   .map-wrap{grid-template-columns:1fr}
   #map .leaflet-tile-pane{filter:saturate(.55) contrast(.95)}
 #map,.map{height:62vh}
