@@ -2,7 +2,7 @@
    Todo se guarda en localStorage (clave KEY). "Restablecer demo" vuelve a generar. */
 (function () {
   'use strict';
-  var KEY = 'blittz_demo_v1';
+  var KEY = 'blittz_demo_v2';
   var DAY = 86400000;
 
   function rng(seed) {
@@ -41,11 +41,11 @@
   }
 
   var CADETES = [
-    { id: 'c1', nombre: 'Matías Ferreyra', usuario: 'matias', clave: '1234', tel: '3515 41-2287', vehiculo: 'Moto Honda Wave', color: '#3B82F6' },
-    { id: 'c2', nombre: 'Lucas Bustos', usuario: 'lucas', clave: '1234', tel: '3516 70-9932', vehiculo: 'Moto Yamaha YBR', color: '#10B981' },
-    { id: 'c3', nombre: 'Agustina Molina', usuario: 'agustina', clave: '1234', tel: '3513 18-4406', vehiculo: 'Moto Motomel Skua', color: '#A855F7' },
-    { id: 'c4', nombre: 'Franco Quinteros', usuario: 'franco', clave: '1234', tel: '3517 02-1175', vehiculo: 'Utilitario Fiorino', color: '#F59E0B' },
-    { id: 'c5', nombre: 'Brian Ledesma', usuario: 'brian', clave: '1234', tel: '3515 96-3380', vehiculo: 'Moto Honda CG', color: '#EC4899' }
+    { id: 'c1', nombre: 'Matías Ferreyra', usuario: 'matias', clave: '1234', tel: '3515 41-2287', vehiculo: 'Moto Honda Wave', color: '#2F5D8C', activo: true },
+    { id: 'c2', nombre: 'Lucas Bustos', usuario: 'lucas', clave: '1234', tel: '3516 70-9932', vehiculo: 'Moto Yamaha YBR', color: '#2F7D62', activo: true },
+    { id: 'c3', nombre: 'Agustina Molina', usuario: 'agustina', clave: '1234', tel: '3513 18-4406', vehiculo: 'Moto Motomel Skua', color: '#6B5B95', activo: true },
+    { id: 'c4', nombre: 'Franco Quinteros', usuario: 'franco', clave: '1234', tel: '3517 02-1175', vehiculo: 'Utilitario Fiorino', color: '#B7791F', activo: true },
+    { id: 'c5', nombre: 'Brian Ledesma', usuario: 'brian', clave: '1234', tel: '3515 96-3380', vehiculo: 'Moto Honda CG', color: '#8E4A5B', activo: true }
   ];
 
   var ZONAS = [
@@ -68,7 +68,7 @@
       poly: [[-31.4480, -64.2060], [-31.4490, -64.1880], [-31.4470, -64.1700], [-31.4600, -64.1250], [-31.4900, -64.1500], [-31.4950, -64.2100], [-31.4500, -64.2600]],
       barrios: ['Jardín', 'Parque Vélez Sarsfield', 'Villa El Libertador', 'Rogelio Martínez', 'Santa Isabel', 'Inaudi'] }
   ];
-  var COLORES_ZONA = { z1: '#3B82F6', z2: '#A855F7', z3: '#10B981', z4: '#F59E0B', z5: '#EC4899', z6: '#F97316' };
+  var COLORES_ZONA = { z1: '#2F5D8C', z2: '#6B5B95', z3: '#2F7D62', z4: '#B7791F', z5: '#8E4A5B', z6: '#4A6670' };
 
   var COMERCIOS = [
     { id: 'm1', nombre: 'Kalma Deco', rubro: 'Deco y bazar', contacto: 'Valeria Ríos', tel: '3516 22-1408', direccion: 'Av. Hipólito Yrigoyen 420', lat: -31.4262, lng: -64.1866, descuento: 0, usuario: 'kalma', clave: '1234', vol: 4.2, alta: 'Desde julio 2026' },
@@ -105,6 +105,7 @@
       cadetes: JSON.parse(JSON.stringify(CADETES)),
       zonas: ZONAS.map(function (z) { var o = JSON.parse(JSON.stringify(z)); o.color = COLORES_ZONA[z.id]; return o; }),
       comercios: JSON.parse(JSON.stringify(COMERCIOS)),
+      operadores: [{ id: 'u1', nombre: 'Carla Medina', rol: 'Operadora de oficina', usuario: 'carla', clave: '1234', permisos: ['asignar', 'pedidos', 'consulta'] }],
       pedidos: [], movimientos: [], seq: 10000, seqMov: 1
     };
     var cadById = {}; db.cadetes.forEach(function (c) { cadById[c.id] = c; });
@@ -187,6 +188,8 @@
               p.asignadoInicial = otro.id;
             }
           }
+          if (p.estado === 'escaneado') { p.confirmado = false; }
+          else { p.confirmado = true; p.cadeteConf = p.cadeteId; p.confirmadoEn = p.asignadoEn; }
           db.pedidos.push(p);
         }
       });

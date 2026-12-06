@@ -28,6 +28,14 @@
   var com = function (id) { return byId(DB.comercios, id); };
   var zon = function (id) { return byId(DB.zonas, id); };
   var ped = function (id) { return byId(DB.pedidos, id); };
+  if (!DB.operadores) DB.operadores = [];
+  var activos = function () { return DB.cadetes.filter(function (c) { return c.activo !== false; }); };
+  var cadNom = function (id) { var c = cad(id); return c ? c.nombre : 'Sin cadete'; };
+  var abierto = function (p) { return p.estado === 'escaneado' || p.estado === 'en_deposito' || p.estado === 'en_camino'; };
+  var porConfirmar = function () { return DB.pedidos.filter(function (p) { return abierto(p) && !p.confirmado; }); };
+  var cadOpts = function (sel, vacio) { return '<option value="">' + (vacio || 'Sin cadete') + '</option>' + activos().map(function (k) { return '<option value="' + k.id + '"' + (k.id === sel ? ' selected' : '') + '>' + esc(k.nombre) + '</option>'; }).join(''); };
+  var slug = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  var genClave = function () { var a = 'abcdefghjkmnpqrstuvwxyz23456789', o = ''; for (var i = 0; i < 7; i++) o += a[Math.floor(Math.random() * a.length)]; return o; };
   var mesNombre = function (t) { return new Date(t).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }); };
   var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
 
@@ -36,6 +44,7 @@
     entregado: 'Entregado', no_entregado: 'No entregado', anulado: 'Anulado'
   };
   var estTag = function (e) { return '<span class="est est-' + e + '">' + EST[e] + '</span>'; };
+  var asigTag = function (p) { return cadTag(p.cadeteId) + (abierto(p) && !p.confirmado ? ' <span class="pill pill-warn">sin confirmar</span>' : ''); };
   var cadTag = function (id) { var c = cad(id); return c ? '<span class="cad"><i style="background:' + c.color + '"></i>' + esc(c.nombre) + '</span>' : '<span class="muted">Sin asignar</span>'; };
 
   /* Íconos (trazos estilo Lucide) */
@@ -70,6 +79,7 @@
     draw: '<path d="m12 19 7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
     wallet: '<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'
   };
   var ic = function (n, cls) { return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; };
@@ -101,6 +111,11 @@
   function confirmar(texto, okLabel, fn) {
     var m = modal('¿Confirmás?', '<p style="margin:0">' + texto + '</p>', '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="cf-ok">' + esc(okLabel || 'Confirmar') + '</button>');
     $('#cf-ok', m).onclick = function () { closeModal(); fn(); };
+  }
+
+  function restaurar(snaps) {
+    snaps.forEach(function (sn) { var o = JSON.parse(sn), p = ped(o.id); if (!p) return; Object.keys(p).forEach(function (k) { delete p[k]; }); Object.assign(p, o); });
+    save(); render();
   }
 
   /* ================= Rangos y cuentas ================= */
@@ -247,7 +262,7 @@
   var SES_KEY = 'blittz_sesion';
   var sesion = null;
   try { sesion = JSON.parse(sessionStorage.getItem(SES_KEY) || 'null'); } catch (e) { }
-  function login(rol, id) { sesion = { rol: rol, id: id }; sessionStorage.setItem(SES_KEY, JSON.stringify(sesion)); location.hash = rol === 'admin' ? '#/inicio' : '#/'; render(); }
+  function login(rol, id) { sesion = { rol: rol, id: id }; sessionStorage.setItem(SES_KEY, JSON.stringify(sesion)); location.hash = rol === 'admin' ? '#/mapa' : '#/'; render(); }
   function logout() { sesion = null; sessionStorage.removeItem(SES_KEY); location.hash = ''; render(); }
 
   /* Sincronización entre pestañas: cuando un comercio escanea, al admin le aparece el punto rojo */
@@ -259,7 +274,7 @@
       var nuevos = DB.pedidos.filter(function (p) { return !antes[p.id] && p.estado === 'escaneado'; });
       if (nuevos.length) {
         var c = com(nuevos[0].comercioId);
-        toast('<b>' + esc(c ? c.nombre : 'Un comercio') + '</b> escaneó ' + (nuevos.length > 1 ? nuevos.length + ' paquetes' : 'el paquete ' + nuevos[0].id), { red: true, action: 'Ver', onAction: function () { location.hash = '#/inicio'; }, ms: 7000 });
+        toast('<b>' + esc(c ? c.nombre : 'Un comercio') + '</b> escaneó ' + (nuevos.length > 1 ? nuevos.length + ' paquetes' : 'el paquete ' + nuevos[0].id) + '. Ya está en el mapa para asignar.', { red: true, action: 'Ver en el mapa', onAction: function () { if (location.hash === '#/mapa') render(); else location.hash = '#/mapa'; }, ms: 8000 });
       }
     }
     if (!$('#modal')) render();
@@ -276,39 +291,42 @@
       '<form id="lf"><div class="field"><label for="lu">Usuario</label><input class="input" id="lu" autocomplete="username" autocapitalize="none" required></div>' +
       '<div class="field"><label for="lp">Contraseña</label><input class="input" id="lp" type="password" autocomplete="current-password" required></div>' +
       '<div class="err" id="lerr"></div><button class="btn btn-pri btn-block btn-lg">Entrar</button></form>' +
-      '<div class="demo-users"><h4>Demo: entrar con un clic</h4><div class="chips" style="margin-bottom:10px"><button class="chip admin" data-l="admin|admin"><span class="dot"></span>Jorge · Administración</button></div>' +
-      '<div class="lbl" style="margin:12px 0 6px">Cadetes</div><div class="chips">' + DB.cadetes.map(function (c) { return '<button class="chip" data-l="cadete|' + c.id + '"><span class="dot" style="background:' + c.color + '"></span>' + esc(c.nombre.split(' ')[0]) + '</button>'; }).join('') + '</div>' +
-      '<div class="lbl" style="margin:12px 0 6px">Comercios</div><div class="chips">' + DB.comercios.map(function (c) { return '<button class="chip" data-l="comercio|' + c.id + '"><span class="dot" style="background:var(--ink)"></span>' + esc(c.nombre) + '</button>'; }).join('') + '</div>' +
-      '<p class="muted" style="font-size:12.5px;margin-top:14px">Tip: abrí un comercio en otra pestaña, escaneá un paquete y mirá cómo le aparece el punto rojo a Jorge.</p></div></div></div></div>';
+      '<div class="demo-users"><h4>Demo: entrar con un clic</h4><div class="chips" style="margin-bottom:10px"><button class="chip admin" data-l="admin|admin"><span class="dot"></span>Jorge · Administración</button>' + DB.operadores.map(function (o) { return '<button class="chip" data-l="admin|' + o.id + '"><span class="dot" style="background:var(--ink3)"></span>' + esc(o.nombre.split(' ')[0]) + ' · Oficina</button>'; }).join('') + '</div>' +
+      '<div class="lbl" style="margin:12px 0 6px">Cadetes</div><div class="chips">' + activos().map(function (c) { return '<button class="chip" data-l="cadete|' + c.id + '"><span class="dot" style="background:' + c.color + '"></span>' + esc(c.nombre.split(' ')[0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="lbl" style="margin:12px 0 6px">Comercios</div><div class="chips">' + DB.comercios.filter(function (c) { return c.acceso !== false; }).map(function (c) { return '<button class="chip" data-l="comercio|' + c.id + '"><span class="dot" style="background:var(--coral)"></span>' + esc(c.nombre) + '</button>'; }).join('') + '</div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:14px">Tip: abrí un comercio en otra pestaña, escaneá un paquete y mirá cómo le aparece en el mapa a Jorge.</p></div></div></div></div>';
     $$('[data-l]').forEach(function (b) { b.onclick = function () { var p = b.dataset.l.split('|'); login(p[0], p[1]); }; });
     $('#lf').onsubmit = function (e) {
       e.preventDefault();
       var u = $('#lu').value.trim().toLowerCase(), p = $('#lp').value;
       if (u === DB.config.admin.usuario && p === DB.config.admin.clave) return login('admin', 'admin');
-      var c = DB.cadetes.filter(function (x) { return x.usuario === u && x.clave === p; })[0]; if (c) return login('cadete', c.id);
-      var m = DB.comercios.filter(function (x) { return x.usuario === u && x.clave === p; })[0]; if (m) return login('comercio', m.id);
+      var o = DB.operadores.filter(function (x) { return x.usuario === u && x.clave === p; })[0]; if (o) return login('admin', o.id);
+      var c = activos().filter(function (x) { return x.usuario === u && x.clave === p; })[0]; if (c) return login('cadete', c.id);
+      var m = DB.comercios.filter(function (x) { return x.acceso !== false && x.usuario === u && x.clave === p; })[0]; if (m) return login('comercio', m.id);
       $('#lerr').textContent = 'Usuario o contraseña incorrectos.';
     };
   }
 
   /* ================= Admin: shell ================= */
   var NAV = [
-    ['inicio', 'Inicio', 'home'], ['pedidos', 'Pedidos', 'box'], ['mapa', 'Mapa y zonas', 'map'], ['consulta', 'Consulta de paquetes', 'search'],
-    ['sep'], ['comercios', 'Comercios', 'store'], ['cadetes', 'Cadetes', 'bike'], ['finanzas', 'Pagos y cobros', 'cash'], ['exportar', 'Exportar a Excel', 'excel'],
-    ['sep'], ['ajustes', 'Ajustes', 'cog']
+    ['mapa', 'Mapa de pedidos', 'map'], ['inicio', 'Resumen del día', 'home'], ['pedidos', 'Pedidos', 'box'], ['consulta', 'Consulta de paquetes', 'search'],
+    ['t', 'Gestión'], ['comercios', 'Comercios', 'store'], ['cadetes', 'Cadetes', 'bike'], ['finanzas', 'Pagos y cobros', 'cash'], ['exportar', 'Exportar a Excel', 'excel'],
+    ['t', 'Configuración'], ['zonas', 'Zonas', 'draw'], ['usuarios', 'Usuarios y accesos', 'user'], ['ajustes', 'Ajustes', 'cog']
   ];
   function rojos() { return DB.pedidos.filter(function (p) { return p.estado === 'escaneado'; }); }
-  function shell(active, html) {
-    var nRojo = rojos().length;
-    root.innerHTML = '<div class="shell" id="shell"><aside class="side" id="side"><a class="logo" href="#/inicio">' + LOGO + '</a><nav class="nav">' +
+  function quienSoy() { if (sesion.id === 'admin') return { nombre: DB.config.admin.nombre, rol: 'Administración' }; var o = byId(DB.operadores, sesion.id); return o ? { nombre: o.nombre, rol: o.rol || 'Oficina' } : { nombre: DB.config.admin.nombre, rol: 'Administración' }; }
+  function shell(active, html, wide) {
+    var nRojo = porConfirmar().length, yo = quienSoy();
+    root.innerHTML = '<div class="shell" id="shell"><aside class="side" id="side"><a class="logo" href="#/mapa">' + LOGO + '</a><nav class="nav">' +
       NAV.map(function (n) {
         if (n[0] === 'sep') return '<div class="sep"></div>';
-        var badge = n[0] === 'inicio' && nRojo ? '<span class="badge-red" title="Paquetes escaneados para retirar">' + nRojo + '</span>' : '';
+        if (n[0] === 't') return '<div class="nav-t">' + n[1] + '</div>';
+        var badge = n[0] === 'mapa' && nRojo ? '<span class="badge-red" title="Pedidos por confirmar">' + nRojo + '</span>' : '';
         return '<a href="#/' + n[0] + '" class="' + (active === n[0] ? 'on' : '') + '">' + ic(n[2]) + n[1] + badge + '</a>';
       }).join('') +
-      '</nav><div class="side-user"><span class="avatar" style="background:var(--volt);color:var(--ink)">JC</span><div><b>' + esc(DB.config.admin.nombre) + '</b><span>Administración</span></div><button id="logout" title="Salir" aria-label="Salir">' + ic('out') + '</button></div></aside>' +
-      '<div class="main"><div class="topbar"><button class="hb" id="hb" aria-label="Menú">' + ic('menu') + '</button><a class="logo" href="#/inicio">' + LOGO + '</a>' +
-      (nRojo ? '<a class="tb-red" href="#/inicio"><span class="reddot"></span>' + nRojo + ' para retirar</a>' : '') + '</div><div class="page" id="page">' + html + '</div></div></div>';
+      '</nav><div class="side-user"><span class="avatar">' + iniciales(yo.nombre) + '</span><div><b>' + esc(yo.nombre) + '</b><span>' + esc(yo.rol) + '</span></div><button id="logout" title="Salir" aria-label="Salir">' + ic('out') + '</button></div></aside>' +
+      '<div class="main"><div class="topbar"><button class="hb" id="hb" aria-label="Menú">' + ic('menu') + '</button><a class="logo" href="#/mapa">' + LOGO + '</a>' +
+      (nRojo ? '<a class="tb-red" href="#/mapa"><span class="reddot"></span>' + nRojo + ' por confirmar</a>' : '') + '</div><div class="page' + (wide ? ' page-wide' : '') + '" id="page">' + html + '</div></div></div>';
     $('#logout').onclick = logout;
     $('#hb').onclick = function () { $('#shell').classList.toggle('menu-open'); };
     $('#shell').addEventListener('click', function (e) { if (e.target.id === 'shell' || e.target.closest('.nav a')) $('#shell').classList.remove('menu-open'); });
@@ -340,13 +358,13 @@
       var cads = {}; list.forEach(function (p) { cads[p.cadeteId] = (cads[p.cadeteId] || 0) + 1; });
       var ult = Math.max.apply(null, list.map(function (p) { return p.escaneadoEn; }));
       return '<div class="retiro"><span class="reddot"></span><div class="r-info"><b>' + esc(c.nombre) + '</b>' + (nuevos ? ' <span class="pill pill-new">' + nuevos + ' nuevo' + (nuevos > 1 ? 's' : '') + '</span>' : '') +
-        '<div class="r-sub">' + esc(c.direccion) + ' · último escaneo ' + ftime(ult) + '</div><div class="r-cads">' + Object.keys(cads).map(function (k) { var x = cad(k); return '<span class="pill"><i style="width:8px;height:8px;border-radius:50%;background:' + x.color + '"></i>' + esc(x.nombre.split(' ')[0]) + ' · ' + cads[k] + '</span>'; }).join('') + '</div></div>' +
+        '<div class="r-sub">' + esc(c.direccion) + ' · último escaneo ' + ftime(ult) + '</div><div class="r-cads">' + Object.keys(cads).map(function (k) { var x = cad(k); return '<span class="pill"><i style="width:8px;height:8px;border-radius:50%;background:' + (x ? x.color : '#9CA3AF') + '"></i>' + esc(x ? x.nombre.split(' ')[0] : 'Sin cadete') + ' · ' + cads[k] + '</span>'; }).join('') + '</div></div>' +
         '<div class="r-n">' + list.length + '</div><button class="btn btn-sm" data-ver-com="' + cid + '">Ver</button><button class="btn btn-sm btn-pri" data-retirar="' + cid + '">' + ic('check') + 'Retirado</button></div>';
     }).join('') : '<div class="empty">' + ic('check') + '<div>No hay paquetes esperando en comercios.</div></div>';
 
     var depHtml = Object.keys(porCad).length ? DB.cadetes.filter(function (c) { return porCad[c.id]; }).map(function (c) {
       return '<div class="retiro"><span class="avatar" style="background:' + c.color + '">' + iniciales(c.nombre) + '</span><div class="r-info"><b>' + esc(c.nombre) + '</b><div class="r-sub">' +
-        porCad[c.id].map(function (p) { return p.id; }).slice(0, 4).join(', ') + (porCad[c.id].length > 4 ? '…' : '') + '</div></div><div class="r-n">' + porCad[c.id].length + '</div><button class="btn btn-sm btn-volt" data-despachar="' + c.id + '">' + ic('truck') + 'Entregado al cadete</button></div>';
+        porCad[c.id].map(function (p) { return p.id; }).slice(0, 4).join(', ') + (porCad[c.id].length > 4 ? '…' : '') + '</div></div><div class="r-n">' + porCad[c.id].length + '</div><button class="btn btn-sm" data-despachar="' + c.id + '">' + ic('truck') + 'Entregado al cadete</button></div>';
     }).join('') : '<div class="empty">Nada en depósito.</div>';
 
     // últimos 30 días
@@ -360,7 +378,7 @@
     var rankRows = DB.comercios.map(function (c) { return { c: c, n: nMes.filter(function (p) { return p.comercioId === c.id; }).length }; }).sort(function (a, b) { return b.n - a.n; });
     var rmax = rankRows[0] ? rankRows[0].n || 1 : 1;
 
-    shell('inicio', head('Hola, Jorge', cap(new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })) + ' · así viene el día', '<button class="btn" id="btn-scan">' + ic('scan') + 'Escanear paquete</button><button class="btn btn-pri" id="btn-nuevo">' + ic('plus') + 'Nuevo pedido</button>') +
+    shell('inicio', head('Resumen del día', cap(new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })) + ' · así viene el día', '<button class="btn" id="btn-scan">' + ic('scan') + 'Escanear paquete</button><button class="btn btn-pri" id="btn-nuevo">' + ic('plus') + 'Nuevo pedido</button>') +
       '<div class="grid g4 mb">' +
       '<div class="card kpi dark"><div class="k-l">Pedidos de hoy</div><div class="k-v">' + num(hoyP.length) + '</div><div class="k-s">' + entHoy + ' entregados · ' + calle + ' en reparto</div></div>' +
       '<div class="card kpi"><div class="k-l"><span class="reddot"></span>Esperando retiro</div><div class="k-v">' + rj.length + '</div><div class="k-s">en ' + Object.keys(porCom).length + ' comercio' + (Object.keys(porCom).length === 1 ? '' : 's') + '</div></div>' +
@@ -402,6 +420,171 @@
     if (p) detallePedido(p.id); else toast('No encontramos el pedido «' + esc(id) + '»');
   }
 
+  /* ---------- Mapa de pedidos: pantalla principal ---------- */
+  var DS = { tab: 'pend', sel: {}, q: '', zonas: true, conf: true, foco: null, mk: {} };
+  var dsCapas = null;
+  function vDespacho() {
+    shell('mapa', '<div class="page-head compact"><div><h1>Mapa de pedidos</h1><p>Lo que escanean los comercios aparece acá. Elegí el cadete de cada pedido y confirmá: recién ahí le aparece en su cuenta.</p></div>' +
+      '<div class="actions"><button class="btn" id="ds-scan">' + ic('scan') + 'Escanear</button><button class="btn" id="ds-nuevo">' + ic('plus') + 'Nuevo pedido</button></div></div>' +
+      '<div class="desp"><div class="desp-map"><div id="map"></div>' +
+      '<div class="map-tools"><label><input type="checkbox" id="ds-tz"' + (DS.zonas ? ' checked' : '') + '>Zonas</label><label><input type="checkbox" id="ds-tc"' + (DS.conf ? ' checked' : '') + '>Confirmados</label></div>' +
+      '<div class="map-key"><span><i class="k-pend"></i>Por confirmar: sigla del comercio (acercá para ver el nombre)</span><span><i class="k-conf"></i>Confirmado, color del cadete</span><span><i class="k-com"></i>Comercio</span></div></div>' +
+      '<aside class="desp-side" id="ds-side"></aside></div>', true);
+    $('#ds-scan').onclick = function () { modalEscaner('Escanear paquete', 'Apuntá al QR de Blittz para abrir el pedido.', abrirPorCodigo); };
+    $('#ds-nuevo').onclick = function () { formPedido(); };
+    $('#ds-tz').onchange = function () { DS.zonas = this.checked; dibujarDespacho(); };
+    $('#ds-tc').onchange = function () { DS.conf = this.checked; dibujarDespacho(); };
+    if (map) { map.remove(); map = null; }
+    if (!window.L) { $('#map').innerHTML = '<div class="empty">No se pudo cargar el mapa (sin conexión).</div>'; return; }
+    map = L.map('map', { zoomControl: true }).setView([-31.418, -64.19], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    var zoomCls = function () { map.getContainer().classList.toggle('z-lo', map.getZoom() < 14); };
+    map.on('zoomend', zoomCls);
+    dibujarDespacho();
+    var pts = porConfirmar().map(function (p) { return [p.dest.lat, p.dest.lng]; });
+    if (pts.length > 1) map.fitBounds(pts, { padding: [50, 50], maxZoom: 14 });
+    zoomCls();
+  }
+  function popupPedido(p) {
+    var c = com(p.comercioId), z = zon(p.zonaId);
+    return '<div class="pp"><div class="pp-c">' + esc(c ? c.nombre : '') + '</div><div class="pp-id">' + p.id + ' · ' + EST[p.estado] + (p.confirmado ? ' · confirmado' : '') + '</div><b>' + esc(p.dest.nombre) + '</b><div>' + esc(p.dest.direccion) + ', ' + esc(p.dest.barrio) + '</div><div class="muted" style="font-size:12px">' + (z ? esc(z.nombre) : 'Fuera de zona') + ' · ' + fdt(p.fecha) + '</div>' +
+      '<label class="pp-l" for="pk-' + p.id + '">Cadete</label><select class="input" id="pk-' + p.id + '" data-pk="' + p.id + '">' + cadOpts(p.cadeteId) + '</select>' +
+      '<div class="pp-b"><button class="btn btn-sm" data-pe="' + p.id + '">' + ic('edit') + 'Editar</button>' + (!p.confirmado ? '<button class="btn btn-sm btn-pri" data-pc="' + p.id + '">' + ic('check') + 'Confirmar</button>' : '') + '</div></div>';
+  }
+  function dibujarDespacho() {
+    var side = $('#ds-side'); if (!side) return;
+    var scroll = $('#ds-list') ? $('#ds-list').scrollTop : 0;
+    var pend = porConfirmar(), conf = DB.pedidos.filter(function (p) { return abierto(p) && p.confirmado; });
+    var navA = $('.nav a[href="#/mapa"]');
+    if (navA) { var bd = $('.badge-red', navA); if (pend.length) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge-red'; navA.appendChild(bd); } bd.textContent = pend.length; } else if (bd) bd.remove(); }
+    var tb = $('.tb-red'); if (tb) tb.innerHTML = pend.length ? '<span class="reddot"></span>' + pend.length + ' por confirmar' : 'Todo confirmado';
+    Object.keys(DS.sel).forEach(function (id) { var p = ped(id); if (!p || !abierto(p) || p.confirmado) delete DS.sel[id]; });
+    var q = DS.q.toLowerCase().trim();
+    var match = function (p) { if (!q) return true; var c = com(p.comercioId); return (p.id + ' ' + p.dest.nombre + ' ' + p.dest.barrio + ' ' + p.dest.direccion + ' ' + (c ? c.nombre : '') + ' ' + cadNom(p.cadeteId)).toLowerCase().indexOf(q) >= 0; };
+    var lista = (DS.tab === 'pend' ? pend : conf).filter(match).sort(function (a, b) { return b.fecha - a.fecha; });
+    var row = function (p) {
+      var z = zon(p.zonaId), sel = !!DS.sel[p.id];
+      return '<div class="ds-row' + (sel ? ' sel' : '') + (DS.foco === p.id ? ' foco' : '') + '" data-row="' + p.id + '">' +
+        (DS.tab === 'pend' ? '<input type="checkbox" class="chk" data-s="' + p.id + '"' + (sel ? ' checked' : '') + ' aria-label="Seleccionar ' + p.id + '">' : '') +
+        '<div class="ds-i"><div class="l1"><span class="id">' + p.id + '</span>' + (DS.tab === 'conf' ? estTag(p.estado) : (!p.visto ? '<span class="pill pill-new">nuevo</span>' : '')) + '</div>' +
+        '<div class="l2">' + esc(p.dest.nombre) + '</div><small>' + esc(p.dest.barrio) + (z ? ' · ' + esc(z.nombre) : '') + ' · ' + ftime(p.fecha) + (p.bultos > 1 ? ' · ' + p.bultos + ' bultos' : '') + '</small></div>' +
+        '<div class="ds-a"><select class="input' + (p.cadeteId ? '' : ' none') + '" data-k="' + p.id + '" aria-label="Cadete de ' + p.id + '">' + cadOpts(p.cadeteId) + '</select><button type="button" class="icon-btn" data-e="' + p.id + '" title="Ver y editar el pedido" aria-label="Editar ' + p.id + '">' + ic('edit') + '</button></div></div>';
+    };
+    var grupos = {}, orden = [];
+    lista.forEach(function (p) { var g = DS.tab === 'pend' ? p.comercioId : (p.cadeteId || '-'); if (!grupos[g]) { grupos[g] = []; orden.push(g); } grupos[g].push(p); });
+    if (DS.tab === 'conf') orden.sort(function (a, b) { return cadNom(a).localeCompare(cadNom(b)); });
+    var listHtml = orden.length ? orden.map(function (g) {
+      var ps = grupos[g], hd;
+      if (DS.tab === 'pend') {
+        var c = com(g), todos = ps.every(function (p) { return DS.sel[p.id]; });
+        hd = '<div class="grp-h"><input type="checkbox" class="chk" data-gs="' + g + '"' + (todos ? ' checked' : '') + ' aria-label="Seleccionar los de ' + esc(c ? c.nombre : '') + '"><span class="reddot"></span><div class="gi"><b>' + esc(c ? c.nombre : 'Comercio') + '</b><small>Retirar en ' + esc(c ? c.direccion : '') + '</small></div><span class="gn">' + ps.length + '</span></div>';
+      } else {
+        var k = cad(g);
+        hd = '<div class="grp-h"><span class="avatar sm" style="background:' + (k ? k.color : '#9CA3AF') + '">' + (k ? iniciales(k.nombre) : '?') + '</span><div class="gi"><b>' + esc(k ? k.nombre : 'Sin cadete') + '</b><small>Los ve en su cuenta</small></div><span class="gn">' + ps.length + '</span></div>';
+      }
+      return '<div class="grp">' + hd + ps.map(row).join('') + '</div>';
+    }).join('') : '<div class="empty">' + ic('check') + '<div>' + (q ? 'Nada coincide con «' + esc(DS.q) + '».' : DS.tab === 'pend' ? 'No hay pedidos por confirmar.<br>Cuando un comercio escanee, aparece acá.' : 'No hay pedidos confirmados en curso.') + '</div></div>';
+    var selIds = Object.keys(DS.sel);
+    var objetivo = (selIds.length ? selIds.map(ped) : pend).filter(function (p) { return p && p.cadeteId; });
+    var sinCad = pend.filter(function (p) { return !p.cadeteId; }).length;
+    var foot = DS.tab !== 'pend' ? '<div class="ds-f"><div class="ds-hint">Si le cambiás el cadete a un pedido confirmado, vuelve a «Por confirmar» y deja de verlo el cadete anterior.</div></div>' :
+      '<div class="ds-f">' + (selIds.length ? '<div class="ds-bulk"><span><b>' + selIds.length + '</b> seleccionado' + (selIds.length > 1 ? 's' : '') + '</span><select class="input" id="ds-bk" aria-label="Asignar los seleccionados">' + cadOpts('', 'Asignar a…') + '</select><button type="button" class="btn btn-sm btn-ghost" id="ds-bx">Quitar</button></div>'
+        : '<div class="ds-hint">' + (sinCad ? '<b>' + sinCad + '</b> sin cadete. ' : '') + 'Tildá varios para asignarlos juntos o elegí el cadete en cada fila.</div>') +
+      '<button type="button" class="btn btn-pri btn-block btn-lg" id="ds-ok"' + (objetivo.length ? '' : ' disabled') + '>' + ic('check') + (objetivo.length ? 'Confirmar ' + objetivo.length + ' pedido' + (objetivo.length > 1 ? 's' : '') + (selIds.length ? ' seleccionado' + (objetivo.length > 1 ? 's' : '') : '') : 'Confirmar') + '</button></div>';
+    side.innerHTML = '<div class="ds-h"><div class="seg"><button type="button" data-tab="pend" class="' + (DS.tab === 'pend' ? 'on' : '') + '">Por confirmar <b>' + pend.length + '</b></button><button type="button" data-tab="conf" class="' + (DS.tab === 'conf' ? 'on' : '') + '">Confirmados en curso <b>' + conf.length + '</b></button></div>' +
+      '<div class="search">' + ic('search') + '<input class="input" id="ds-q" placeholder="Buscar comercio, cliente, barrio o cadete" value="' + esc(DS.q) + '" autocomplete="off"></div></div>' +
+      '<div class="ds-list" id="ds-list">' + listHtml + '</div>' + foot;
+    $('#ds-list').scrollTop = scroll;
+
+    $$('[data-tab]', side).forEach(function (b) { b.onclick = function () { DS.tab = b.dataset.tab; DS.sel = {}; DS.foco = null; dibujarDespacho(); $('#ds-list').scrollTop = 0; }; });
+    var qt; $('#ds-q').oninput = function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { DS.q = v; dibujarDespacho(); var i = $('#ds-q'); i.focus(); i.setSelectionRange(v.length, v.length); }, 220); };
+    $$('[data-s]', side).forEach(function (c) { c.onchange = function () { if (c.checked) DS.sel[c.dataset.s] = 1; else delete DS.sel[c.dataset.s]; dibujarDespacho(); }; });
+    $$('[data-gs]', side).forEach(function (c) { c.onchange = function () { var on = c.checked; pend.filter(function (p) { return p.comercioId === c.dataset.gs && match(p); }).forEach(function (p) { if (on) DS.sel[p.id] = 1; else delete DS.sel[p.id]; }); dibujarDespacho(); }; });
+    $$('[data-k]', side).forEach(function (sl) {
+      sl.onchange = function () {
+        var p = ped(sl.dataset.k), eraConf = p.confirmado;
+        asignar(p, sl.value); save(); dibujarDespacho();
+        if (eraConf && !p.confirmado) toast(p.id + ' volvió a «Por confirmar». Confirmalo para que le aparezca a <b>' + esc(cadNom(p.cadeteId)) + '</b>.', { action: 'Confirmar ahora', ms: 7000, onAction: function () { confirmarPedidos([p]); save(); render(); toast(p.id + ' confirmado a <b>' + esc(cadNom(p.cadeteId)) + '</b>'); } });
+      };
+    });
+    $$('[data-e]', side).forEach(function (b) { b.onclick = function () { detallePedido(b.dataset.e); }; });
+    $$('[data-row]', side).forEach(function (r) {
+      r.onclick = function (e) {
+        if (e.target.closest('input,select,button')) return;
+        enfocar(r.dataset.row, true);
+      };
+    });
+    if ($('#ds-bk')) $('#ds-bk').onchange = function () {
+      var k = this.value; if (!k) return; var n = 0;
+      Object.keys(DS.sel).forEach(function (id) { if (asignar(ped(id), k) || ped(id).cadeteId === k) n++; });
+      save(); dibujarDespacho(); toast(n + ' pedido' + (n > 1 ? 's' : '') + ' para <b>' + esc(cadNom(k)) + '</b>. Falta confirmar.');
+    };
+    if ($('#ds-bx')) $('#ds-bx').onclick = function () { DS.sel = {}; dibujarDespacho(); };
+    if ($('#ds-ok')) $('#ds-ok').onclick = function () { modalConfirmar(objetivo); };
+
+    // Mapa
+    if (!map) return;
+    if (dsCapas) dsCapas.remove();
+    dsCapas = L.layerGroup().addTo(map);
+    DS.mk = {};
+    if (DS.zonas) DB.zonas.forEach(function (z) {
+      L.polygon(z.poly, { color: z.color, weight: 1.5, opacity: .55, fillOpacity: .05, interactive: false }).addTo(dsCapas)
+        .bindTooltip(z.nombre + (z.cadeteId ? ' · ' + cadNom(z.cadeteId).split(' ')[0] : ''), { permanent: true, direction: 'center', className: 'zlabel' });
+    });
+    if (DS.conf) conf.forEach(function (p) {
+      var k = cad(p.cadeteId);
+      DS.mk[p.id] = L.circleMarker([p.dest.lat, p.dest.lng], { radius: 5.5, color: '#fff', weight: 1.5, fillColor: k ? k.color : '#9CA3AF', fillOpacity: .95 }).addTo(dsCapas).bindPopup(popupPedido(p));
+    });
+    var nPorCom = {}; pend.forEach(function (p) { nPorCom[p.comercioId] = (nPorCom[p.comercioId] || 0) + 1; });
+    DB.comercios.forEach(function (c) {
+      var n = nPorCom[c.id] || 0;
+      var icon = L.divIcon({ className: '', html: '<div class="mk-com' + (n ? ' red' : '') + '">' + iniciales(c.nombre) + (n ? '<span class="n">' + n + '</span>' : '') + '</div>', iconSize: [28, 28], iconAnchor: [14, 14] });
+      L.marker([c.lat, c.lng], { icon: icon, zIndexOffset: n ? 800 : 0 }).addTo(dsCapas).bindPopup('<div class="pp"><div class="pp-c" style="color:var(--ink)">Comercio</div><b>' + esc(c.nombre) + '</b><div>' + esc(c.direccion) + '</div><div class="muted" style="font-size:12px;margin-top:4px">' + (n ? n + ' paquete' + (n > 1 ? 's' : '') + ' por confirmar' : 'Sin paquetes por confirmar') + '</div></div>');
+    });
+    pend.forEach(function (p) {
+      var c = com(p.comercioId), k = cad(p.cadeteId);
+      var icon = L.divIcon({ className: '', html: '<div class="pin' + (DS.sel[p.id] ? ' sel' : '') + (DS.foco === p.id ? ' foco' : '') + '"><i style="background:' + (k ? k.color : '#fff') + '"></i><b class="ini">' + iniciales(c ? c.nombre : '?') + '</b><span class="full">' + esc(c ? c.nombre : p.id) + '</span></div>', iconSize: [0, 0], iconAnchor: [0, 0] });
+      var mk = L.marker([p.dest.lat, p.dest.lng], { icon: icon, zIndexOffset: 1000 + (DS.foco === p.id ? 2000 : 0) }).addTo(dsCapas).bindPopup(popupPedido(p), { offset: [0, -6] });
+      mk.on('click', function () { enfocar(p.id, false); });
+      DS.mk[p.id] = mk;
+    });
+    map.off('popupopen').on('popupopen', function (e) {
+      var el = e.popup.getElement();
+      var sl = el.querySelector('[data-pk]');
+      if (sl) sl.onchange = function () { var p = ped(sl.dataset.pk), era = p.confirmado; asignar(p, sl.value); save(); dibujarDespacho(); toast(p.id + ' → <b>' + esc(cadNom(p.cadeteId)) + '</b>' + (era || !p.confirmado ? '. Falta confirmar.' : '')); };
+      var be = el.querySelector('[data-pe]'); if (be) be.onclick = function () { detallePedido(be.dataset.pe); };
+      var bc = el.querySelector('[data-pc]'); if (bc) bc.onclick = function () {
+        var p = ped(bc.dataset.pc);
+        if (!p.cadeteId) { toast('Elegí un cadete primero'); return; }
+        confirmarPedidos([p]); save(); map.closePopup(); dibujarDespacho(); toast(p.id + ' confirmado: ya le aparece a <b>' + esc(cadNom(p.cadeteId)) + '</b>');
+      };
+    });
+  }
+  function enfocar(id, desdeLista) {
+    DS.foco = id;
+    $$('.ds-row').forEach(function (r) { r.classList.toggle('foco', r.dataset.row === id); });
+    var r = $('.ds-row[data-row="' + id + '"]'); if (r && !desdeLista) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    var mk = DS.mk[id];
+    if (mk && desdeLista && map) { map.setView(mk.getLatLng(), Math.max(map.getZoom(), 14), { animate: true }); setTimeout(function () { mk.openPopup(); }, 260); }
+    if (desdeLista && window.innerWidth <= 960) $('.desp-map').scrollIntoView({ behavior: 'smooth' });
+  }
+  function modalConfirmar(list) {
+    var por = {}, orden = [];
+    list.forEach(function (p) { if (!por[p.cadeteId]) { por[p.cadeteId] = []; orden.push(p.cadeteId); } por[p.cadeteId].push(p); });
+    var sinCad = porConfirmar().filter(function (p) { return !p.cadeteId; }).length;
+    var m = modal('Confirmar asignación', '<p style="margin-top:0">Apenas confirmes, cada cadete ve estos pedidos en su cuenta.</p><div class="conf-list">' + orden.map(function (kid) {
+      var k = cad(kid), coms = [];
+      por[kid].forEach(function (p) { var n = com(p.comercioId).nombre; if (coms.indexOf(n) < 0) coms.push(n); });
+      return '<div class="conf-row"><span class="avatar sm" style="background:' + k.color + '">' + iniciales(k.nombre) + '</span><div style="flex:1;min-width:0"><b>' + esc(k.nombre) + '</b><small>Retira en ' + esc(coms.join(', ')) + '</small></div><b class="cn">' + por[kid].length + '</b></div>';
+    }).join('') + '</div>' + (sinCad ? '<p class="muted" style="font-size:13px;margin:12px 0 0">' + sinCad + ' pedido' + (sinCad > 1 ? 's' : '') + ' sin cadete quedan en «Por confirmar».</p>' : ''),
+      '<button class="btn" data-close>Volver</button><button class="btn btn-pri" id="cf-go">' + ic('check') + 'Confirmar y enviar a ' + (orden.length > 1 ? 'los ' + orden.length + ' cadetes' : 'el cadete') + '</button>');
+    $('#cf-go', m).onclick = function () {
+      var snap = list.map(function (p) { return JSON.stringify(p); });
+      var n = confirmarPedidos(list); DS.sel = {}; save(); closeModal(); render();
+      toast(n + ' pedido' + (n > 1 ? 's' : '') + ' confirmado' + (n > 1 ? 's' : '') + '. Ya les aparece' + (n > 1 ? 'n' : '') + ' a ' + (orden.length > 1 ? orden.length + ' cadetes' : esc(cadNom(orden[0]))) + '.', { action: 'Deshacer', ms: 7000, onAction: function () { restaurar(snap); } });
+    };
+  }
+
   /* ---------- Pedidos ---------- */
   var PF = { rango: 'mes', q: '', comercio: '', cadete: '', estado: '', zona: '', page: 0, sel: {} };
   function filtrarPedidos(f) {
@@ -439,7 +622,7 @@
       '<div class="f"><label for="fz">Zona</label><select class="input" id="fz">' + opts(DB.zonas, PF.zona, 'Todas') + '</select></div>' +
       '<div class="f"><label for="fe">Estado</label><select class="input" id="fe"><option value="">Todos</option>' + Object.keys(EST).map(function (k) { return '<option value="' + k + '"' + (PF.estado === k ? ' selected' : '') + '>' + EST[k] + '</option>'; }).join('') + '</select></div>' +
       '</div><div class="sumbar"><span><b>' + num(list.length) + '</b> envíos</span><span>Total: <b>' + money(tot) + '</b></span><span>Promedio por envío: <b>' + money(fact.length ? tot / fact.length : 0) + '</b></span><span>Entregados: <b>' + (list.length ? Math.round(ent / list.length * 100) : 0) + '%</b></span>' + (rjN ? '<span><span class="reddot"></span> <b>' + rjN + '</b> esperando retiro</span>' : '') + (PF.comercio || PF.cadete || PF.estado || PF.zona || PF.q ? '<button class="btn btn-sm btn-ghost" id="limpiar" style="margin-left:auto">Limpiar filtros</button>' : '') + '</div></div>' +
-      '<div class="card">' + (nSel ? '<div class="bulk"><b>' + nSel + ' seleccionado' + (nSel > 1 ? 's' : '') + '</b><select class="input" id="bk-cad"><option value="">Asignar a cadete…</option>' + DB.cadetes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nombre) + '</option>'; }).join('') + '</select><select class="input" id="bk-est"><option value="">Cambiar estado…</option>' + Object.keys(EST).map(function (k) { return '<option value="' + k + '">' + EST[k] + '</option>'; }).join('') + '</select><button class="btn btn-sm btn-ghost" style="color:#fff" id="bk-x">Quitar selección</button></div>' : '') +
+      '<div class="card">' + (nSel ? '<div class="bulk"><b>' + nSel + ' seleccionado' + (nSel > 1 ? 's' : '') + '</b><select class="input" id="bk-cad"><option value="">Asignar a cadete…</option>' + activos().map(function (c) { return '<option value="' + c.id + '">' + esc(c.nombre) + '</option>'; }).join('') + '</select><select class="input" id="bk-est"><option value="">Cambiar estado…</option>' + Object.keys(EST).map(function (k) { return '<option value="' + k + '">' + EST[k] + '</option>'; }).join('') + '</select><button class="btn btn-sm btn-pri" id="bk-conf">' + ic('check') + 'Confirmar a sus cadetes</button><button class="btn btn-sm btn-ghost" id="bk-x">Quitar selección</button></div>' : '') +
       '<div class="tbl-wrap"><table class="tbl resp"><thead><tr><th><input type="checkbox" class="chk" id="chk-all" aria-label="Seleccionar página"></th><th>ID</th><th>Fecha</th><th>Venta ML</th><th>Comercio</th><th>Destinatario</th><th>Zona</th><th>Asignado a</th><th>Cerró</th><th>Estado</th><th class="r">Unit.</th><th class="r">Total</th></tr></thead><tbody>' +
       (slice.length ? slice.map(function (p) {
         var c = com(p.comercioId), z = zon(p.zonaId), red = p.estado === 'escaneado';
@@ -447,7 +630,7 @@
           '<td data-l="ID"><span class="id">' + (red ? '<span class="reddot" style="margin-right:7px;width:9px;height:9px"></span>' : '') + p.id + '</span>' + (red && !p.visto ? ' <span class="pill pill-new">nuevo</span>' : '') + '</td>' +
           '<td data-l="Fecha">' + fdate(p.fecha) + '<span class="sub">' + ftime(p.fecha) + '</span></td><td data-l="Venta ML" class="tnum">' + p.ventaML + '</td>' +
           '<td data-l="Comercio">' + esc(c ? c.nombre : '') + '</td><td data-l="Destinatario">' + esc(p.dest.nombre) + '<span class="sub">' + esc(p.dest.barrio) + '</span></td>' +
-          '<td data-l="Zona">' + esc(z ? z.nombre : '—') + '</td><td data-l="Asignado a">' + cadTag(p.cadeteId) + '</td><td data-l="Cerró">' + (p.cerradoPor ? cadTag(p.cerradoPor) : '<span class="muted">—</span>') + '</td>' +
+          '<td data-l="Zona">' + esc(z ? z.nombre : '—') + '</td><td data-l="Asignado a">' + asigTag(p) + '</td><td data-l="Cerró">' + (p.cerradoPor ? cadTag(p.cerradoPor) : '<span class="muted">—</span>') + '</td>' +
           '<td data-l="Estado">' + estTag(p.estado) + '</td><td data-l="Unitario" class="r">' + money(p.costoUnit) + '</td><td data-l="Total" class="r"><b>' + money(p.total) + '</b>' + (p.bultos > 1 ? '<span class="sub">' + p.bultos + ' bultos</span>' : '') + '</td></tr>';
       }).join('') : '<tr><td colspan="12" class="nolab"><div class="empty">No hay pedidos con esos filtros.</div></td></tr>') +
       '</tbody></table></div><div class="pager"><span>Mostrando ' + (list.length ? PF.page * per + 1 : 0) + '–' + Math.min(list.length, PF.page * per + per) + ' de ' + num(list.length) + '</span><div class="btns"><button class="btn btn-sm" id="pg-prev"' + (PF.page ? '' : ' disabled') + '>Anterior</button><button class="btn btn-sm" id="pg-next"' + (PF.page < pages - 1 ? '' : ' disabled') + '>Siguiente</button></div></div></div>');
@@ -469,19 +652,43 @@
     $('#chk-all').onchange = function () { var on = this.checked; slice.forEach(function (p) { if (on) PF.sel[p.id] = 1; else delete PF.sel[p.id]; }); vPedidos(); };
     if (nSel) {
       $('#bk-x').onclick = function () { PF.sel = {}; vPedidos(); };
-      $('#bk-cad').onchange = function () { var k = this.value; if (!k) return; Object.keys(PF.sel).forEach(function (id) { asignar(ped(id), k); }); var n = nSel; PF.sel = {}; save(); vPedidos(); toast(n + ' pedidos asignados a <b>' + esc(cad(k).nombre) + '</b>'); };
+      $('#bk-cad').onchange = function () {
+        var k = this.value; if (!k) return; var ids = Object.keys(PF.sel);
+        ids.forEach(function (id) { asignar(ped(id), k); }); PF.sel = {}; save(); vPedidos();
+        toast(ids.length + ' pedido' + (ids.length > 1 ? 's' : '') + ' asignado' + (ids.length > 1 ? 's' : '') + ' a <b>' + esc(cad(k).nombre) + '</b>. Falta confirmar para que los vea.', { action: 'Confirmar', ms: 7000, onAction: function () { confirmarPedidos(ids.map(ped).filter(Boolean)); save(); render(); toast('Confirmado: ya le aparecen a <b>' + esc(cad(k).nombre) + '</b>'); } });
+      };
+      $('#bk-conf').onclick = function () {
+        var list = Object.keys(PF.sel).map(ped).filter(function (p) { return p && abierto(p) && p.cadeteId && !p.confirmado; });
+        PF.sel = {}; confirmarPedidos(list); save(); vPedidos();
+        toast(list.length ? list.length + ' pedido' + (list.length > 1 ? 's' : '') + ' confirmado' + (list.length > 1 ? 's' : '') + ': ya les aparecen a sus cadetes' : 'Entre los seleccionados no había pedidos por confirmar');
+      };
       $('#bk-est').onchange = function () { var e = this.value; if (!e) return; Object.keys(PF.sel).forEach(function (id) { cambiarEstado(ped(id), e, 'admin'); }); var n = nSel; PF.sel = {}; save(); vPedidos(); toast(n + ' pedidos pasaron a <b>' + EST[e] + '</b>'); };
     }
   }
 
+  /* Asignar deja el pedido «sin confirmar»: el cadete recién lo ve cuando se confirma */
   function asignar(p, cid) {
-    if (!p || p.cadeteId === cid) return;
-    var antes = cad(p.cadeteId);
-    if (!p.asignadoInicial) p.asignadoInicial = p.cadeteId;
+    cid = cid || null;
+    if (!p || p.cadeteId === cid) return false;
+    if (abierto(p)) { p.cadeteId = cid; p.confirmado = false; return true; }
     p.log = p.log || [];
-    p.log.push({ t: Date.now(), txt: 'Reasignado de ' + (antes ? antes.nombre : 'sin asignar') + ' a ' + cad(cid).nombre });
-    p.cadeteId = cid;
-    if (!p.asignadoEn) p.asignadoEn = Date.now();
+    p.log.push({ t: Date.now(), txt: 'Cadete cambiado de ' + cadNom(p.cadeteId) + ' a ' + cadNom(cid) });
+    p.cadeteId = cid; return true;
+  }
+  function confirmarPedidos(list) {
+    var t = Date.now(), n = 0;
+    list.forEach(function (p) {
+      if (!p || !p.cadeteId || p.confirmado) return;
+      p.log = p.log || [];
+      if (p.cadeteConf && p.cadeteConf !== p.cadeteId) {
+        if (!p.asignadoInicial) p.asignadoInicial = p.cadeteConf;
+        p.log.push({ t: t, txt: 'Reasignado de ' + cadNom(p.cadeteConf) + ' a ' + cadNom(p.cadeteId) });
+      }
+      p.confirmado = true; p.cadeteConf = p.cadeteId; p.confirmadoEn = t; p.visto = true;
+      if (!p.asignadoEn) p.asignadoEn = t;
+      n++;
+    });
+    return n;
   }
   function cambiarEstado(p, e, quien, extra) {
     var t = Date.now(); extra = extra || {};
@@ -501,7 +708,7 @@
     var c = com(p.comercioId), ev = [];
     ev.push({ t: p.escaneadoEn || p.fecha, txt: 'Escaneado por <b>' + esc(c ? c.nombre : 'comercio') + '</b>', cls: 'red' });
     if (p.retiradoEn) ev.push({ t: p.retiradoEn, txt: 'Retirado del comercio, en depósito Blittz' });
-    if (p.asignadoEn) { var ai = cad(p.asignadoInicial || p.cadeteId), z = zon(p.zonaId); ev.push({ t: p.asignadoEn, txt: 'Asignado a <b>' + esc(ai ? ai.nombre : '—') + '</b>' + (z ? ' (' + esc(z.nombre) + ')' : '') }); }
+    if (p.asignadoEn) { var ai = cad(p.asignadoInicial || p.cadeteConf || p.cadeteId), z = zon(p.zonaId); ev.push({ t: p.asignadoEn, txt: 'Asignado a <b>' + esc(ai ? ai.nombre : '—') + '</b>' + (z ? ' (' + esc(z.nombre) + ')' : '') }); }
     (p.log || []).forEach(function (l) { ev.push({ t: l.t, txt: esc(l.txt), cls: 'warn' }); });
     if (p.salioEn) ev.push({ t: p.salioEn, txt: 'Salió a reparto con ' + esc((cad(p.cadeteId) || {}).nombre || '') });
     if (p.entregadoEn) ev.push({ t: p.entregadoEn, txt: 'Entregado por <b>' + esc((cad(p.cerradoPor) || {}).nombre || '') + '</b> · recibió: ' + esc(p.recibio || 'Titular'), cls: 'ok' });
@@ -510,37 +717,81 @@
     return '<ul class="timeline">' + ev.map(function (e) { return '<li class="' + (e.cls || '') + '"><time>' + fdt(e.t) + '</time>' + e.txt + '</li>'; }).join('') + '</ul>';
   }
 
-  function detallePedido(id, opts) {
-    opts = opts || {};
+  function detallePedido(id) {
     var p = ped(id); if (!p) return;
-    if (p.estado === 'escaneado' && !p.visto && sesion.rol === 'admin') { p.visto = true; save(); }
-    var c = com(p.comercioId), z = zon(p.zonaId), k = cad(p.cadeteId);
     var admin = sesion.rol === 'admin';
+    if (p.estado === 'escaneado' && !p.visto && admin) { p.visto = true; save(); }
+    var c = com(p.comercioId), z = zon(p.zonaId), k = cad(p.cadeteId), ini = cad(p.asignadoInicial);
+    var conf = p.confirmado && k;
+    var estAsig = !admin || !abierto(p) ? '' : '<div class="asig-st ' + (conf ? 'ok' : 'pend') + '">' + (conf ? ic('check') + '<span>Confirmado: le aparece a <b>' + esc(k.nombre) + '</b> en su cuenta.</span>' : ic('alert') + '<span>' + (k ? 'Sin confirmar: <b>' + esc(k.nombre) + '</b> todavía no lo ve.' : 'Todavía no tiene cadete.') + '</span>') + '</div>';
     var body = '<div class="ped"><div><div class="qr-box"><div class="qr">' + qrSvg(qrTexto(p)) + '</div><div class="pid">' + p.id + '</div><div class="muted" style="font-size:12.5px">QR propio del pedido</div>' +
       '<button class="btn btn-sm btn-block" style="margin-top:10px" id="pd-print">' + ic('print') + 'Imprimir etiqueta</button></div>' +
-      (k ? '<div class="assigned-box"><span class="avatar" style="background:' + k.color + '">' + iniciales(k.nombre) + '</span><div><div class="muted" style="font-size:12px">Asignado a</div><b>' + esc(k.nombre) + '</b>' + (p.asignadoInicial && p.asignadoInicial !== p.cadeteId ? '<div class="muted" style="font-size:12px">Antes: ' + esc(cad(p.asignadoInicial).nombre) + '</div>' : '') + '</div></div>' : '') +
-      '</div><div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + estTag(p.estado) + (p.intento > 1 ? '<span class="pill">Intento ' + p.intento + '</span>' : '') + '<span class="pill">' + esc(z ? z.nombre : 'Sin zona') + '</span></div>' +
-      '<dl class="dl"><div><dt>N.º de venta ML</dt><dd class="tnum">' + p.ventaML + '</dd></div><div><dt>Fecha de ingreso</dt><dd>' + fdt(p.fecha) + '</dd></div>' +
-      '<div><dt>Comercio</dt><dd>' + esc(c ? c.nombre : '') + '</dd></div><div><dt>Cerró el pedido</dt><dd>' + (p.cerradoPor ? esc(cad(p.cerradoPor).nombre) : '—') + '</dd></div>' +
+      (k ? '<div class="assigned-box"><span class="avatar" style="background:' + k.color + '">' + iniciales(k.nombre) + '</span><div><div class="muted" style="font-size:12px">Cadete</div><b>' + esc(k.nombre) + '</b>' + (ini && ini.id !== p.cadeteId ? '<div class="muted" style="font-size:12px">Antes: ' + esc(ini.nombre) + '</div>' : '') + '</div></div>' : '') +
+      '</div><div>' + estAsig + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' + estTag(p.estado) + (p.intento > 1 ? '<span class="pill">Intento ' + p.intento + '</span>' : '') + '<span class="pill">' + esc(z ? z.nombre : 'Sin zona') + '</span></div>' +
+      '<dl class="dl"><div><dt>Comercio</dt><dd><b>' + esc(c ? c.nombre : '') + '</b></dd></div><div><dt>N.º de venta ML</dt><dd class="tnum">' + p.ventaML + '</dd></div>' +
+      '<div><dt>Fecha de ingreso</dt><dd>' + fdt(p.fecha) + '</dd></div><div><dt>Cerró el pedido</dt><dd>' + (p.cerradoPor ? esc(cadNom(p.cerradoPor)) : '—') + '</dd></div>' +
       '<div><dt>Destinatario</dt><dd>' + esc(p.dest.nombre) + '</dd></div><div><dt>Teléfono</dt><dd><a href="tel:' + p.dest.tel.replace(/\D/g, '') + '">' + esc(p.dest.tel) + '</a></dd></div>' +
-      '<div class="full"><dt>Dirección</dt><dd>' + esc(p.dest.direccion) + ', ' + esc(p.dest.barrio) + ', Córdoba · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + p.dest.lat + ',' + p.dest.lng + '">Ver en el mapa</a></dd></div>' +
+      '<div class="full"><dt>Dirección</dt><dd>' + esc(p.dest.direccion) + ', ' + esc(p.dest.barrio) + ', Córdoba · <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + p.dest.lat + ',' + p.dest.lng + '">Ver en Google Maps</a></dd></div>' +
       (p.dest.notas ? '<div class="full"><dt>Notas</dt><dd>' + esc(p.dest.notas) + '</dd></div>' : '') +
       '<div><dt>Costo unitario</dt><dd>' + money(p.costoUnit) + '</dd></div><div><dt>Costo total</dt><dd><b>' + money(p.total) + '</b>' + (p.bultos > 1 ? ' (' + p.bultos + ' bultos)' : '') + '</dd></div></dl>' +
-      (admin ? '<div class="row2" style="margin-top:18px"><div class="field"><label for="pd-cad">Asignado a</label><select class="input" id="pd-cad">' + DB.cadetes.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.cadeteId ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select></div>' +
+      (admin ? '<div class="row2" style="margin-top:18px"><div class="field"><label for="pd-cad">Cadete</label><select class="input" id="pd-cad">' + cadOpts(p.cadeteId) + '</select></div>' +
         '<div class="field"><label for="pd-est">Estado</label><select class="input" id="pd-est">' + Object.keys(EST).map(function (e) { return '<option value="' + e + '"' + (e === p.estado ? ' selected' : '') + '>' + EST[e] + '</option>'; }).join('') + '</select></div></div>' : '') +
       '<div class="section-t">Recorrido del paquete</div>' + timeline(p) + '</div></div>';
-    var m = modal('Pedido ' + p.id, body, admin ? '<button class="btn btn-danger" id="pd-del">' + ic('trash') + 'Eliminar</button><span style="flex:1"></span><button class="btn" data-close>Cerrar</button>' : '<button class="btn" data-close>Cerrar</button>', 'lg');
+    var foot = admin ? '<button class="btn btn-danger" id="pd-del" aria-label="Eliminar pedido">' + ic('trash') + '</button><button class="btn" id="pd-edit">' + ic('edit') + 'Editar datos</button><span style="flex:1"></span><button class="btn" id="pd-save">Guardar</button>' + (abierto(p) ? '<button class="btn btn-pri" id="pd-conf">' + ic('check') + 'Confirmar al cadete</button>' : '') : '<button class="btn" data-close>Cerrar</button>';
+    var m = modal('Pedido ' + p.id + (c ? ' · ' + esc(c.nombre) : ''), body, foot, 'lg');
     $('#pd-print', m).onclick = function () { imprimirEtiqueta([p]); };
-    if (admin) {
-      $('#pd-cad', m).onchange = function () { asignar(p, this.value); save(); toast('Asignado a <b>' + esc(cad(this.value).nombre) + '</b>'); detallePedido(id); render(true); };
-      $('#pd-est', m).onchange = function () { cambiarEstado(p, this.value, 'admin'); save(); toast('Estado: <b>' + EST[p.estado] + '</b>'); detallePedido(id); render(true); };
-      $('#pd-del', m).onclick = function () {
-        confirmar('Se borra el pedido <b>' + p.id + '</b> y deja de figurar en la cuenta de ' + esc(c.nombre) + '. Si solo no hay que cobrarlo, mejor pasalo a «Anulado».', 'Eliminar', function () {
-          var i = DB.pedidos.indexOf(p), copia = JSON.stringify(p); DB.pedidos.splice(i, 1); save(); render();
-          toast('Pedido ' + p.id + ' eliminado', { action: 'Deshacer', onAction: function () { DB.pedidos.splice(i, 0, JSON.parse(copia)); save(); render(); } });
-        });
-      };
-    }
+    if (!admin) return;
+    var aplicar = function () {
+      var cambio = asignar(p, $('#pd-cad', m).value);
+      var e = $('#pd-est', m).value; if (e !== p.estado) cambiarEstado(p, e, 'admin');
+      return cambio;
+    };
+    $('#pd-save', m).onclick = function () {
+      var cambio = aplicar(); save(); closeModal(); render();
+      if (cambio && abierto(p) && p.cadeteId) toast('Guardado. Falta confirmar para que le aparezca a <b>' + esc(cadNom(p.cadeteId)) + '</b>.', { action: 'Confirmar', ms: 7000, onAction: function () { confirmarPedidos([p]); save(); render(); toast(p.id + ' confirmado a <b>' + esc(cadNom(p.cadeteId)) + '</b>'); } });
+      else toast('Cambios guardados');
+    };
+    if ($('#pd-conf', m)) $('#pd-conf', m).onclick = function () {
+      aplicar();
+      if (!p.cadeteId) { save(); toast('Elegí un cadete para poder confirmar'); $('#pd-cad', m).focus(); return; }
+      var yaEstaba = p.confirmado; confirmarPedidos([p]); save(); closeModal(); render();
+      toast(yaEstaba ? p.id + ' ya estaba confirmado a <b>' + esc(cadNom(p.cadeteId)) + '</b>' : p.id + ' confirmado: ya le aparece a <b>' + esc(cadNom(p.cadeteId)) + '</b>');
+    };
+    $('#pd-edit', m).onclick = function () { formEditarPedido(p); };
+    $('#pd-del', m).onclick = function () {
+      confirmar('Se borra el pedido <b>' + p.id + '</b> y deja de figurar en la cuenta de ' + esc(c ? c.nombre : 'el comercio') + '. Si solo no hay que cobrarlo, mejor pasalo a «Anulado».', 'Eliminar', function () {
+        var i = DB.pedidos.indexOf(p), copia = JSON.stringify(p); DB.pedidos.splice(i, 1); save(); render();
+        toast('Pedido ' + p.id + ' eliminado', { action: 'Deshacer', onAction: function () { DB.pedidos.splice(i, 0, JSON.parse(copia)); save(); render(); } });
+      });
+    };
+  }
+
+  function formEditarPedido(p) {
+    var d = p.dest;
+    var m = modal('Editar ' + p.id, '<form id="fe">' +
+      '<div class="row2"><div class="field"><label for="fe-c">Comercio</label><select class="input" id="fe-c">' + DB.comercios.map(function (c) { return '<option value="' + c.id + '"' + (c.id === p.comercioId ? ' selected' : '') + '>' + esc(c.nombre) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="fe-v">N.º de venta ML</label><input class="input" id="fe-v" required inputmode="numeric" value="' + esc(p.ventaML) + '"></div></div>' +
+      '<div class="row2"><div class="field"><label for="fe-n">Destinatario</label><input class="input" id="fe-n" required value="' + esc(d.nombre) + '"></div><div class="field"><label for="fe-t">Teléfono</label><input class="input" id="fe-t" type="tel" value="' + esc(d.tel) + '"></div></div>' +
+      '<div class="row2"><div class="field"><label for="fe-d">Dirección</label><input class="input" id="fe-d" required value="' + esc(d.direccion) + '"></div><div class="field"><label for="fe-ba">Barrio</label><select class="input" id="fe-ba">' + BARRIOS().map(function (x) { return '<option value="' + esc(x.b) + '"' + (x.b === d.barrio ? ' selected' : '') + '>' + esc(x.b) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="row2"><div class="field"><label for="fe-b">Bultos</label><input class="input" id="fe-b" type="number" min="1" max="20" value="' + p.bultos + '"></div><div class="field"><label for="fe-no">Notas para el cadete</label><input class="input" id="fe-no" value="' + esc(d.notas || '') + '"></div></div>' +
+      '<p class="muted" style="font-size:12.5px;margin:0">Si cambiás el barrio, el pedido pasa a la zona que corresponde y se recalcula el costo.</p></form>',
+      '<button class="btn" id="fe-back">Volver</button><span style="flex:1"></span><button class="btn btn-pri" id="fe-ok">Guardar cambios</button>');
+    $('#fe-back', m).onclick = function () { detallePedido(p.id); };
+    $('#fe-ok', m).onclick = function () {
+      if (!$('#fe', m).reportValidity()) return;
+      var b = $('#fe-ba', m).value, x = BARRIOS().filter(function (y) { return y.b === b; })[0];
+      var cId = $('#fe-c', m).value, bultos = Math.max(1, +$('#fe-b', m).value || 1);
+      var recalcular = cId !== p.comercioId || b !== d.barrio || bultos !== p.bultos;
+      p.comercioId = cId; p.ventaML = $('#fe-v', m).value.trim(); p.bultos = bultos;
+      d.nombre = $('#fe-n', m).value.trim(); d.tel = $('#fe-t', m).value.trim() || '—'; d.direccion = $('#fe-d', m).value.trim(); d.notas = $('#fe-no', m).value.trim();
+      if (b !== d.barrio && x) {
+        d.barrio = b; var pt = B.puntoEnZona(x.z, Math.random); d.lat = pt[0]; d.lng = pt[1];
+        if (p.zonaId !== x.z.id) { p.zonaId = x.z.id; if (abierto(p) && !p.confirmado && x.z.cadeteId) p.cadeteId = x.z.cadeteId; }
+      }
+      if (recalcular) { p.costoUnit = B.costoUnit(DB, com(p.comercioId), zon(p.zonaId)); p.total = p.costoUnit * p.bultos; }
+      p.log = p.log || []; p.log.push({ t: Date.now(), txt: 'Datos del pedido editados' });
+      save(); toast('Datos de ' + p.id + ' guardados'); detallePedido(p.id); render(true);
+    };
   }
 
   function imprimirEtiqueta(list) {
@@ -574,7 +825,7 @@
     var info = function () {
       var b = $('#fp-ba', m).value, x = BARRIOS().filter(function (y) { return y.b === b; })[0];
       var cm = com(comercioFijo || $('#fp-c', m).value), bultos = +$('#fp-b', m).value || 1;
-      if (x) { var u = B.costoUnit(DB, cm, x.z); $('#fp-info', m).innerHTML = 'Zona <b>' + esc(x.z.nombre) + '</b> · se asigna a <b>' + esc(cad(x.z.cadeteId).nombre) + '</b> · ' + money(u) + ' por envío' + (bultos > 1 ? ' × ' + bultos + ' = <b>' + money(u * bultos) + '</b>' : ''); }
+      if (x) { var u = B.costoUnit(DB, cm, x.z); $('#fp-info', m).innerHTML = 'Zona <b>' + esc(x.z.nombre) + '</b> · cadete sugerido: <b>' + esc(cadNom(x.z.cadeteId)) + '</b> · ' + money(u) + ' por envío' + (bultos > 1 ? ' × ' + bultos + ' = <b>' + money(u * bultos) + '</b>' : ''); }
     };
     info();
     ['#fp-ba', '#fp-b', '#fp-c'].forEach(function (s) { var el = $(s, m); if (el) el.onchange = el.oninput = info; });
@@ -587,7 +838,7 @@
       DB.seq++;
       var p = { id: 'BL-' + DB.seq, ventaML: $('#fp-v', m).value.trim(), comercioId: cm.id, fecha: t, escaneadoEn: t,
         dest: { nombre: $('#fp-n', m).value.trim(), tel: $('#fp-t', m).value.trim() || '—', direccion: $('#fp-d', m).value.trim(), barrio: b, notas: $('#fp-no', m).value.trim(), lat: pt[0], lng: pt[1] },
-        zonaId: z.id, cadeteId: z.cadeteId, bultos: bultos, costoUnit: unit, total: unit * bultos, estado: 'escaneado', visto: !comercioFijo, log: [] };
+        zonaId: z.id, cadeteId: z.cadeteId, bultos: bultos, costoUnit: unit, total: unit * bultos, estado: 'escaneado', visto: !comercioFijo, confirmado: false, log: [] };
       DB.pedidos.push(p); save(); closeModal();
       if (onDone) onDone(p); else { toast('Pedido <b>' + p.id + '</b> cargado'); render(); detallePedido(p.id); }
     };
@@ -597,7 +848,7 @@
   var MAPA = { dia: 'hoy', soloPend: true };
   var map = null, drawing = null;
   function vMapa() {
-    shell('mapa', head('Mapa y zonas', 'Dibujá zonas sobre el mapa. Cada pedido se asigna solo al cadete de la zona donde cae la dirección.', '<button class="btn" id="mz-re">' + ic('refresh') + 'Reasignar pendientes por zona</button><button class="btn btn-pri" id="mz-new">' + ic('draw') + 'Dibujar zona</button>') +
+    shell('zonas', head('Zonas', 'Dibujá zonas sobre el mapa. Cada pedido nuevo trae como sugerido al cadete de la zona donde cae la dirección.', '<button class="btn" id="mz-re">' + ic('refresh') + 'Reasignar pendientes por zona</button><button class="btn btn-pri" id="mz-new">' + ic('draw') + 'Dibujar zona</button>') +
       '<div class="map-wrap"><div><div style="position:relative"><div id="map"></div></div><div class="map-legend" id="legend"></div></div>' +
       '<div class="card"><div class="card-h"><h3>Zonas</h3><select class="input" id="mz-dia" style="width:auto;min-height:34px;padding:5px 9px"><option value="hoy">Pedidos de hoy</option><option value="pend">Todo lo pendiente</option><option value="ayer">Ayer</option></select></div><div class="zlist" id="zlist"></div></div></div>');
     $('#mz-dia').value = MAPA.dia;
@@ -609,9 +860,9 @@
         if (['escaneado', 'en_deposito', 'en_camino'].indexOf(p.estado) < 0) return;
         var z = B.zonaDePunto(DB, p.dest.lat, p.dest.lng); if (!z) return;
         if (p.zonaId !== z.id) { p.zonaId = z.id; }
-        if (p.cadeteId !== z.cadeteId) { asignar(p, z.cadeteId); n++; }
+        if (z.cadeteId && p.cadeteId !== z.cadeteId) { asignar(p, z.cadeteId); n++; }
       });
-      save(); dibujarMapa(); toast(n ? n + ' pedidos reasignados según las zonas' : 'Todo ya estaba asignado según las zonas');
+      save(); dibujarMapa(); toast(n ? n + ' pedidos reasignados según las zonas. Falta confirmarlos en el mapa de pedidos.' : 'Todo ya estaba asignado según las zonas', n ? { action: 'Ir al mapa', ms: 7000, onAction: function () { location.hash = '#/mapa'; } } : {});
     };
     if (map) { map.remove(); map = null; }
     if (!window.L) { $('#map').innerHTML = '<div class="empty">No se pudo cargar el mapa (sin conexión).</div>'; return; }
@@ -652,17 +903,17 @@
     });
     map.off('popupopen').on('popupopen', function (e) { var a = e.popup.getElement().querySelector('[data-open]'); if (a) a.onclick = function (ev) { ev.preventDefault(); detallePedido(a.dataset.open); }; });
 
-    $('#legend').innerHTML = DB.cadetes.map(function (k) { var n = lista.filter(function (p) { return p.cadeteId === k.id && p.estado !== 'escaneado'; }).length; return '<span class="cad"><i style="background:' + k.color + '"></i>' + esc(k.nombre) + ' (' + n + ')</span>'; }).join('') + '<span class="cad"><span class="reddot" style="width:9px;height:9px"></span>Comercio con paquetes para retirar</span>';
+    $('#legend').innerHTML = activos().map(function (k) { var n = lista.filter(function (p) { return p.cadeteId === k.id && p.estado !== 'escaneado'; }).length; return '<span class="cad"><i style="background:' + k.color + '"></i>' + esc(k.nombre) + ' (' + n + ')</span>'; }).join('') + '<span class="cad"><span class="reddot" style="width:9px;height:9px"></span>Comercio con paquetes para retirar</span>';
     $('#zlist').innerHTML = DB.zonas.map(function (z) {
       var n = lista.filter(function (p) { return p.zonaId === z.id; }).length;
       return '<div class="zitem" data-z="' + z.id + '"><div class="zh"><span class="sw" style="background:' + z.color + '"></span><b>' + esc(z.nombre) + '</b><span class="pill">' + n + ' ped.</span></div>' +
-        '<div class="zm"><select class="input" data-zc aria-label="Cadete de la zona">' + DB.cadetes.map(function (k) { return '<option value="' + k.id + '"' + (k.id === z.cadeteId ? ' selected' : '') + '>' + esc(k.nombre) + '</option>'; }).join('') + '</select><input class="input" type="number" step="50" min="0" value="' + z.precio + '" data-zp aria-label="Precio base de la zona"></div>' +
+        '<div class="zm"><select class="input" data-zc aria-label="Cadete de la zona">' + cadOpts(z.cadeteId) + '</select><input class="input" type="number" step="50" min="0" value="' + z.precio + '" data-zp aria-label="Precio base de la zona"></div>' +
         '<div class="muted" style="font-size:12px;margin-top:6px">' + esc(z.barrios.slice(0, 5).join(', ')) + (z.barrios.length > 5 ? '…' : '') + '</div>' +
         '<div class="zb"><button class="btn btn-sm" data-zf>Ver</button><button class="btn btn-sm" data-ze>' + ic('edit') + 'Editar forma</button><button class="btn btn-sm" data-zn>Renombrar</button><button class="btn btn-sm btn-ghost" data-zd aria-label="Eliminar zona">' + ic('trash') + '</button></div></div>';
     }).join('');
     $$('#zlist [data-z]').forEach(function (el) {
       var z = zon(el.dataset.z);
-      $('[data-zc]', el).onchange = function () { z.cadeteId = this.value; save(); dibujarMapa(); toast('Zona ' + esc(z.nombre) + ' → <b>' + esc(cad(z.cadeteId).nombre) + '</b>. Usá «Reasignar pendientes» para mover los pedidos de hoy.'); };
+      $('[data-zc]', el).onchange = function () { z.cadeteId = this.value || null; save(); dibujarMapa(); toast('Zona ' + esc(z.nombre) + ' → <b>' + esc(cadNom(z.cadeteId)) + '</b>. Usá «Reasignar pendientes» para mover los pedidos de hoy.'); };
       $('[data-zp]', el).onchange = function () { z.precio = Math.max(0, +this.value || 0); save(); toast('Precio de ' + esc(z.nombre) + ': <b>' + money(z.precio) + '</b> (para pedidos nuevos)'); };
       $('[data-zf]', el).onclick = function () { map.fitBounds(L.polygon(z.poly).getBounds(), { padding: [30, 30] }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
       $('[data-zn]', el).onclick = function () {
@@ -686,8 +937,8 @@
     var hEl = hint('<span>Hacé clic en el mapa para marcar las esquinas de la zona.</span><button class="btn btn-sm btn-volt" id="dz-ok" disabled>Terminar</button><button class="btn btn-sm" id="dz-x">Cancelar</button>');
     var redraw = function () {
       drawing.layer.clearLayers();
-      if (drawing.pts.length) L.polygon(drawing.pts, { color: '#6D5DFC', weight: 2, dashArray: '5 5', fillOpacity: .15 }).addTo(drawing.layer);
-      drawing.pts.forEach(function (p) { L.circleMarker(p, { radius: 5, color: '#6D5DFC', fillColor: '#fff', fillOpacity: 1 }).addTo(drawing.layer); });
+      if (drawing.pts.length) L.polygon(drawing.pts, { color: '#334155', weight: 2, dashArray: '5 5', fillOpacity: .15 }).addTo(drawing.layer);
+      drawing.pts.forEach(function (p) { L.circleMarker(p, { radius: 5, color: '#334155', fillColor: '#fff', fillOpacity: 1 }).addTo(drawing.layer); });
       $('#dz-ok').disabled = drawing.pts.length < 3;
     };
     var onClick = function (e) { drawing.pts.push([+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]); redraw(); };
@@ -697,10 +948,10 @@
     $('#dz-ok', hEl).onclick = function () {
       var pts = drawing.pts.slice(); fin();
       var colores = ['#06B6D4', '#84CC16', '#EF4444', '#8B5CF6', '#14B8A6', '#F43F5E', '#0EA5E9'];
-      var mm = modal('Nueva zona', '<div class="field"><label for="nz-n">Nombre de la zona</label><input class="input" id="nz-n" placeholder="Ej.: Villa Allende" required></div><div class="row2"><div class="field"><label for="nz-c">Cadete</label><select class="input" id="nz-c">' + DB.cadetes.map(function (k) { return '<option value="' + k.id + '">' + esc(k.nombre) + '</option>'; }).join('') + '</select></div><div class="field"><label for="nz-p">Precio base por envío</label><input class="input" id="nz-p" type="number" step="50" value="4000"></div></div><div class="field"><label for="nz-b">Barrios (separados por coma)</label><input class="input" id="nz-b" placeholder="Para elegirlos al cargar un pedido"></div>', '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="nz-ok">Crear zona</button>');
+      var mm = modal('Nueva zona', '<div class="field"><label for="nz-n">Nombre de la zona</label><input class="input" id="nz-n" placeholder="Ej.: Villa Allende" required></div><div class="row2"><div class="field"><label for="nz-c">Cadete</label><select class="input" id="nz-c">' + cadOpts((activos()[0] || {}).id) + '</select></div><div class="field"><label for="nz-p">Precio base por envío</label><input class="input" id="nz-p" type="number" step="50" value="4000"></div></div><div class="field"><label for="nz-b">Barrios (separados por coma)</label><input class="input" id="nz-b" placeholder="Para elegirlos al cargar un pedido"></div>', '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="nz-ok">Crear zona</button>');
       $('#nz-ok', mm).onclick = function () {
         var n = $('#nz-n', mm).value.trim(); if (!n) { $('#nz-n', mm).focus(); return; }
-        DB.zonas.unshift({ id: 'z' + Date.now(), nombre: n, cadeteId: $('#nz-c', mm).value, precio: +$('#nz-p', mm).value || 0, poly: pts, barrios: $('#nz-b', mm).value.split(',').map(function (s) { return s.trim(); }).filter(Boolean), color: colores[DB.zonas.length % colores.length] });
+        DB.zonas.unshift({ id: 'z' + Date.now(), nombre: n, cadeteId: $('#nz-c', mm).value || null, precio: +$('#nz-p', mm).value || 0, poly: pts, barrios: $('#nz-b', mm).value.split(',').map(function (s) { return s.trim(); }).filter(Boolean), color: colores[DB.zonas.length % colores.length] });
         save(); closeModal(); dibujarMapa(); toast('Zona <b>' + esc(n) + '</b> creada. Los pedidos que caigan adentro van a ese cadete.');
       };
     };
@@ -713,14 +964,14 @@
     var poly;
     var redraw = function () {
       drawing.layer.clearLayers();
-      poly = L.polygon(z.poly, { color: '#6D5DFC', weight: 3, fillOpacity: .18 }).addTo(drawing.layer);
+      poly = L.polygon(z.poly, { color: '#334155', weight: 3, fillOpacity: .18 }).addTo(drawing.layer);
       z.poly.forEach(function (pt, i) {
         var mk = L.marker(pt, { draggable: true, icon: L.divIcon({ className: '', html: '<div class="vtx"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }) }).addTo(drawing.layer);
         mk.on('drag', function (e) { z.poly[i] = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]; poly.setLatLngs(z.poly); });
       });
     };
     redraw();
-    var hEl = hint('<span>Arrastrá los puntos violetas para cambiar <b>' + esc(z.nombre) + '</b>.</span><button class="btn btn-sm btn-volt" id="ez-ok">Guardar</button><button class="btn btn-sm" id="ez-x">Cancelar</button>');
+    var hEl = hint('<span>Arrastrá los puntos para cambiar <b>' + esc(z.nombre) + '</b>.</span><button class="btn btn-sm btn-volt" id="ez-ok">Guardar</button><button class="btn btn-sm" id="ez-x">Cancelar</button>');
     var fin = function () { drawing.layer.remove(); drawing = null; hint(null); dibujarMapa(); };
     $('#ez-ok', hEl).onclick = function () { save(); fin(); toast('Forma de <b>' + esc(z.nombre) + '</b> guardada'); };
     $('#ez-x', hEl).onclick = function () { z.poly = JSON.parse(copia); fin(); };
@@ -734,7 +985,7 @@
     var uno = res.length === 1 ? res[0] : null;
     shell('consulta', head('Consulta de paquetes', 'Buscá un paquete y mirá a quién se le asignó, por dónde pasó y quién lo cerró.') +
       '<div class="card mb"><div class="card-b"><form id="cq-f" style="display:flex;gap:10px;flex-wrap:wrap"><div class="search" style="flex:1;min-width:240px">' + ic('search') + '<input class="input" id="cq" style="min-height:50px;font-size:16px" placeholder="ID (BL-10234), número de venta, nombre o teléfono" value="' + esc(CQ) + '" autocomplete="off"></div><button class="btn btn-pri btn-lg">Buscar</button><button class="btn btn-lg" type="button" id="cq-scan">' + ic('scan') + 'Escanear QR</button></form></div></div>' +
-      (q ? (uno ? fichaConsulta(uno) : '<div class="card"><div class="card-h"><h3>' + res.length + (res.length === 30 ? '+' : '') + ' resultado' + (res.length === 1 ? '' : 's') + '</h3></div>' + (res.length ? '<div class="tbl-wrap"><table class="tbl resp"><thead><tr><th>ID</th><th>Fecha</th><th>Destinatario</th><th>Comercio</th><th>Asignado a</th><th>Estado</th></tr></thead><tbody>' + res.map(function (p) { return '<tr class="click" data-p="' + p.id + '"><td data-l="ID" class="id">' + p.id + '</td><td data-l="Fecha">' + fdt(p.fecha) + '</td><td data-l="Destinatario">' + esc(p.dest.nombre) + '<span class="sub">' + esc(p.dest.direccion) + '</span></td><td data-l="Comercio">' + esc(com(p.comercioId).nombre) + '</td><td data-l="Asignado a">' + cadTag(p.cadeteId) + '</td><td data-l="Estado">' + estTag(p.estado) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">No encontramos nada con «' + esc(CQ) + '».</div>') + '</div>')
+      (q ? (uno ? fichaConsulta(uno) : '<div class="card"><div class="card-h"><h3>' + res.length + (res.length === 30 ? '+' : '') + ' resultado' + (res.length === 1 ? '' : 's') + '</h3></div>' + (res.length ? '<div class="tbl-wrap"><table class="tbl resp"><thead><tr><th>ID</th><th>Fecha</th><th>Destinatario</th><th>Comercio</th><th>Asignado a</th><th>Estado</th></tr></thead><tbody>' + res.map(function (p) { return '<tr class="click" data-p="' + p.id + '"><td data-l="ID" class="id">' + p.id + '</td><td data-l="Fecha">' + fdt(p.fecha) + '</td><td data-l="Destinatario">' + esc(p.dest.nombre) + '<span class="sub">' + esc(p.dest.direccion) + '</span></td><td data-l="Comercio">' + esc(com(p.comercioId).nombre) + '</td><td data-l="Asignado a">' + asigTag(p) + '</td><td data-l="Estado">' + estTag(p.estado) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">No encontramos nada con «' + esc(CQ) + '».</div>') + '</div>')
         : '<div class="card"><div class="empty">' + ic('qr') + '<div>Escribí el ID o escaneá el QR de la etiqueta.<br>Probá con <a href="#" id="cq-ej">' + DB.pedidos[DB.pedidos.length - 3].id + '</a>.</div></div></div>'));
     $('#cq-f').onsubmit = function (e) { e.preventDefault(); CQ = $('#cq').value; vConsulta(); };
     $('#cq-scan').onclick = function () { modalEscaner('Escanear QR', 'Apuntá al QR de la etiqueta Blittz.', function (t) { CQ = idDeQR(t); vConsulta(); }); };
@@ -781,6 +1032,7 @@
       '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="c-ok">Guardar</button>');
     $('#c-ok', m).onclick = function () {
       if (!$('#fc', m).reportValidity()) return;
+      var uu = $('#c-u', m).value.trim().toLowerCase(); if (usuarioTomado(uu, nuevo ? null : c)) { toast('El usuario «' + esc(uu) + '» ya lo usa otra cuenta. Elegí otro.'); $('#c-u', m).focus(); return; }
       var o = { nombre: $('#c-n', m).value.trim(), rubro: $('#c-r', m).value.trim(), contacto: $('#c-c', m).value.trim(), tel: $('#c-t', m).value.trim(), direccion: $('#c-d', m).value.trim(), descuento: +$('#c-ds', m).value || 0, usuario: $('#c-u', m).value.trim().toLowerCase(), clave: $('#c-k', m).value };
       if (nuevo) { o.id = 'm' + Date.now(); o.lat = -31.418 + (Math.random() - .5) * .03; o.lng = -64.19 + (Math.random() - .5) * .03; o.vol = 0; o.alta = 'Desde ' + new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }); DB.comercios.push(o); }
       else Object.assign(c, o);
@@ -872,18 +1124,19 @@
   var KF = { rango: 'mes' };
   function vCadetes() {
     var r = rango(KF), h = hoy0();
-    shell('cadetes', head('Cadetes', 'Qué tiene cada uno hoy, cuántas entregas cerró y cuánto se le debe.', '<button class="btn btn-pri" id="k-pago">' + ic('wallet') + 'Registrar pago</button>') +
+    shell('cadetes', head('Cadetes', 'Qué tiene cada uno hoy, cuántas entregas cerró y cuánto se le debe.', '<button class="btn" id="k-pago">' + ic('wallet') + 'Registrar pago</button><button class="btn btn-pri" id="k-new">' + ic('plus') + 'Nuevo cadete</button>') +
       '<div class="card mb"><div class="filters">' + rangoUI(KF, 'kf') + '</div><div class="sumbar"><span>Pago por entrega: <b>' + money(DB.config.pagoPorEntrega) + '</b></span><span class="muted">Se cambia en Ajustes</span></div></div>' +
-      '<div class="list-cards">' + DB.cadetes.map(function (k) {
+      '<div class="list-cards">' + activos().map(function (k) {
         var cu = cuentaCadete(k.id, r);
         var pend = DB.pedidos.filter(function (p) { return p.cadeteId === k.id && (p.estado === 'en_camino' || p.estado === 'en_deposito'); }).length;
         var entHoy = DB.pedidos.filter(function (p) { return p.cerradoPor === k.id && p.estado === 'entregado' && p.entregadoEn >= h; }).length;
         var zonas = DB.zonas.filter(function (z) { return z.cadeteId === k.id; }).map(function (z) { return z.nombre; }).join(', ');
         return '<a class="card ccard" href="#/cadete/' + k.id + '"><div class="top"><span class="avatar" style="background:' + k.color + '">' + iniciales(k.nombre) + '</span><div style="flex:1;min-width:0"><b>' + esc(k.nombre) + '</b><span class="muted" style="font-size:12.5px">' + esc(zonas || 'Sin zona fija') + '</span></div></div>' +
           '<div class="stats" style="grid-template-columns:repeat(4,1fr)"><div><span>Hoy</span><b>' + entHoy + '/' + (entHoy + pend) + '</b></div><div><span>Entregas</span><b>' + num(cu.entregas) + '</b></div><div><span>Ganado</span><b>' + money(cu.ganado) + '</b></div><div><span>Se le debe</span><b class="' + (cu.saldo > 0 ? 'saldo-neg' : 'saldo-ok') + '">' + money(Math.max(0, cu.saldo)) + '</b></div></div></a>';
-      }).join('') + '</div>');
+      }).join('') + '<button type="button" class="card ccard add" id="k-new2"><div>' + ic('plus') + '<div><b>Agregar cadete</b></div><span style="font-size:12.5px">Con su usuario y contraseña</span></div></button></div>');
     bindRango(KF, 'kf', vCadetes);
     $('#k-pago').onclick = function () { formMovimiento('pago'); };
+    $('#k-new').onclick = $('#k-new2').onclick = function () { formCadete(); };
   }
   function vCadete(id) {
     var k = cad(id); if (!k) { location.hash = '#/cadetes'; return; }
@@ -893,7 +1146,7 @@
     var efect = cu.entregas + cu.noEnt ? Math.round(cu.entregas / (cu.entregas + cu.noEnt) * 100) : 100;
     shell('cadetes', '<a href="#/cadetes" class="btn btn-sm btn-ghost" style="margin-bottom:10px">← Cadetes</a>' +
       '<div class="page-head"><div class="ficha-head"><span class="avatar" style="background:' + k.color + '">' + iniciales(k.nombre) + '</span><div><h1>' + esc(k.nombre) + '</h1><p class="muted" style="margin:2px 0 0">' + esc(k.vehiculo) + ' · ' + esc(k.tel) + ' · usuario <b>' + esc(k.usuario) + '</b></p></div></div>' +
-      '<div class="actions"><button class="btn" id="k-edit">' + ic('edit') + 'Editar</button><button class="btn btn-pri" id="k-pago">' + ic('wallet') + 'Registrar pago</button></div></div>' +
+      '<div class="actions"><button class="btn btn-danger" id="k-del">' + ic('trash') + 'Eliminar</button><button class="btn" id="k-edit">' + ic('edit') + 'Editar datos y acceso</button><button class="btn btn-pri" id="k-pago">' + ic('wallet') + 'Registrar pago</button></div></div>' +
       '<div class="card mb"><div class="filters">' + rangoUI(KF, 'kf') + '</div></div>' +
       '<div class="grid g4 mb"><div class="card kpi"><div class="k-l">Entregas ' + rangoTexto(KF) + '</div><div class="k-v">' + num(cu.entregas) + '</div><div class="k-s">' + efect + '% de efectividad · ' + cu.noEnt + ' no entregados</div></div>' +
       '<div class="card kpi"><div class="k-l">Ganado en el período</div><div class="k-v">' + money(cu.ganado) + '</div><div class="k-s">' + money(DB.config.pagoPorEntrega) + ' por entrega</div></div>' +
@@ -909,9 +1162,143 @@
     $('#k-exp').onclick = function () { exportar('Cadete ' + k.nombre + ' ' + rangoTexto(KF), [{ nombre: 'Pedidos', rows: list.map(filaPedido) }]); };
     $$('tr[data-p]').forEach(function (tr) { tr.onclick = function () { detallePedido(tr.dataset.p); }; });
     $$('[data-delmov]').forEach(function (b) { b.onclick = function () { borrarMov(b.dataset.delmov); }; });
-    $('#k-edit').onclick = function () {
-      var m = modal('Editar ' + esc(k.nombre), '<div class="row2"><div class="field"><label for="ke-n">Nombre</label><input class="input" id="ke-n" value="' + esc(k.nombre) + '"></div><div class="field"><label for="ke-t">Teléfono</label><input class="input" id="ke-t" value="' + esc(k.tel) + '"></div></div><div class="field"><label for="ke-v">Vehículo</label><input class="input" id="ke-v" value="' + esc(k.vehiculo) + '"></div><div class="row2"><div class="field"><label for="ke-u">Usuario</label><input class="input" id="ke-u" value="' + esc(k.usuario) + '"></div><div class="field"><label for="ke-k">Contraseña</label><input class="input" id="ke-k" value="' + esc(k.clave) + '"></div></div>', '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="ke-ok">Guardar</button>');
-      $('#ke-ok', m).onclick = function () { k.nombre = $('#ke-n', m).value.trim() || k.nombre; k.tel = $('#ke-t', m).value.trim(); k.vehiculo = $('#ke-v', m).value.trim(); k.usuario = $('#ke-u', m).value.trim().toLowerCase(); k.clave = $('#ke-k', m).value; save(); closeModal(); render(); toast('Cambios guardados'); };
+    $('#k-edit').onclick = function () { formCadete(k); };
+    $('#k-del').onclick = function () { bajaCadete(k); };
+  }
+
+  /* ---------- Alta, edición y baja de cadetes ---------- */
+  var COLORES_CAD = ['#2F5D8C', '#2F7D62', '#6B5B95', '#B7791F', '#8E4A5B', '#4A6670', '#7A6A4F', '#3E4C7A', '#5B7A3A'];
+  function usuarioTomado(u, obj) {
+    if (DB.config.admin.usuario === u && obj !== DB.config.admin) return true;
+    return DB.operadores.concat(activos(), DB.comercios).some(function (x) { return x !== obj && x.usuario === u; });
+  }
+  function campoAcceso(pref, u, k, ayuda) {
+    return '<div class="acc-box"><div class="acc-t">' + ic('user') + 'Cuenta para entrar al sistema</div><div class="row2"><div class="field"><label for="' + pref + '-u">Usuario</label><input class="input mono" id="' + pref + '-u" required autocapitalize="none" autocomplete="off" value="' + esc(u) + '"></div>' +
+      '<div class="field"><label for="' + pref + '-k">Contraseña</label><div class="pw"><input class="input" id="' + pref + '-k" required autocomplete="off" value="' + esc(k) + '"><button type="button" class="btn btn-sm" id="' + pref + '-gen">Generar</button></div></div></div>' +
+      (ayuda ? '<p class="muted" style="font-size:12.5px;margin:-4px 0 0">' + ayuda + '</p>' : '') + '</div>';
+  }
+  function bindAcceso(m, pref, nombreSel, nuevo) {
+    var tocado = !nuevo;
+    $('#' + pref + '-gen', m).onclick = function () { $('#' + pref + '-k', m).value = genClave(); };
+    $('#' + pref + '-u', m).oninput = function () { tocado = true; };
+    if (nombreSel) $(nombreSel, m).addEventListener('input', function () { if (!tocado) $('#' + pref + '-u', m).value = slug(this.value.split(' ')[0]); });
+  }
+  function leerAcceso(m, pref, obj) {
+    var u = slug($('#' + pref + '-u', m).value) || $('#' + pref + '-u', m).value.trim().toLowerCase();
+    if (usuarioTomado(u, obj)) { toast('El usuario «' + esc(u) + '» ya lo usa otra cuenta. Elegí otro.'); $('#' + pref + '-u', m).focus(); return null; }
+    return { usuario: u, clave: $('#' + pref + '-k', m).value };
+  }
+  function formCadete(k, onDone) {
+    var nuevo = !k; k = k || { nombre: '', tel: '', vehiculo: '', usuario: '', clave: genClave(), color: COLORES_CAD[DB.cadetes.length % COLORES_CAD.length] };
+    var color = k.color;
+    var m = modal(nuevo ? 'Nuevo cadete' : 'Editar ' + esc(k.nombre), '<form id="fk2"><div class="row2"><div class="field"><label for="k-n">Nombre y apellido</label><input class="input" id="k-n" required autocomplete="off" value="' + esc(k.nombre) + '"></div>' +
+      '<div class="field"><label for="k-t">Celular</label><input class="input" id="k-t" type="tel" inputmode="tel" placeholder="351 555-1234" value="' + esc(k.tel) + '"></div></div>' +
+      '<div class="field"><label for="k-v">Vehículo</label><input class="input" id="k-v" placeholder="Ej.: Moto Honda Wave" value="' + esc(k.vehiculo) + '"></div>' +
+      campoAcceso('k', k.usuario, k.clave, 'Con este usuario entra desde el celular y ve solo los pedidos que le confirmás.') +
+      '<div class="field" style="margin:14px 0 0"><label>Color en el mapa</label><div class="swatches">' + COLORES_CAD.map(function (c) { return '<button type="button" class="sw' + (c === color ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" aria-label="Elegir color"></button>'; }).join('') + '</div></div></form>',
+      '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="k-ok">' + (nuevo ? ic('plus') + 'Crear cadete' : 'Guardar') + '</button>');
+    bindAcceso(m, 'k', '#k-n', nuevo);
+    $$('.sw', m).forEach(function (b) { b.onclick = function () { color = b.dataset.c; $$('.sw', m).forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    $('#k-ok', m).onclick = function () {
+      if (!$('#fk2', m).reportValidity()) return;
+      var acc = leerAcceso(m, 'k', nuevo ? null : k); if (!acc) return;
+      var o = { nombre: $('#k-n', m).value.trim(), tel: $('#k-t', m).value.trim(), vehiculo: $('#k-v', m).value.trim(), usuario: acc.usuario, clave: acc.clave, color: color };
+      if (nuevo) { o.id = 'c' + Date.now(); o.activo = true; DB.cadetes.push(o); } else Object.assign(k, o);
+      save(); closeModal(); if (onDone) onDone(o); else render();
+      toast(nuevo ? 'Cadete <b>' + esc(o.nombre) + '</b> creado. Entra con el usuario <b>' + esc(o.usuario) + '</b>.' : 'Cambios guardados');
+    };
+  }
+  function bajaCadete(k) {
+    var abiertos = DB.pedidos.filter(function (p) { return p.cadeteId === k.id && abierto(p); });
+    var zs = DB.zonas.filter(function (z) { return z.cadeteId === k.id; });
+    confirmar('Se da de baja a <b>' + esc(k.nombre) + '</b> y su usuario deja de funcionar.' +
+      (abiertos.length ? ' Sus <b>' + abiertos.length + ' pedidos en curso</b> vuelven al mapa como «Por confirmar» para que se los des a otro.' : '') +
+      (zs.length ? (zs.length > 1 ? ' Las zonas ' : ' La zona ') + zs.map(function (z) { return '<b>' + esc(z.nombre) + '</b>'; }).join(', ') + (zs.length > 1 ? ' quedan' : ' queda') + ' sin cadete.' : '') +
+      ' Las entregas que ya hizo y lo que se le debe quedan en el historial.', 'Eliminar cadete', function () {
+        var snap = abiertos.map(function (p) { return JSON.stringify(p); });
+        k.activo = false;
+        abiertos.forEach(function (p) { p.cadeteId = null; p.confirmado = false; p.log = p.log || []; p.log.push({ t: Date.now(), txt: 'Se le sacó a ' + k.nombre + ' (cadete dado de baja)' }); });
+        zs.forEach(function (z) { z.cadeteId = null; });
+        save();
+        if (/^#\/cadete\//.test(location.hash)) location.hash = '#/cadetes'; else render();
+        toast('<b>' + esc(k.nombre) + '</b> eliminado', { action: 'Deshacer', ms: 7000, onAction: function () { k.activo = true; zs.forEach(function (z) { z.cadeteId = k.id; }); restaurar(snap); } });
+      });
+  }
+
+  /* ---------- Usuarios y accesos ---------- */
+  var PERM = { asignar: 'Asignar y confirmar pedidos', pedidos: 'Ver y editar pedidos', consulta: 'Consulta de paquetes', comercios: 'Comercios', finanzas: 'Pagos y cobros', zonas: 'Editar zonas', exportar: 'Exportar a Excel', usuarios: 'Crear usuarios' };
+  var UF = { rol: '' };
+  function cuentas() {
+    var a = [{ tipo: 'admin', ref: DB.config.admin, nombre: DB.config.admin.nombre, rol: 'Administración', det: 'Acceso total' }];
+    DB.operadores.forEach(function (o) { a.push({ tipo: 'oficina', ref: o, nombre: o.nombre, rol: o.rol || 'Oficina', det: (o.permisos || []).length + ' permisos' }); });
+    activos().forEach(function (k) { a.push({ tipo: 'cadete', ref: k, nombre: k.nombre, rol: 'Cadete', det: k.vehiculo || '' }); });
+    DB.comercios.forEach(function (c) { a.push({ tipo: 'comercio', ref: c, nombre: c.nombre, rol: 'Comercio', det: c.rubro || '' }); });
+    return a;
+  }
+  function vUsuarios() {
+    var all = cuentas();
+    var es = function (x, t) { return !t || x.tipo === t || (t === 'oficina' && x.tipo === 'admin'); };
+    var list = all.filter(function (x) { return es(x, UF.rol); });
+    shell('usuarios', head('Usuarios y accesos', 'Quién entra al sistema, con qué usuario y qué puede hacer.', '<button class="btn btn-pri" id="u-new">' + ic('plus') + 'Nuevo usuario</button>') +
+      '<div class="card"><div class="card-h"><div class="seg seg-inline">' + [['', 'Todos'], ['oficina', 'Oficina'], ['cadete', 'Cadetes'], ['comercio', 'Comercios']].map(function (t) { return '<button data-ur="' + t[0] + '" class="' + (UF.rol === t[0] ? 'on' : '') + '">' + t[1] + ' <b>' + all.filter(function (x) { return es(x, t[0]); }).length + '</b></button>'; }).join('') + '</div></div>' +
+      '<div class="tbl-wrap"><table class="tbl resp"><thead><tr><th>Nombre</th><th>Rol</th><th>Usuario</th><th>Contraseña</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      list.map(function (x, i) {
+        var off = x.tipo === 'comercio' && x.ref.acceso === false;
+        return '<tr><td data-l="Nombre"><div class="u-n"><span class="avatar sm" style="background:' + (x.tipo === 'cadete' ? x.ref.color : x.tipo === 'comercio' ? '#64748B' : 'var(--ink)') + '">' + iniciales(x.nombre) + '</span><div><b>' + esc(x.nombre) + '</b><span class="sub">' + esc(x.det) + '</span></div></div></td>' +
+          '<td data-l="Rol"><span class="rol rol-' + x.tipo + '">' + esc(x.rol) + '</span></td><td data-l="Usuario" class="mono">' + esc(x.ref.usuario) + '</td>' +
+          '<td data-l="Contraseña"><span class="pwv mono" data-pw="' + i + '">•••••••</span> <button class="icon-btn" data-ver="' + i + '" aria-label="Mostrar contraseña" title="Mostrar">' + ic('eye') + '</button></td>' +
+          '<td data-l="Estado">' + (off ? '<span class="est est-no_entregado">Sin acceso</span>' : '<span class="est est-entregado">Activo</span>') + '</td>' +
+          '<td class="nolab r" style="white-space:nowrap"><button class="btn btn-sm" data-ued="' + i + '">' + ic('edit') + 'Editar</button>' +
+          (x.tipo === 'admin' ? '' : off ? ' <button class="btn btn-sm" data-uon="' + i + '">Dar acceso</button>' : ' <button class="icon-btn" data-udel="' + i + '" aria-label="' + (x.tipo === 'comercio' ? 'Quitar acceso' : 'Eliminar') + '" title="' + (x.tipo === 'comercio' ? 'Quitar acceso' : 'Eliminar') + '">' + ic('trash') + '</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>');
+    $$('[data-ur]').forEach(function (b) { b.onclick = function () { UF.rol = b.dataset.ur; vUsuarios(); }; });
+    $$('[data-ver]').forEach(function (b) { b.onclick = function () { var sp = $('[data-pw="' + b.dataset.ver + '"]'), x = list[+b.dataset.ver]; sp.textContent = sp.textContent.indexOf('•') === 0 ? x.ref.clave : '•••••••'; }; });
+    $$('[data-ued]').forEach(function (b) { b.onclick = function () { var x = list[+b.dataset.ued]; if (x.tipo === 'admin') formAdmin(); else if (x.tipo === 'oficina') formOperador(x.ref); else if (x.tipo === 'cadete') formCadete(x.ref); else formComercio(x.ref); }; });
+    $$('[data-uon]').forEach(function (b) { b.onclick = function () { var x = list[+b.dataset.uon]; delete x.ref.acceso; save(); vUsuarios(); toast('<b>' + esc(x.nombre) + '</b> puede volver a entrar'); }; });
+    $$('[data-udel]').forEach(function (b) {
+      b.onclick = function () {
+        var x = list[+b.dataset.udel];
+        if (x.tipo === 'cadete') return bajaCadete(x.ref);
+        if (x.tipo === 'comercio') return confirmar('<b>' + esc(x.nombre) + '</b> ya no va a poder entrar a escanear. Sus envíos y su cuenta corriente se conservan.', 'Quitar acceso', function () { x.ref.acceso = false; save(); vUsuarios(); toast('Acceso quitado', { action: 'Deshacer', onAction: function () { delete x.ref.acceso; save(); render(); } }); });
+        confirmar('Se elimina el usuario <b>' + esc(x.ref.usuario) + '</b> de ' + esc(x.nombre) + '.', 'Eliminar usuario', function () {
+          var i = DB.operadores.indexOf(x.ref); DB.operadores.splice(i, 1); save(); vUsuarios();
+          toast('Usuario eliminado', { action: 'Deshacer', onAction: function () { DB.operadores.splice(i, 0, x.ref); save(); render(); } });
+        });
+      };
+    });
+    $('#u-new').onclick = nuevoUsuario;
+  }
+  function nuevoUsuario() {
+    var m = modal('Nuevo usuario', '<p class="muted" style="margin-top:0">¿Qué tipo de cuenta querés crear?</p><div class="rolpick">' +
+      '<button type="button" data-t="oficina">' + ic('cog') + '<b>Oficina</b><span>Alguien que te ayuda a asignar y controlar pedidos.</span></button>' +
+      '<button type="button" data-t="cadete">' + ic('bike') + '<b>Cadete</b><span>Entra desde el celular y ve sus pedidos.</span></button>' +
+      '<button type="button" data-t="comercio">' + ic('store') + '<b>Comercio</b><span>Escanea sus paquetes y ve su cuenta.</span></button></div>');
+    $$('[data-t]', m).forEach(function (b) { b.onclick = function () { var t = b.dataset.t; if (t === 'oficina') formOperador(); else if (t === 'cadete') formCadete(); else formComercio(); }; });
+  }
+  function formOperador(o) {
+    var nuevo = !o; o = o || { nombre: '', rol: 'Operador/a de oficina', usuario: '', clave: genClave(), permisos: ['asignar', 'pedidos', 'consulta'] };
+    var m = modal(nuevo ? 'Nuevo usuario de oficina' : 'Editar ' + esc(o.nombre), '<form id="fo"><div class="row2"><div class="field"><label for="o-n">Nombre y apellido</label><input class="input" id="o-n" required autocomplete="off" value="' + esc(o.nombre) + '"></div>' +
+      '<div class="field"><label for="o-r">Puesto</label><input class="input" id="o-r" value="' + esc(o.rol) + '"></div></div>' + campoAcceso('o', o.usuario, o.clave) +
+      '<div class="field" style="margin:14px 0 0"><label>Qué puede hacer</label><div class="perm">' + Object.keys(PERM).map(function (p) { return '<label><input type="checkbox" value="' + p + '"' + ((o.permisos || []).indexOf(p) >= 0 ? ' checked' : '') + '>' + PERM[p] + '</label>'; }).join('') + '</div></div></form>',
+      '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="o-ok">' + (nuevo ? ic('plus') + 'Crear usuario' : 'Guardar') + '</button>');
+    bindAcceso(m, 'o', '#o-n', nuevo);
+    $('#o-ok', m).onclick = function () {
+      if (!$('#fo', m).reportValidity()) return;
+      var acc = leerAcceso(m, 'o', nuevo ? null : o); if (!acc) return;
+      var d = { nombre: $('#o-n', m).value.trim(), rol: $('#o-r', m).value.trim() || 'Oficina', usuario: acc.usuario, clave: acc.clave, permisos: $$('.perm input:checked', m).map(function (x) { return x.value; }) };
+      if (nuevo) { d.id = 'u' + Date.now(); DB.operadores.push(d); } else Object.assign(o, d);
+      save(); closeModal(); render(); toast(nuevo ? 'Usuario <b>' + esc(d.usuario) + '</b> creado' : 'Cambios guardados');
+    };
+  }
+  function formAdmin() {
+    var a = DB.config.admin;
+    var m = modal('Acceso de administración', '<form id="fa"><div class="field"><label for="a-n">Nombre</label><input class="input" id="a-n" required value="' + esc(a.nombre) + '"></div>' + campoAcceso('ad', a.usuario, a.clave, 'Es la cuenta principal: ve y puede cambiar todo.') + '</form>',
+      '<button class="btn" data-close>Cancelar</button><button class="btn btn-pri" id="a-ok">Guardar</button>');
+    bindAcceso(m, 'ad', null, false);
+    $('#a-ok', m).onclick = function () {
+      if (!$('#fa', m).reportValidity()) return;
+      var acc = leerAcceso(m, 'ad', a); if (!acc) return;
+      a.nombre = $('#a-n', m).value.trim(); a.usuario = acc.usuario; a.clave = acc.clave; save(); closeModal(); render(); toast('Acceso actualizado');
     };
   }
 
@@ -938,7 +1325,7 @@
       (movs.length ? movs.map(function (m) { var w = m.tipo === 'cobro' ? com(m.comercioId) : cad(m.cadeteId); return '<tr><td data-l="Fecha">' + fdate(m.fecha) + '</td><td data-l="Tipo">' + (m.tipo === 'cobro' ? '<span class="est est-entregado">Cobro</span>' : '<span class="est est-en_camino">Pago</span>') + '</td><td data-l="Quién">' + esc(w ? w.nombre : '—') + '</td><td data-l="Detalle">' + esc(m.medio) + '<span class="sub">' + esc(m.nota) + '</span></td><td data-l="Monto" class="r"><b class="' + (m.tipo === 'cobro' ? 'saldo-ok' : '') + '">' + (m.tipo === 'cobro' ? '+' : '−') + money(m.monto) + '</b></td><td class="nolab r"><button class="btn btn-sm btn-ghost" data-delmov="' + m.id + '" aria-label="Borrar">' + ic('trash') + '</button></td></tr>'; }).join('') : '<tr><td colspan="6" class="nolab"><div class="empty">Sin movimientos en el período.</div></td></tr>') +
       '</tbody></table></div></div><div class="card"><div class="card-h"><h3>Saldos al día</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Comercios que deben</div>' +
       DB.comercios.map(function (c) { return { c: c, s: cuentaComercio(c.id).saldo }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2)"><a href="#/comercio/' + x.c.id + '">' + esc(x.c.nombre) + '</a><b class="saldo-neg">' + money(x.s) + '</b></div>'; }).join('') +
-      '<div class="section-t">A pagar a cadetes</div>' + DB.cadetes.map(function (k) { var s = cuentaCadete(k.id).saldo; return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2)"><a href="#/cadete/' + k.id + '">' + cadTag(k.id) + '</a><b>' + money(Math.max(0, s)) + '</b></div>'; }).join('') + '</div></div></div>');
+      '<div class="section-t">A pagar a cadetes</div>' + DB.cadetes.filter(function (k) { return k.activo !== false || cuentaCadete(k.id).saldo > 0; }).map(function (k) { var s = cuentaCadete(k.id).saldo; return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2)"><a href="#/cadete/' + k.id + '">' + cadTag(k.id) + '</a><b>' + money(Math.max(0, s)) + '</b></div>'; }).join('') + '</div></div></div>');
     bindRango(FF, 'ff', vFinanzas);
     $('#ff-t').onchange = function () { FF.tipo = this.value; vFinanzas(); };
     $('#f-cobro').onclick = function () { formMovimiento('cobro'); };
@@ -986,7 +1373,7 @@
   function vAjustes() {
     shell('ajustes', head('Ajustes', 'Tarifas, pagos y datos de acceso.') +
       '<div class="grid g2"><div class="card"><div class="card-h"><h3>Tarifas y pagos</h3></div><div class="card-b"><div class="field"><label for="a-pe">Pago al cadete por entrega</label><input class="input" id="a-pe" type="number" step="50" value="' + DB.config.pagoPorEntrega + '"></div>' +
-      '<p class="muted" style="font-size:13px">El precio por envío se define por zona (en <a href="#/mapa">Mapa y zonas</a>) y cada comercio puede tener un descuento propio.</p>' +
+      '<p class="muted" style="font-size:13px">El precio por envío se define por zona (en <a href="#/zonas">Zonas</a>) y cada comercio puede tener un descuento propio.</p>' +
       '<table class="tbl"><tbody>' + DB.zonas.map(function (z) { return '<tr><td><span class="cad"><i style="background:' + z.color + '"></i>' + esc(z.nombre) + '</span></td><td class="r"><b>' + money(z.precio) + '</b></td></tr>'; }).join('') + '</tbody></table>' +
       '<button class="btn btn-pri" id="a-save" style="margin-top:14px">Guardar</button></div></div>' +
       '<div class="card"><div class="card-h"><h3>Acceso de administración</h3></div><div class="card-b"><div class="row2"><div class="field"><label for="a-u">Usuario</label><input class="input" id="a-u" value="' + esc(DB.config.admin.usuario) + '"></div><div class="field"><label for="a-k">Contraseña</label><input class="input" id="a-k" value="' + esc(DB.config.admin.clave) + '"></div></div><button class="btn" id="a-acc">Guardar acceso</button>' +
@@ -1005,14 +1392,14 @@
     $('#m-out').onclick = logout;
   }
   function vCadeteApp() {
-    var k = cad(sesion.id); if (!k) return logout();
+    var k = cad(sesion.id); if (!k || k.activo === false) return logout();
     var h = hoy0();
-    var pend = DB.pedidos.filter(function (p) { return p.cadeteId === k.id && (p.estado === 'en_camino' || p.estado === 'en_deposito'); }).sort(function (a, b) { return (a.estado === 'en_camino' ? 0 : 1) - (b.estado === 'en_camino' ? 0 : 1) || a.fecha - b.fecha; });
+    var pend = DB.pedidos.filter(function (p) { return p.cadeteId === k.id && p.confirmado && abierto(p); }).sort(function (a, b) { var o = { en_camino: 0, en_deposito: 1, escaneado: 2 }; return o[a.estado] - o[b.estado] || a.fecha - b.fecha; });
     var entHoy = DB.pedidos.filter(function (p) { return p.cerradoPor === k.id && (p.entregadoEn >= h || p.noEntregadoEn >= h); }).sort(function (a, b) { return (b.entregadoEn || b.noEntregadoEn) - (a.entregadoEn || a.noEntregadoEn); });
     var mes = rango({ rango: 'mes' }), cu = cuentaCadete(k.id, mes), cuAll = cuentaCadete(k.id);
     var body;
     if (CT.tab === 'pend') {
-      body = pend.length ? pend.map(function (p) { return cardPedido(p, true); }).join('') : '<div class="card"><div class="empty">' + ic('check') + '<div><b>¡No te queda nada!</b><br>Cuando Jorge te asigne paquetes aparecen acá.</div></div></div>';
+      body = pend.length ? pend.map(function (p) { return cardPedido(p, true); }).join('') : '<div class="card"><div class="empty">' + ic('check') + '<div><b>¡No te queda nada!</b><br>Cuando la oficina te confirme pedidos, aparecen acá.</div></div></div>';
     } else if (CT.tab === 'ent') {
       var hist = DB.pedidos.filter(function (p) { return p.cerradoPor === k.id && p.estado === 'entregado' && p.entregadoEn >= mes[0]; }).length;
       body = '<div class="seg"><button class="on">Hoy (' + entHoy.length + ')</button><button disabled>Este mes: ' + hist + ' entregas</button></div>' + (entHoy.length ? entHoy.map(function (p) { return cardPedido(p, false); }).join('') : '<div class="card"><div class="empty">Todavía no cerraste pedidos hoy.</div></div>');
@@ -1028,7 +1415,7 @@
       b.onclick = function () {
         if (b.dataset.tab === 'scan') return modalEscaner('Escanear paquete', 'Apuntá al QR de la etiqueta Blittz.', function (t) {
           var p = ped(idDeQR(t)); if (!p) return toast('No encontramos ese paquete');
-          if (p.cadeteId !== k.id) return toast('El ' + p.id + ' está asignado a <b>' + esc(cad(p.cadeteId).nombre) + '</b>, no a vos.');
+          if (p.cadeteId !== k.id || !p.confirmado) return toast('El ' + p.id + ' no está confirmado para vos.');
           detallePedido(p.id);
         });
         CT.tab = b.dataset.tab; vCadeteApp(); window.scrollTo(0, 0);
@@ -1041,6 +1428,7 @@
     return '<div class="card pcard' + (acciones ? '' : ' done') + '" data-pc="' + p.id + '"><div class="ph"><span class="id">' + p.id + '</span>' + estTag(p.estado) + '</div>' +
       '<h4>' + esc(p.dest.nombre) + '</h4><div class="addr">' + esc(p.dest.direccion) + ' · <b>' + esc(p.dest.barrio) + '</b></div>' +
       '<div class="meta"><span>' + esc(c ? c.nombre : '') + '</span><span>Venta ' + p.ventaML.slice(-6) + '</span>' + (p.bultos > 1 ? '<span><b>' + p.bultos + ' bultos</b></span>' : '') + (p.entregadoEn ? '<span>Entregado ' + ftime(p.entregadoEn) + '</span>' : '') + (p.noEntregadoEn ? '<span>' + esc(p.motivo) + '</span>' : '') + '</div>' +
+      (acciones && p.estado === 'escaneado' ? '<div class="retirar"><span class="reddot"></span><span>Primero retiralo en <b>' + esc(c ? c.nombre : '') + '</b> · ' + esc(c ? c.direccion : '') + '</span></div>' : '') +
       (p.dest.notas ? '<div class="note">' + esc(p.dest.notas) + '</div>' : '') +
       (acciones ? '<div class="pa"><a class="btn" href="tel:' + tel + '">' + ic('phone') + 'Llamar</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/549' + tel + '">' + ic('wa') + 'WhatsApp</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + p.dest.lat + ',' + p.dest.lng + '">' + ic('pin') + 'Ir</a></div>' +
         '<div class="pa2"><button class="btn btn-ok" data-ent="' + p.id + '">' + ic('check') + 'Entregado</button><button class="btn" data-noent="' + p.id + '">No entregado</button></div>' : '') + '</div>';
@@ -1077,8 +1465,8 @@
     var body;
     if (MT.tab === 'scan') {
       var last = MT.last ? ped(MT.last) : null;
-      body = (last ? '<div class="card mb"><div class="ok-screen"><div class="big">' + ic('check') + '</div><h3>Envío ' + last.id + ' cargado</h3><p class="muted">Ya le avisamos a Blittz que pase a retirarlo.<br>Se asignó a <b>' + esc(cad(last.cadeteId).nombre) + '</b> (zona ' + esc(zon(last.zonaId).nombre) + ').</p><div class="qr-box" style="display:inline-block;margin-top:6px"><div class="qr">' + qrSvg(qrTexto(last)) + '</div></div><div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><button class="btn" id="ok-print">' + ic('print') + 'Imprimir etiqueta</button><button class="btn btn-pri" id="ok-otro">Cargar otro</button></div></div></div>' : '') +
-        '<div class="card mb"><div class="card-b" style="text-align:center;padding:26px 18px"><div style="width:64px;height:64px;border-radius:20px;background:var(--volt);display:grid;place-items:center;margin:0 auto 12px">' + ic('scan') + '</div><h3 style="font-size:20px">Escaneá la etiqueta de Mercado Libre</h3><p class="muted" style="margin:6px 0 16px">Apenas lo escaneás, a Blittz le aparece tu comercio con un punto rojo para pasar a retirarlo.</p>' +
+      body = (last ? '<div class="card mb"><div class="ok-screen"><div class="big">' + ic('check') + '</div><h3>Envío ' + last.id + ' cargado</h3><p class="muted">Ya le aparece a Blittz en el mapa para pasar a retirarlo.<br>Zona ' + esc(zon(last.zonaId).nombre) + '.</p><div class="qr-box" style="display:inline-block;margin-top:6px"><div class="qr">' + qrSvg(qrTexto(last)) + '</div></div><div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><button class="btn" id="ok-print">' + ic('print') + 'Imprimir etiqueta</button><button class="btn btn-pri" id="ok-otro">Cargar otro</button></div></div></div>' : '') +
+        '<div class="card mb"><div class="card-b" style="text-align:center;padding:26px 18px"><div class="scan-ico">' + ic('scan') + '</div><h3 style="font-size:18px">Escaneá la etiqueta de Mercado Libre</h3><p class="muted" style="margin:6px 0 16px">Apenas lo escaneás, a Blittz le aparece en el mapa con el nombre de tu comercio para pasar a retirarlo.</p>' +
         '<button class="btn btn-volt btn-lg btn-block" id="sc-cam">' + ic('scan') + 'Abrir cámara</button><button class="btn btn-lg btn-block" style="margin-top:8px" id="sc-man">Cargar a mano</button><button class="btn btn-ghost btn-block" style="margin-top:4px" id="sc-sim">Simular un escaneo (demo)</button></div></div>' +
         '<div class="card"><div class="card-h"><h3>Escaneados hoy</h3><span class="muted">' + hoyN.length + '</span></div>' + (hoyN.length ? hoyN.slice(0, 12).map(function (p) { return '<div class="retiro" data-p="' + p.id + '" style="cursor:pointer">' + (p.estado === 'escaneado' ? '<span class="reddot"></span>' : '') + '<div class="r-info"><b>' + p.id + '</b> · ' + esc(p.dest.nombre) + '<div class="r-sub">' + ftime(p.fecha) + ' · ' + esc(p.dest.barrio) + '</div></div>' + estTag(p.estado) + '</div>'; }).join('') : '<div class="empty">Todavía no escaneaste nada hoy.</div>') + '</div>';
     } else if (MT.tab === 'envios') {
@@ -1119,11 +1507,15 @@
     if (!sesion) return vLogin();
     if (sesion.rol === 'cadete') return vCadeteApp();
     if (sesion.rol === 'comercio') return vComercioApp();
-    if (map && !/^#\/mapa/.test(location.hash)) { map.remove(); map = null; capas = null; }
-    var h = (location.hash || '#/inicio').replace('#/', '').split('/');
+    if (!location.hash || location.hash === '#/' || location.hash === '#') history.replaceState(null, '', '#/mapa');
+    var h = location.hash.replace('#/', '').split('/');
+    if (map && !(h[0] === 'mapa' && $('#ds-side')) && !(h[0] === 'zonas' && $('#zlist'))) { map.remove(); map = null; capas = null; dsCapas = null; }
     switch (h[0]) {
       case 'pedidos': return vPedidos();
-      case 'mapa': return map ? dibujarMapa() : vMapa();
+      case 'mapa': return map ? dibujarDespacho() : vDespacho();
+      case 'zonas': return map ? dibujarMapa() : vMapa();
+      case 'inicio': return vInicio();
+      case 'usuarios': return vUsuarios();
       case 'consulta': return vConsulta();
       case 'comercios': return vComercios();
       case 'comercio': return vComercio(h[1]);
@@ -1132,9 +1524,9 @@
       case 'finanzas': return vFinanzas();
       case 'exportar': return vExportar();
       case 'ajustes': return vAjustes();
-      default: return vInicio();
+      default: history.replaceState(null, '', '#/mapa'); return vDespacho();
     }
   }
-  window.addEventListener('hashchange', function () { closeModal(); if (map) { map.remove(); map = null; capas = null; } route(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { closeModal(); if (map) { map.remove(); map = null; capas = null; dsCapas = null; } route(); window.scrollTo(0, 0); });
   render();
 })();
