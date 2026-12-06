@@ -11713,7 +11713,7 @@ function _segEtapas(it) {
     const S = pagosSeg, P = S.plazos;
     const r = it.fallido, pf = it.pf;
     const et = [];
-    const hecho = (texto, e, ts) => et.push({ estado: _segHecho(e) ? "ok" : "no", texto, detalle: [ts ? _segDia(ts) : "", _segHecho(e) && e === "ok" ? "" : (SEG_RES[e] || e)].filter(Boolean).join(" · ") });
+    const hecho = (texto, e, ts) => et.push({ estado: _segHecho(e) ? "ok" : "no", ts: _segHecho(e) ? ts || 0 : 0, texto, detalle: [ts ? _segDia(ts) : "", _segHecho(e) && e === "ok" ? "" : (SEG_RES[e] || e)].filter(Boolean).join(" · ") });
     const espera = (texto, detalle, plantilla) => et.push({ estado: "espera", texto,
         detalle: detalle + (plantilla && S.plantillas?.[plantilla] === false ? " · ⚠ la plantilla está apagada" : "") });
     const corta = (texto, detalle) => et.push({ estado: "corta", texto, detalle });
@@ -11749,7 +11749,7 @@ function _segEtapas(it) {
             corta("Pago pendiente", `${P.dias_por_fuera} días después del recordatorio, si el recordatorio le llegó`);
             corta(aVos, "una semana después");
         }
-        return et;
+        return _segConRespuestas(et, it.key);
     }
     if (!r) return null;
     if (r.tipo === "pausada") return { nota: "Pausada: el bot no le manda avisos de cobro." };
@@ -11776,7 +11776,7 @@ function _segEtapas(it) {
         hecho("Aviso de baja: ¿seguir por otro medio?", baja.res, baja.ts);
         if (!_segHecho(baja.res)) { corta("Pago pendiente", "no corre: el aviso de baja no le llegó"); return et; }
         if (baja.hasta) plazo(baja, baja.hasta, `Pago pendiente (el ${fechaCorta(baja.hasta)} se le termina lo pago)`);
-        return et;
+        return _segConRespuestas(et, vinc?.id || (it.key.startsWith("fallido:") ? "" : it.key));
     }
     if (r.tipo === "baja" && !ult && !prim) {
         return { nota: bloqueo || "No le salió ningún aviso: la baja se vio tarde (más de 3 días) o no era una renovación." };
@@ -11809,7 +11809,27 @@ function _segEtapas(it) {
     }
     // Bloqueado y sin nada enviado: lo que falta tampoco va a salir.
     if (bloqueo && !et.some(e => e.estado === "ok")) return { nota: bloqueo };
+    return _segConRespuestas(et, vinc?.id || (it.key.startsWith("fallido:") ? "" : it.key));
+}
+
+/* Lo que contestó el cliente desde el primer aviso de esta secuencia que le llegó (6-dic: «quiero que si
+   el cliente contestó, figure ahí la respuesta»). El bot manda sus mensajes desde el primer aviso de cobro
+   (pagos-seguimiento.php → respuestas); acá quedan los de este cobro. */
+function _segConRespuestas(et, id) {
+    const enviados = et.filter(e => e.estado === "ok" && e.ts).map(e => e.ts);
+    et.respuestas = null;
+    if (!enviados.length) return et;
+    const desde = Math.min(...enviados);
+    et.respuestas = (pagosSeg?.respuestas?.[id] || []).filter(m => m.ts >= desde);
     return et;
+}
+
+function _segRespuestasHTML(resp) {
+    if (!resp) return "";
+    if (!resp.length) return `<div class="seg-avisos-nota">💬 Sin respuesta del cliente todavía</div>`;
+    const hora = ts => { const d = aAR(new Date(ts * 1000)); return `${_segDia(ts)} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+    return `<div class="seg-resp"><div class="seg-avisos-tit">💬 Lo que escribió después del aviso</div>${resp.map(m =>
+        `<div class="seg-resp-msj"><span class="muted">${escapeHtml(hora(m.ts))}</span> ${escapeHtml(m.t)}</div>`).join("")}</div>`;
 }
 
 function _segHTML(it) {
@@ -11825,6 +11845,7 @@ function _segHTML(it) {
         ${nota ? `<div class="seg-avisos-nota">${escapeHtml(nota)}</div>` : ""}
         ${et.length ? `<ol>${et.map(e => `<li class="seg-${e.estado}"><span class="seg-ico">${icono[e.estado]}</span><span><strong>${escapeHtml(e.texto)}</strong>${e.detalle ? ` <span class="muted">· ${escapeHtml(e.detalle)}</span>` : ""}</span></li>`).join("")}</ol>` : ""}
         ${notas.map(n => `<div class="seg-avisos-nota">✎ ${escapeHtml(n)}</div>`).join("")}
+        ${_segRespuestasHTML(Array.isArray(x) ? x.respuestas : null)}
     </div>`;
 }
 

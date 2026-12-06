@@ -2435,6 +2435,8 @@ body.modal-open { overflow: hidden; }
 .seg-no .seg-ico { color: var(--danger); }
 .seg-espera .seg-ico { color: var(--warning, #F59E0B); }
 .seg-corta { opacity: .65; }
+.seg-resp { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(148, 163, 184, .18); }
+.seg-resp-msj { margin-top: 2px; overflow-wrap: anywhere; }
 .intento-estado { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .intento-tipo { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .intento-tipo--alta { color: var(--info); font-weight: 600; }
