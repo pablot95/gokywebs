@@ -749,7 +749,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         if (isset($_POST['seguimiento_hora_desde'])) $cfg['seguimiento_hora_desde'] = max(0, min(23, (int)$_POST['seguimiento_hora_desde']));
         if (isset($_POST['seguimiento_hora_hasta'])) $cfg['seguimiento_hora_hasta'] = max(0, min(24, (int)$_POST['seguimiento_hora_hasta']));
 
-        foreach (['confirmacion_demo_48h', 'seguimiento_interesado', 'saludo', 'renovacion_por_fuera', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'suscripcion_cancelada', 'pago_recibido', 'aviso_pago_48h', 'servicio_dado_de_baja', 'reporte_mensual_web', 'web_caida_resuelta', 'presentar_demo'] as $clavePlant) {
+        foreach (['confirmacion_demo_48h', 'seguimiento_interesado', 'saludo', 'renovacion_por_fuera', 'recordatorio_pago_previo', 'recordatorio_pago_pendiente', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'suscripcion_cancelada', 'pago_recibido', 'aviso_pago_48h', 'servicio_dado_de_baja', 'reporte_mensual_web', 'web_caida_resuelta', 'presentar_demo'] as $clavePlant) {
             if (!isset($cfg['plantillas'][$clavePlant]) || !is_array($cfg['plantillas'][$clavePlant])) $cfg['plantillas'][$clavePlant] = [];
             $cfg['plantillas'][$clavePlant]['nombre'] = trim((string)($_POST["plantilla_{$clavePlant}_nombre"] ?? ''));
             $cfg['plantillas'][$clavePlant]['idioma'] = trim((string)($_POST["plantilla_{$clavePlant}_idioma"] ?? '')) ?: 'es_AR';
@@ -3647,6 +3647,8 @@ function burbujaCita(t, chat) {
                 'seguimiento_interesado' => 'Seguimiento interesado · Marketing',
                 'saludo' => 'Saludo · Marketing (solo a mano desde el chat)',
                 'renovacion_por_fuera' => 'Renovación del plan mensual · Utilidad (pagan por afuera)',
+                'recordatorio_pago_previo' => 'Recordatorio 2 días antes del cobro, con link de pago · Utilidad (pagan por afuera)',
+                'recordatorio_pago_pendiente' => 'Recordatorio a los 2 días sin pago, con link de pago · Utilidad (pagan por afuera)',
                 'cobro_rechazado' => 'Cobro rechazado de la suscripción · Utilidad (suscriptores de Mercado Pago)',
                 'cobro_rechazado_ultimo' => 'Último intento de cobro: pagar por transferencia · Utilidad (suscriptores de Mercado Pago)',
                 'suscripcion_cancelada' => 'Baja de la suscripción: ¿seguir por otro medio? · Utilidad (suscriptores de Mercado Pago)',
@@ -3660,6 +3662,8 @@ function burbujaCita(t, chat) {
             ];
             $plantillasVariables = [
                 'renovacion_por_fuera' => '{{1}} nombre, {{2}} negocio, {{3}} monto',
+                'recordatorio_pago_previo' => '{{1}} nombre, {{2}} fecha del cobro, {{3}} negocio, {{4}} monto; botón de URL gokywebs.com/pago/?p={{1}} (monto-código)',
+                'recordatorio_pago_pendiente' => '{{1}} nombre, {{2}} negocio, {{3}} monto, {{4}} fecha del cobro; botón de URL gokywebs.com/pago/?p={{1}} (monto-código)',
                 'cobro_rechazado' => '{{1}} nombre, {{2}} negocio, {{3}} monto',
                 'cobro_rechazado_ultimo' => '{{1}} nombre, {{2}} negocio, {{3}} monto',
                 'suscripcion_cancelada' => '{{1}} nombre, {{2}} negocio, {{3}} activo hasta (dd/mm/aaaa)',
@@ -3673,6 +3677,8 @@ function burbujaCita(t, chat) {
             ];
             $plantillasCuando = [
                 'renovacion_por_fuera' => 'Automática el día del cobro (de 10 a 20 h), del segundo pago en adelante y si no lo marcaste pagado antes',
+                'recordatorio_pago_previo' => 'Automática 2 días antes del cobro (o 1, si ese día no pudo salir), del segundo pago en adelante y si no lo marcaste pagado antes. Se prende sola cuando Meta la aprueba',
+                'recordatorio_pago_pendiente' => 'Automática a los 2 días del cobro si sigue sin pago (haya prometido o no). El aviso de los 7 días sigue igual. Se prende sola cuando Meta la aprueba',
                 'cobro_rechazado' => 'Automática con el primer intento rechazado de Mercado Pago de una renovación (de 10 a 20 h), una sola vez por cobro',
                 'cobro_rechazado_ultimo' => 'Automática con el último reintento rechazado de Mercado Pago (el 4.º) de una renovación (de 10 a 20 h). A los 2 días sin pago sale el aviso de pago pendiente; a la semana, te avisa para darla de baja',
                 'aviso_pago_48h' => 'Automática: a los 7 días del recordatorio sin pago (por afuera), a los 2 días del último intento de MP sin pago, o el día que vence lo pago de una suscripción cancelada. A la semana sin pago, te avisa para darla de baja',

@@ -1024,6 +1024,25 @@ function wabot_pagos_correr_bloqueado($cfg, $ahora, array $deps, $mp, array $res
         if ($p['tipo'] === 'propio' || $p['tipo'] === 'otro') {
             $fila['estado'] = 'ignorado';
             $res['ignorados']++;
+        } elseif (preg_match('/^GKY-([A-Z0-9]{1,12})-REN-/i', (string)($p['referencia'] ?? ''), $mRen)) {
+            /* 6-dic: el link de pago de los recordatorios de renovación (renovacion.php, pago/?p=…): es un
+             * cliente que ya está, no una venta nueva. No se confirma (sería el «¡ya me llegó el pago!» y el
+             * arranque de una web): se anota y a Pablo le llega para que marque «💵 Pagó». */
+            $fila['estado'] = 'renovacion_link';
+            $fila['clave'] = strtoupper($mRen[1]) === 'PAGO' ? '' : wabot_codigo_buscar($mRen[1]);   // GKY-PAGO-REN-…: link sin código
+            $res['renovaciones']++;
+            $avisarRen = $deps['avisar_cobro'] ?? (function_exists('wabot_aviso_cobro_pablo') ? 'wabot_aviso_cobro_pablo' : null);
+            if ($avisarRen) {
+                try {
+                    $avisarRen('💵 Pagó el plan mensual con el link de pago', [
+                        wabot_pagos_monto_texto((int)$p['monto']) . ' por Mercado Pago' . (($p['email'] ?? '') !== '' ? ' (' . $p['email'] . ')' : '') . '.',
+                        'WhatsApp: ' . ($fila['clave'] !== '' ? '+' . $fila['clave'] : 'no encontré el chat del código ' . $mRen[1]),
+                        'Marcale «💵 Pagó» en el admin (Mantenimiento) así le llega el «recibimos tu pago» y se cortan los avisos.',
+                    ], $fila['clave']);
+                } catch (\Throwable $e) {
+                    wabot_log('error', ['donde' => 'pagos_renovacion_link', 'msg' => mb_substr($e->getMessage(), 0, 200)]);
+                }
+            }
         } elseif ($deCliente) {
             // De un cliente que Pablo ya asignó antes desde este mail: no es una venta nueva.
             $fila = wabot_pagos_marcar_cliente($fila, $deCliente, $ahora, 'auto');

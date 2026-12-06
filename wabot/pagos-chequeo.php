@@ -95,7 +95,7 @@ function wabot_chequeo_identidades(array $pagos, array $clientes) {
         }
         $nombres = [(string)($f['persona'] ?? ''), (string)($f['negocio'] ?? '')];
         foreach (wabot_chequeo_pres_de($id) as $pre) $nombres[] = (string)(wabot_chequeo_titulares()[$pre] ?? '');
-        $out[$id] = ['emails' => array_keys($em), 'cuits' => array_keys($cu), 'palabras' => wabot_chequeo_palabras_nombre($nombres)];
+        $out[$id] = ['emails' => array_keys($em), 'cuits' => array_keys($cu), 'palabras' => wabot_chequeo_palabras_nombre($nombres), 'tel8' => $t8];
     }
     return $out;
 }
@@ -148,6 +148,17 @@ function wabot_chequeo_palabras_nombre(array $nombres) {
  * palabra del nombre que está en el email y es de un solo cliente), o '' si no se sabe.
  */
 function wabot_chequeo_dueno(array $p, array $ident) {
+    /* 6-dic: el link de pago de los recordatorios lleva el código de la charla en la referencia
+     * (GKY-<código>-REN-…): el código da el chat y el chat, el cliente con ese teléfono. */
+    if (preg_match('/^GKY-([A-Z0-9]{1,12})-/i', (string)($p['referencia'] ?? ''), $m) && strtoupper($m[1]) !== 'PAGO') {
+        $cod = strtoupper($m[1]);
+        $clave = isset($GLOBALS['WABOT_TEST_CODIGOS']) ? (string)($GLOBALS['WABOT_TEST_CODIGOS'][$cod] ?? '') : wabot_codigo_buscar($cod);
+        $t8 = wabot_pagos_tel8($clave);
+        if (strlen($t8) === 8) {
+            $porRef = array_keys(array_filter($ident, function ($i) use ($t8) { return (string)($i['tel8'] ?? '') === $t8; }));
+            if (count($porRef) === 1) return (string)$porRef[0];
+        }
+    }
     $porDato = [];
     foreach ($ident as $id => $i) {
         if (($p['email'] !== '' && in_array($p['email'], $i['emails'], true)) || ($p['cuit'] !== '' && in_array($p['cuit'], $i['cuits'], true))) $porDato[$id] = true;
@@ -213,7 +224,7 @@ function wabot_chequeo_medio(array $p) {
  * $avisar(titulo, renglones, clave) reemplaza el WhatsApp a Pablo en los tests.
  */
 function wabot_pagos_chequeo_mp(array $f, $desde, $monto, $avisar = null) {
-    $avisar = $avisar ?? 'wabot_aviso_cobro_pablo';
+    $avisar = $avisar ?? ($GLOBALS['WABOT_TEST_CHEQUEO_AVISAR'] ?? 'wabot_aviso_cobro_pablo');
     $ahora = (int)($GLOBALS['WABOT_TEST_AHORA'] ?? time());
     $desdeTs = (strtotime((string)$desde . ' 03:00 UTC') ?: $ahora) - 3 * 86400;
     try {

@@ -37,6 +37,12 @@ if ($monto < 1000 || $monto > 5000000) { http_response_code(400); echo json_enco
 
 $descripcion = 'Pago a Gokywebs' . ($whatsapp !== '' ? ' (' . $whatsapp . ')' : '');
 
+/* El link de los recordatorios de la renovación del plan mensual (6-dic-2026, GKY-<código>-REN-…): la
+ * página de éxito habla del plan, no de «tu proyecto», y el reintento vuelve con el mismo link (?p=). */
+$renovacion = preg_match('/^GKY-([A-Z0-9]{1,12})-REN-/', $reference, $mRen) === 1;
+$pRen = $monto . ($renovacion && $mRen[1] !== 'PAGO' ? '-' . $mRen[1] : '');
+if ($renovacion) $descripcion = 'Plan mensual de la web — Gokywebs';
+
 $preference = [
     'items' => [[
         'id'          => 'pago-web-gokywebs',
@@ -51,11 +57,11 @@ $preference = [
     'payment_methods' => ['installments' => 12],
     'payer' => ['name' => $nombre],
     'back_urls' => [
-        'success' => $BASE_URL . '/exito.html?monto=' . $monto,
+        'success' => $BASE_URL . '/exito.html?monto=' . $monto . ($renovacion ? '&plan=mensual' : ''),
         // Lleva el monto también en el retry: sin él, el que reintenta después de un
         // pago fallido volvería a una página sin monto y no podría pagar con Mercado Pago.
-        'failure' => $BASE_URL . '/?pago=fallido&monto=' . $monto,
-        'pending' => $BASE_URL . '/exito.html?status=pending&monto=' . $monto
+        'failure' => $BASE_URL . '/?pago=fallido&' . ($renovacion ? 'p=' . $pRen : 'monto=' . $monto),
+        'pending' => $BASE_URL . '/exito.html?status=pending&monto=' . $monto . ($renovacion ? '&plan=mensual' : '')
     ],
     'auto_return'          => 'approved',
     'external_reference'   => $reference,

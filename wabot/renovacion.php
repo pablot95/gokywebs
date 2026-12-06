@@ -58,7 +58,14 @@ function wabot_pagos_plazo_texto($horas) {
     return $horas . ' h';
 }
 /* Las plantillas que le piden plata al cliente (las que se frenan y, desde el 30-nov, pasan antes por el chequeo en MP). */
-const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo'];
+const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'recordatorio_pago_previo', 'recordatorio_pago_pendiente'];
+/* 6-dic (análisis de bajas: los que pagan por transferencia se caen en la cuota 2, por olvido o «ya te
+ * transfiero» y nada; Pablo: «Sí, cambialo»): el recordatorio con el link de pago sale estos días antes del
+ * cobro (o uno menos, si ese día no pudo salir) y, sin pago, otro estos días después (antes, recién a los 7). */
+const WABOT_RECORDATORIO_PREVIO_DIAS = 2;
+const WABOT_RECORDATORIO_PENDIENTE_DIAS = 2;
+// El de los 2 días, para los cobros desde acá: los atrasados de antes ya los venía siguiendo Pablo.
+const WABOT_RECORDATORIO_PENDIENTE_DESDE = '2026-12-07';
 /* El freno de emergencia del 30-nov (los pedidos de pago no salen: 'frenado'). Apagado desde que está el chequeo en MP. */
 const WABOT_PAGOS_COBRO_FRENADO = false;
 /* Días desde el último intento de MP (con la plantilla de pagar por transferencia) hasta el
@@ -80,8 +87,10 @@ function wabot_renovacion_estado() {
         'pagos_visto' => (array)($j['pagos_visto'] ?? []),
         'pagos_cola' => (array)($j['pagos_cola'] ?? []),
         'pagos_init' => !empty($j['pagos_init']),
-        // {id: {cobro, aviso_ts, a48_ts, a48_res, vencido_ts}}: el plazo de los 7 días + 48 h (23-nov).
+        // {id: {cobro, aviso_ts, dia_res, r2_ts, r2_res, a48_ts, a48_res, vencido_ts}}: el plazo (23-nov; r2 = el recordatorio de los 2 días, 6-dic).
         'plazos' => (array)($j['plazos'] ?? []),
+        // {id: {cobro, res, ts}}: el recordatorio de 2 días antes del cobro (6-dic), el último que se resolvió.
+        'previos' => (array)($j['previos'] ?? []),
     ];
 }
 
@@ -198,13 +207,25 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
     if ($plantilla !== 'servicio_dado_de_baja' && wabot_pagos_en_baja($tel)) return 'baja';
     $clave = wabot_renovacion_clave($tel, $motivo);
     if ($clave === null) return $motivo === 'ambiguo' ? 'ambiguo' : 'telefono';
-    if ($enviar) return $enviar($clave, $f, $valores, $plantilla) ? 'ok' : 'error';
+    /* El link de pago del botón (6-dic): `_pago_monto` → pago = "<monto>-<código de la charla>", el final de
+     * www.gokywebs.com/pago/?p=… (la página arma la referencia GKY-<código>-REN-…: pagos.php la toma como
+     * renovación y el chequeo sabe que es de este cliente). En los tests, solo el monto. */
+    $pagoMonto = array_key_exists('_pago_monto', $valores) ? (int)$valores['_pago_monto'] : null;
+    unset($valores['_pago_monto']);
+    if ($enviar) {
+        if ($pagoMonto !== null) $valores['pago'] = (string)$pagoMonto;
+        return $enviar($clave, $f, $valores, $plantilla) ? 'ok' : 'error';
+    }
 
     $lock = wabot_lock_tomar($clave);
     if (!$lock) return 'ocupado';
     try {
         $conv = wabot_conv_load($clave);
         if ($marca !== '' && !empty($conv['avisos_pago'][$marca])) return 'ya';
+        if ($pagoMonto !== null) {
+            $codigo = wabot_codigo_asignar($conv);
+            $valores['pago'] = $pagoMonto . ($codigo !== '' ? '-' . $codigo : '');
+        }
         $negocio = (string)($f['negocio'] ?? '');
         if (trim((string)($conv['nombre_negocio'] ?? '')) === '' && $negocio !== '') $conv['nombre_negocio'] = $negocio;
         // Sin nombre en la ficha: el nombre que el chat ya confirmó (lo dijo la persona), si lo hay.
@@ -315,7 +336,8 @@ function wabot_pagos_resultado_texto($r) {
           'pago_mp' => 'no se manda: ya pagó según Mercado Pago (' . (string)($GLOBALS['WABOT_PAGOS_ULTIMO_CHEQUEO']['detalle'] ?? '') . '). Marcale «💵 Pagó» en el admin',
           'dudoso' => 'frenada: ' . (string)($GLOBALS['WABOT_PAGOS_ULTIMO_CHEQUEO']['detalle'] ?? 'hay un pago sin dueño de ese monto') . '; se reintenta',
           'error_mp' => 'no salió: Mercado Pago no contestó el chequeo de pago; se reintenta',
-          'cruzado' => 'NO se manda: el vínculo con Mercado Pago está cruzado (sale sola cuando lo corrijas)'];
+          'cruzado' => 'NO se manda: el vínculo con Mercado Pago está cruzado (sale sola cuando lo corrijas)',
+          'tarde' => 'no se manda: ya está cerca el aviso de los 7 días'];
     return 'Plantilla al cliente: ' . ($t[$r] ?? $r);
 }
 
@@ -326,6 +348,19 @@ function wabot_renovacion_dia_del_mes($dia, $ahora) {
     $m = (int)gmdate('n', $local);
     $ultimo = (int)gmdate('t', gmmktime(12, 0, 0, $m, 1, $a));
     return sprintf('%04d-%02d-%02d', $a, $m, min((int)$dia, $ultimo));
+}
+
+/** El próximo cobro (Y-m-d, reloj argentino): el de este mes si todavía no pasó (hoy incluido), si no el del que viene. */
+function wabot_renovacion_proximo_cobro($dia, $ahora) {
+    $este = wabot_renovacion_dia_del_mes($dia, $ahora);
+    $local = (int)$ahora - 3 * 3600;
+    if ($este >= gmdate('Y-m-d', $local)) return $este;
+    return wabot_renovacion_dia_del_mes($dia, gmmktime(15, 0, 0, (int)gmdate('n', $local) + 1, 1, (int)gmdate('Y', $local)));
+}
+
+/** Días de $desde a $hasta (Y-m-d). */
+function wabot_renovacion_dias_entre($desde, $hasta) {
+    return (int)round(((strtotime($hasta . ' 12:00 UTC') ?: 0) - (strtotime($desde . ' 12:00 UTC') ?: 0)) / 86400);
 }
 
 /**
@@ -472,10 +507,33 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
 
     $hoy = gmdate('Y-m-d', $ahora - 3 * 3600);
     $mes = substr($hoy, 0, 7);
-    $res += ['clientes' => 0, 'pagos' => 0];
-    $estado += ['pagos_cola' => []];
+    $res += ['clientes' => 0, 'pagos' => 0, 'previos' => 0];
+    $estado += ['pagos_cola' => [], 'previos' => [], 'plazos' => []];
     foreach ($estado['lista'] as $f) {
         $res['revisados']++;
+
+        /* 6-dic: WABOT_RECORDATORIO_PREVIO_DIAS antes del cobro, el recordatorio con el link de pago (y el alias).
+         * Del segundo pago en adelante, sin marcar pagado por adelantado y sin un cobro anterior todavía impago
+         * (ese ya tiene sus avisos). Si ese día no pudo salir (pago dudoso, MP sin contestar), al otro. */
+        $proximo = wabot_renovacion_proximo_cobro($f['dia'], $ahora);
+        $faltan = wabot_renovacion_dias_entre($hoy, $proximo);
+        $previo = (array)($estado['previos'][$f['id']] ?? []);
+        $plazoViejo = (string)($estado['plazos'][$f['id']]['cobro'] ?? '');
+        if ($faltan >= 1 && $faltan <= WABOT_RECORDATORIO_PREVIO_DIAS && (string)($previo['cobro'] ?? '') !== $proximo
+            && ($f['desde'] === '' || $f['desde'] < $hoy) && (string)($f['pagado'] ?? '') < $proximo && (int)$f['monto'] > 0
+            && ($plazoViejo === '' || $plazoViejo >= $proximo)) {
+            $r = wabot_pagos_plantilla_cliente($f + ['_cobro' => $proximo, '_monto' => (int)$f['monto']], 'recordatorio_pago_previo',
+                wabot_pagos_nombre_negocio($f) + ['fecha' => wabot_renovacion_fecha_texto($proximo), 'monto' => wabot_moneda($f['monto']) . ' por mes', '_pago_monto' => (int)$f['monto']],
+                $cfg, 'previo:' . $proximo, $enviar);
+            if (wabot_pagos_resultado_final($r) || $faltan === 1 && wabot_hora_local($ahora) >= 19) {
+                $estado['previos'][$f['id']] = ['cobro' => $proximo, 'res' => $r, 'ts' => $ahora];
+                if ($r === 'ok') $res['previos']++;
+                $res['detalle'][] = ['id' => $f['id'], 'previo' => $r];
+                wabot_log('recordatorio_previo_cliente', ['id' => $f['id'], 'tel' => $f['tel'], 'cobro' => $proximo, 'resultado' => $r]);
+                if ($enDisco) wabot_renovacion_guardar($estado);
+            }
+        }
+
         if (wabot_renovacion_dia_del_mes($f['dia'], $ahora) !== $hoy) continue;
         // El día del alta ya pagó el primer mes: el aviso es del segundo pago en adelante.
         if ($f['desde'] !== '' && $f['desde'] >= $hoy) continue;
@@ -500,10 +558,23 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
                 if ($enDisco) wabot_renovacion_guardar($estado);
             }
         }
+        /* 6-dic: el plazo arranca aunque el recordatorio del día no haya salido por un pago dudoso o porque MP
+         * no contestó (5-dic, Bernardon: dudoso todo el día, al cliente no le llegó nada y el aviso quedó solo
+         * en Pablo). Los avisos que siguen vuelven a pasar por el chequeo en MP; el de los 2 días es el primero
+         * que le llega. Sin teléfono, número raro, plantilla apagada o ya pagó: no hay plazo, como antes. */
+        if (in_array($cliente, ['ok', 'ya', 'dudoso', 'error_mp', 'error', 'ocupado', 'frenado'], true)
+            && (string)($estado['plazos'][$f['id']]['cobro'] ?? '') !== $hoy && (string)($f['pagado'] ?? '') < $hoy) {
+            $estado['plazos'][$f['id']] = ['cobro' => $hoy, 'aviso_ts' => $ahora, 'dia_res' => $cliente];
+            if ($enDisco) wabot_renovacion_guardar($estado);
+        }
 
         if ((string)($env['mes'] ?? '') === $mes) continue;
         [$titulo, $lineas, $clave] = wabot_renovacion_aviso_texto($f);
         $lineas[] = $cliente === 'pagado' ? 'Ya lo marcaste pagado: al cliente no se le mandó el recordatorio.' : wabot_pagos_resultado_texto($cliente);
+        if ((string)($estado['plazos'][$f['id']]['cobro'] ?? '') === $hoy && wabot_plantilla_config('recordatorio_pago_pendiente', $cfg) !== null) {
+            $lineas[] = 'Si no paga, el ' . wabot_renovacion_fecha_texto(gmdate('Y-m-d', strtotime($hoy . ' 12:00 UTC') + WABOT_RECORDATORIO_PENDIENTE_DIAS * 86400))
+                . ' le llega otro recordatorio con el link de pago.';
+        }
         $ok = (bool)$avisar($titulo, $lineas, $clave);
         if (!$ok) { $res['fallidos']++; continue; }   // no salió: la próxima pasada lo reintenta (hasta las 20 h)
         $estado['enviados'][$f['id']] = array_merge((array)($estado['enviados'][$f['id']] ?? []), ['mes' => $mes, 'ts' => $ahora, 'ok' => true, 'resultado' => 'pablo']);
@@ -532,6 +603,29 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         }
         if (!empty($p['vencido_ts'])) continue;
         $motivo = 'no pagó el cobro del ' . wabot_renovacion_fecha_texto($cobro) . ' (paga por afuera)';
+        /* 6-dic: WABOT_RECORDATORIO_PENDIENTE_DIAS después del cobro, sin pago, el recordatorio con el link
+         * (Pablo, «Sí, cambialo»: «si contesta "ya te transfiero" o 👍 y no paga, recordatorio a las 24-48 h, no
+         * a los 7 días»). Va prometa o no; el aviso de los 7 días y la semana para pagar siguen igual. Si el cron
+         * lo agarra tarde (a 2 días o menos del de los 7), no sale. */
+        if (empty($p['r2_ts']) && empty($p['a48_ts']) && $cobro >= WABOT_RECORDATORIO_PENDIENTE_DESDE
+            && wabot_renovacion_dias_entre($cobro, $hoy) >= WABOT_RECORDATORIO_PENDIENTE_DIAS) {
+            $r = $ahora >= (int)$p['aviso_ts'] + (WABOT_PLAZO_DIAS_POR_FUERA - 2) * 86400 ? 'tarde'
+                : wabot_pagos_plantilla_cliente($f + ['_cobro' => $cobro, '_monto' => (int)$f['monto']], 'recordatorio_pago_pendiente',
+                    wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto']), 'fecha' => wabot_renovacion_fecha_texto($cobro), '_pago_monto' => (int)$f['monto']],
+                    $cfg, 'r2:' . $id . ':' . $cobro, $enviar);
+            if (!wabot_pagos_resultado_final($r)) continue;
+            $estado['plazos'][$id]['r2_ts'] = $ahora;
+            $estado['plazos'][$id]['r2_res'] = $r;
+            $res['detalle'][] = ['id' => $id, 'recordatorio_2d' => $r];
+            wabot_log('recordatorio_pendiente_cliente', ['id' => $id, 'tel' => $f['tel'], 'cobro' => $cobro, 'resultado' => $r]);
+            if ($r === 'pago_mp') {
+                [, $l, $c] = wabot_pagos_aviso_vencido($f, $motivo);
+                $avisar('✅ Ya pagó según Mercado Pago', [$l[0], $l[1], 'Cobro del ' . wabot_renovacion_fecha_texto($cobro) . ' (paga por afuera)', wabot_pagos_resultado_texto($r),
+                    'No le mandé el recordatorio de los 2 días. Marcale «💵 Pagó» así tampoco le llega el aviso de los 7 días.'], $c);
+            }
+            if ($enDisco) wabot_renovacion_guardar($estado);
+            continue;
+        }
         if (empty($p['a48_ts'])) {
             if ($ahora < (int)$p['aviso_ts'] + WABOT_PLAZO_DIAS_POR_FUERA * 86400) continue;
             $r = wabot_pagos_plantilla_cliente($f + ['_cobro' => $cobro, '_monto' => (int)$f['monto']], 'aviso_pago_48h', wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto'])],

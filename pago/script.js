@@ -24,8 +24,17 @@
 const WHATSAPP_NUMBER = '5491140688675'; // número real de Gokywebs (mismo que el resto del sitio)
 const ALIAS = 'gokywebs';
 
+/* ?p=<monto>-<código> (6-dic-2026): el botón «Pagar con Mercado Pago» de los recordatorios de la
+   renovación del plan mensual (wabot/renovacion.php). Un solo parámetro porque el botón de una
+   plantilla de WhatsApp solo admite una variable al final del link. La referencia sale
+   GKY-<código>-REN-<ts>: el bot sabe de quién es el pago y no lo toma como una venta nueva. */
+const RENOVACION = (function () {
+    const m = /^(\d{4,7})(?:-([A-Za-z0-9]{1,12}))?$/.exec((new URLSearchParams(window.location.search).get('p') || '').trim());
+    return m ? { monto: m[1], codigo: (m[2] || '').toUpperCase() } : null;
+})();
+
 function getMontoFromQuery() {
-    const raw = new URLSearchParams(window.location.search).get('monto');
+    const raw = RENOVACION ? RENOVACION.monto : new URLSearchParams(window.location.search).get('monto');
     if (!raw) return null;
     const n = Math.floor(Number(raw));
     // Sanity: entero positivo dentro de un rango razonable — evita basura o valores absurdos en el link.
@@ -42,12 +51,14 @@ const MONTO_FMT = MONTO !== null ? '$' + MONTO.toLocaleString('es-AR') : '';
    GKY-<código>-<ts>: así el bot ata el pago al chat del cliente apenas lo ve
    (wabot/pagos.php). Sin él, la referencia genérica GKY-PAGO-… de siempre. */
 function getCodigoFromQuery() {
+    if (RENOVACION) return RENOVACION.codigo;
     const raw = (new URLSearchParams(window.location.search).get('c') || '').trim().toUpperCase();
     return /^[A-Z0-9]{1,12}$/.test(raw) ? raw : '';
 }
 const CODIGO = getCodigoFromQuery();
 function nuevaReferencia() {
     const codigo = CODIGO;
+    if (RENOVACION) return 'GKY-' + (codigo || 'PAGO') + '-REN-' + Date.now();
     return codigo
         ? 'GKY-' + codigo + '-' + Date.now()
         : 'GKY-PAGO-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -110,9 +121,10 @@ document.getElementById('btnCopyAlias')?.addEventListener('click', async () => {
 function updateTransferLink() {
     const nombre = document.getElementById('mp-nombre')?.value.trim();
     const transferi = MONTO_FMT ? `Transferí ${MONTO_FMT}` : 'Hice la transferencia';
+    const para = RENOVACION ? 'del plan mensual de mi web' : 'para mi proyecto';
     const lines = nombre
-        ? [`Hola! Soy ${nombre}.`, `${transferi} para mi proyecto, ya te paso el comprobante.`]
-        : [`Hola! ${transferi} para mi proyecto, ya te paso el comprobante.`];
+        ? [`Hola! Soy ${nombre}.`, `${transferi} ${para}, ya te paso el comprobante.`]
+        : [`Hola! ${transferi} ${para}, ya te paso el comprobante.`];
     const link = document.getElementById('btnWspTransfer');
     if (link) link.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join(' '))}`;
 }

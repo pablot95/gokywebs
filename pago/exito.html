@@ -112,8 +112,19 @@
     const montoEl = document.getElementById('montoExito');
     if (montoEl && montoFmt) montoEl.textContent = ' de ' + montoFmt;
 
+    // El pago del plan mensual desde el link de los recordatorios (6-dic-2026): no es un proyecto que arranca.
+    const planMensual = params.get('plan') === 'mensual';
+    if (planMensual) {
+        document.querySelector('.exito-title').innerHTML = '¡Gracias! <span>Tu web sigue en línea.</span>';
+        document.querySelector('.exito-desc').innerHTML = 'Ya recibimos el pago del plan mensual<span id="montoExito"></span>. Te confirmamos por WhatsApp cuando quede registrado.';
+        const pasos = document.querySelectorAll('.timeline-body p');
+        if (pasos[1]) pasos[1].textContent = 'Lo registramos y te confirmamos que el plan quedó al día.';
+        const montoEl2 = document.getElementById('montoExito');
+        if (montoEl2 && montoFmt) montoEl2.textContent = ' de ' + montoFmt;
+    }
+
     const nombre = pago.nombre ? `Soy ${pago.nombre}. ` : '';
-    const msg = `Hola! ${nombre}Acabo de abonar ${montoFmt ? montoFmt + ' ' : ''}por Mercado Pago para mi proyecto.`;
+    const msg = `Hola! ${nombre}Acabo de abonar ${montoFmt ? montoFmt + ' ' : ''}por Mercado Pago ${planMensual ? 'el plan mensual de mi web' : 'para mi proyecto'}.`;
     document.getElementById('btnWspFinal').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
 
     localStorage.removeItem('gky_pago');

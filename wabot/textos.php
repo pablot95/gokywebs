@@ -286,6 +286,8 @@ function wabot_textos_default() {
         'exclusividad' => 'Sí, es exclusivo: cada web se diseña a medida para tu negocio, así que no reciclamos el mismo diseño con otro cliente.',
         'fotos_propiedad' => 'Podés subir decenas de fotos por propiedad, y también video.',
         'impuestos_importacion' => 'No, la web no calcula impuestos de importación. Se podría sumar aparte, pero lo tiene que evaluar el desarrollador.',
+        // 2-dic: Anita Marzana (09:32) «Es en pesos argentinos o dólares» quedó sin contestar, para Pablo.
+        'moneda' => 'Todos los precios son en pesos argentinos.',
         'pago_sin_precio' => 'Hay 2 modalidades: mensual por Mercado Pago, sin permanencia, o anual. Las dos incluyen hosting, dominio, mantenimiento y soporte.',
         'demo_vigencia' => 'La demo queda disponible 5 días, por una cuestión de espacio en el servidor. Dentro de ese plazo mirala con tranquilidad y contame qué te parece.',
         'facturacion' => 'Facturamos con Factura C. No emitimos Factura A ni B, así que no lleva IVA discriminado.',
@@ -796,6 +798,49 @@ CVU: 0000003100053462800156
 Nombre: Pablo Travi
 
 Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
+        ],
+        // Utilidad (6-dic, análisis de bajas: los que pagan por transferencia se caen en la cuota 2 por
+        // olvido; Pablo: «Sí, cambialo»): 2 días antes del cobro de los que pagan por afuera, con el botón
+        // para pagarlo con Mercado Pago (pago/?p=<monto>-<código>: la referencia GKY-<código>-REN-… ata el
+        // pago al cliente y no lo toma como venta nueva). Se crea con plantillas-recordatorio-pago.php; sale
+        // cuando Meta la aprueba (data/migrated/recordatorios-pago-aprobadas.json).
+        'recordatorio_pago_previo' => [
+            'nombre' => 'renovacion_proxima_link_pago',
+            'idioma' => 'es_AR',
+            'categoria' => 'UTILITY',
+            'activa' => false,
+            'automatico' => true,
+            'params' => ['nombre', 'fecha', 'negocio', 'monto'],
+            'boton' => ['pago'],
+            'boton_texto' => 'Pagar con Mercado Pago',
+            'boton_url' => 'https://www.gokywebs.com/pago/?p={{1}}',
+            'texto' => "Hola {nombre}, te recordamos que el {fecha} se renueva el plan mensual de la web de {negocio}: {monto}. Podés pagarlo con Mercado Pago desde el botón de abajo, o por transferencia a estos datos:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Si pagás por transferencia, mandanos el comprobante por este chat. Y si preferís que se cobre solo todos los meses, avisanos y te pasamos el link del débito automático.",
+        ],
+        // Utilidad (6-dic): 2 días después del cobro, si sigue sin pagar (prometió «ya te transfiero» o no
+        // contestó). Mismo botón que la de antes. Antes de esto, el siguiente aviso salía recién a los 7 días.
+        'recordatorio_pago_pendiente' => [
+            'nombre' => 'pago_pendiente_recordatorio_link',
+            'idioma' => 'es_AR',
+            'categoria' => 'UTILITY',
+            'activa' => false,
+            'automatico' => true,
+            'params' => ['nombre', 'negocio', 'monto', 'fecha'],
+            'boton' => ['pago'],
+            'boton_texto' => 'Pagar con Mercado Pago',
+            'boton_url' => 'https://www.gokywebs.com/pago/?p={{1}}',
+            'texto' => "Hola {nombre}, todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}), que se renovó el {fecha}. Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés pagarlo con Mercado Pago desde el botón de abajo, o por transferencia a estos datos:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Cualquier cosa, escribinos por acá. ¡Gracias!",
         ],
         // Utilidad: el servicio quedó dado de baja. Sale al anotar la web en Bajas (webs-bajas.php
         // agregar), con cualquier baja (30-nov, Pablo: «aclarando que la web se puede reactivar cuando

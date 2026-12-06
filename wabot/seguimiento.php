@@ -62,6 +62,12 @@ try {
     require_once __DIR__ . '/plantillas-cobro-datos.php';
     wabot_cobro_datos_chequear();
 } catch (\Throwable $e) { wabot_log('error', ['donde' => 'seguimiento_cobro_datos', 'msg' => mb_substr($e->getMessage(), 0, 200)]); }
+// 6-dic: lo mismo con los recordatorios de pago con link (2 días antes y 2 días después del cobro):
+// al aprobarlos Meta se prenden solos (plantillas-recordatorio-pago.php).
+try {
+    require_once __DIR__ . '/plantillas-recordatorio-pago.php';
+    wabot_recordatorios_pago_chequear();
+} catch (\Throwable $e) { wabot_log('error', ['donde' => 'seguimiento_recordatorios_pago', 'msg' => mb_substr($e->getMessage(), 0, 200)]); }
 $cfg = wabot_config_load();
 // En este orden: el recordatorio del formulario (más temprano en la charla),
 // la última llamada y las plantillas. Cada uno respeta wabot_auto_reciente(),

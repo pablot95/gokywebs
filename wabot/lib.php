@@ -1152,7 +1152,8 @@ function wabot_enviar_plantilla(&$conv, $clave, $cfg, $fijos = []) {
         $valores[$campo] = array_key_exists($campo, $fijos) ? (string)$fijos[$campo] : wabot_plantilla_valor($campo, $conv);
     }
     $valoresBoton = [];
-    foreach ((array)($p['boton'] ?? []) as $campo) $valoresBoton[$campo] = wabot_plantilla_valor($campo, $conv);
+    // El final del link del botón también puede venir fijo (6-dic: el monto y el código del link de pago).
+    foreach ((array)($p['boton'] ?? []) as $campo) $valoresBoton[$campo] = array_key_exists($campo, $fijos) ? (string)$fijos[$campo] : wabot_plantilla_valor($campo, $conv);
     // Sin slug no hay link a la demo (en el botón o, desde el 2-nov, en el cuerpo).
     foreach ($valoresBoton + $valores as $campo => $v) {
         if ($campo === 'slug' && $v === '') return false;
@@ -1179,6 +1180,10 @@ function wabot_enviar_plantilla(&$conv, $clave, $cfg, $fijos = []) {
         $texto = str_replace('{' . $campo . '}', $v, $texto);
     }
     $texto = trim($texto);
+    // El link del botón, para que en el chat del panel se vea adónde lleva (6-dic, link de pago).
+    if ($texto !== '' && !empty($p['boton_url']) && $valoresBoton) {
+        $texto .= "\n\n[Botón «" . (string)($p['boton_texto'] ?? 'Abrir') . '»: ' . str_replace('{{1}}', (string)reset($valoresBoton), (string)$p['boton_url']) . ']';
+    }
     // Sin el cuerpo cargado igual queda constancia: el chat del panel es lo
     // único que ve Pablo de lo que le llegó al cliente, y un mensaje pago que
     // no aparece ahí parece que nunca salió (Pablo, 26-sep).
