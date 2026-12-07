@@ -561,3 +561,50 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
 .z-lo .pin:hover,.z-lo .pin.sel,.z-lo .pin.foco{z-index:5}
 .z-lo .pin:hover .full,.z-lo .pin.sel .full,.z-lo .pin.foco .full{display:inline}
 .z-lo .pin:hover .ini,.z-lo .pin.sel .ini,.z-lo .pin.foco .ini{display:none}
+/* Mercado Libre (conexión de cuenta del comercio) */
+.pill-ml{background:#FFF4B8;color:#5C4A00;font-weight:600;margin-left:6px}
+.ml-card{padding:16px}
+.ml-h{display:flex;gap:12px;align-items:center}
+.ml-h b{display:block;font-size:15px}
+.ml-h small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.4}
+.ml-logo{width:40px;height:40px;border-radius:10px;background:#FFE600;color:#2D3277;font-weight:800;font-size:14px;display:grid;place-items:center;flex:none}
+.ml-card.on .ml-logo{background:#E7F3EE;color:#2F7D62}
+.ml-logo svg{width:20px;height:20px}
+.ml-b{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:12px}
+.btn-ml{background:#FFE600;color:#2D3277;border-color:#E6CF00;font-weight:650}
+.btn-ml:hover{background:#F5DC00}
+.ml-st{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.ml-st.on{color:#2F7D62;font-weight:500}
+.ml-pasos{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.5}
+.ml-pasos li{margin-bottom:6px}
+.ml-perm{background:#F8FAFC;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px}
+.ml-perm ul{list-style:none;margin:8px 0;padding:0}
+.ml-perm li{display:flex;gap:8px;align-items:center;margin:5px 0}
+.ml-perm li svg{width:15px;height:15px;color:#2F7D62;flex:none}
+.ml-perm small{color:var(--muted);font-size:12.5px}
+.rc-n{font-size:12.5px;color:var(--muted);margin:-4px 0 10px;line-height:1.4}
+/* Pines estilo Google Maps */
+.gpin{background:none;border:0}
+.gpin svg{display:block;filter:drop-shadow(0 2px 2px rgba(15,23,42,.35));transition:transform .12s}
+.gpin:hover svg{transform:translateY(-2px)}
+.gpin.sel svg path{stroke:#0F172A;stroke-width:2.4}
+.map-key svg.gp{vertical-align:-4px;margin-right:6px;filter:none}
+/* Arriba del mapa: qué comercios escanearon hoy */
+.esc-top{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.et-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.et-h b{font-size:14px;font-weight:650}
+.et-h span{color:var(--muted);font-size:13px}
+.et-l{display:flex;gap:8px;flex-wrap:wrap}
+.et-c{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;cursor:pointer;font:inherit;font-size:13px;color:var(--text);text-align:left}
+.et-c:hover{background:var(--hover)}
+.et-c.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.et-c b{font-weight:600}
+.et-c .n{background:var(--ink);color:#fff;font-weight:650;font-size:12px;border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.et-c small{color:var(--muted);font-size:12px}
+.et-s{color:var(--muted);font-size:12.5px;margin-top:9px}
+.et-v{color:var(--muted);font-size:13px}
+@media (max-width:720px){
+  .et-l{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 4px;scrollbar-width:none}
+  .et-l::-webkit-scrollbar{display:none}
+  .et-c{flex:none}
+}

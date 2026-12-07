@@ -26,6 +26,14 @@
   var byId = function (arr, id) { for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; };
   var cad = function (id) { return byId(DB.cadetes, id); };
   var com = function (id) { return byId(DB.comercios, id); };
+  /* Mercado Libre: cada comercio conecta su cuenta una vez y sus ventas Flex llegan solas (en la demo, simulado) */
+  function mlSeed() {
+    if (DB.mlv) return; DB.mlv = 1; var desde = Date.now() - 20 * DAY;
+    DB.comercios.forEach(function (c, i) { if (i % 3 !== 2) c.ml = { cuenta: c.nombre.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 14), desde: desde }; });
+    DB.pedidos.forEach(function (p) { var c = com(p.comercioId); if (c && c.ml && p.fecha >= c.ml.desde) p.origen = 'ml'; });
+    save();
+  }
+  var mlTag = function (p) { return p.origen === 'ml' ? '<span class="pill pill-ml" title="Llegó solo desde Mercado Libre, sin escanear">ML Flex</span>' : ''; };
   var zon = function (id) { return byId(DB.zonas, id); };
   var ped = function (id) { return byId(DB.pedidos, id); };
   if (!DB.operadores) DB.operadores = [];
@@ -273,8 +281,9 @@
     if (sesion && sesion.rol === 'admin') {
       var nuevos = DB.pedidos.filter(function (p) { return !antes[p.id] && p.estado === 'escaneado'; });
       if (nuevos.length) {
-        var c = com(nuevos[0].comercioId);
-        toast('<b>' + esc(c ? c.nombre : 'Un comercio') + '</b> escaneó ' + (nuevos.length > 1 ? nuevos.length + ' paquetes' : 'el paquete ' + nuevos[0].id) + '. Ya está en el mapa para asignar.', { red: true, action: 'Ver en el mapa', onAction: function () { if (location.hash === '#/mapa') render(); else location.hash = '#/mapa'; }, ms: 8000 });
+        var c = com(nuevos[0].comercioId), deML = nuevos.every(function (p) { return p.origen === 'ml'; });
+        if (deML) toast('<b>' + esc(c ? c.nombre : 'Un comercio') + '</b>: ' + (nuevos.length > 1 ? 'llegaron ' + nuevos.length + ' ventas Flex' : 'llegó una venta Flex') + ' de Mercado Libre. Ya está en el mapa para asignar.', { red: true, action: 'Ver en el mapa', onAction: function () { if (location.hash === '#/mapa') render(); else location.hash = '#/mapa'; }, ms: 8000 });
+        else toast('<b>' + esc(c ? c.nombre : 'Un comercio') + '</b> escaneó ' + (nuevos.length > 1 ? nuevos.length + ' paquetes' : 'el paquete ' + nuevos[0].id) + '. Ya está en el mapa para asignar.', { red: true, action: 'Ver en el mapa', onAction: function () { if (location.hash === '#/mapa') render(); else location.hash = '#/mapa'; }, ms: 8000 });
       }
       avisosCadetes(DB.pedidos.filter(function (p) { return antes[p.id] && antes[p.id] !== p.estado; }));
     }
@@ -460,9 +469,10 @@
   function vDespacho() {
     shell('mapa', '<div class="page-head compact"><div><h1>Mapa de pedidos</h1><p>Lo que escanean los comercios aparece acá. Elegí el cadete de cada pedido y confirmá: recién ahí le aparece en su cuenta.</p></div>' +
       '<div class="actions"><button class="btn" id="ds-scan">' + ic('scan') + 'Escanear</button><button class="btn" id="ds-nuevo">' + ic('plus') + 'Nuevo pedido</button></div></div>' +
+      '<div class="esc-top" id="ds-top"></div>' +
       '<div class="desp"><div class="desp-map"><div id="map"></div>' +
       '<div class="map-tools"><label><input type="checkbox" id="ds-tz"' + (DS.zonas ? ' checked' : '') + '>Zonas</label><label><input type="checkbox" id="ds-tc"' + (DS.conf ? ' checked' : '') + '>Confirmados</label></div>' +
-      '<div class="map-key"><span><i class="k-pend"></i>Por confirmar: sigla del comercio (acercá para ver el nombre)</span><span><i class="k-conf"></i>Confirmado, color del cadete</span><span><i class="k-com"></i>Comercio</span></div></div>' +
+      '<div class="map-key"><span>' + pinSvg('#D92D20', '#fff', 12) + 'Por confirmar (tocalo para ver el pedido)</span><span>' + pinSvg('#475569', '#fff', 12) + 'Confirmado, color del cadete</span></div></div>' +
       '<aside class="desp-side" id="ds-side"></aside></div>', true);
     $('#ds-scan').onclick = function () { modalEscaner('Escanear paquete', 'Apuntá al QR de Blittz para abrir el pedido.', abrirPorCodigo); };
     $('#ds-nuevo').onclick = function () { formPedido(); };
@@ -479,9 +489,17 @@
     if (pts.length > 1) map.fitBounds(pts, { padding: [50, 50], maxZoom: 14 });
     zoomCls();
   }
+  function pinSvg(fill, dot, w) {
+    w = w || 26; var h = Math.round(w * 34 / 24);
+    return '<svg class="gp" viewBox="0 0 24 34" width="' + w + '" height="' + h + '" aria-hidden="true"><path d="M12 .8C5.8.8.8 5.7.8 11.9c0 8.3 11.2 21.3 11.2 21.3s11.2-13 11.2-21.3C23.2 5.7 18.2.8 12 .8z" fill="' + fill + '" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="4.3" fill="' + dot + '"/></svg>';
+  }
+  function pinIcon(fill, dot, cls, w) {
+    w = w || 26; var h = Math.round(w * 34 / 24);
+    return L.divIcon({ className: 'gpin' + (cls ? ' ' + cls : ''), html: pinSvg(fill, dot, w), iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -h + 4] });
+  }
   function popupPedido(p) {
     var c = com(p.comercioId), z = zon(p.zonaId);
-    return '<div class="pp"><div class="pp-c">' + esc(c ? c.nombre : '') + '</div><div class="pp-id">' + p.id + ' · ' + EST[p.estado] + (p.confirmado ? ' · confirmado' : '') + '</div><b>' + esc(p.dest.nombre) + '</b><div>' + esc(p.dest.direccion) + ', ' + esc(p.dest.barrio) + '</div><div class="muted" style="font-size:12px">' + (z ? esc(z.nombre) : 'Fuera de zona') + ' · ' + fdt(p.fecha) + '</div>' +
+    return '<div class="pp"><div class="pp-c">' + esc(c ? c.nombre : '') + '</div><div class="pp-id">' + p.id + ' · ' + EST[p.estado] + (p.confirmado ? ' · confirmado' : '') + (p.origen === 'ml' ? ' · desde Mercado Libre' : '') + '</div><b>' + esc(p.dest.nombre) + '</b><div>' + esc(p.dest.direccion) + ', ' + esc(p.dest.barrio) + '</div><div class="muted" style="font-size:12px">' + (z ? esc(z.nombre) : 'Fuera de zona') + ' · ' + fdt(p.fecha) + '</div>' +
       '<label class="pp-l" for="pk-' + p.id + '">Cadete</label><select class="input" id="pk-' + p.id + '" data-pk="' + p.id + '">' + cadOpts(p.cadeteId) + '</select>' +
       '<div class="pp-b"><button class="btn btn-sm" data-pe="' + p.id + '">' + ic('edit') + 'Editar</button>' + (!p.confirmado ? '<button class="btn btn-sm btn-pri" data-pc="' + p.id + '">' + ic('check') + 'Confirmar</button>' : '') + '</div></div>';
   }
@@ -500,7 +518,7 @@
       var z = zon(p.zonaId), sel = !!DS.sel[p.id];
       return '<div class="ds-row' + (sel ? ' sel' : '') + (DS.foco === p.id ? ' foco' : '') + '" data-row="' + p.id + '">' +
         (DS.tab === 'pend' ? '<input type="checkbox" class="chk" data-s="' + p.id + '"' + (sel ? ' checked' : '') + ' aria-label="Seleccionar ' + p.id + '">' : '') +
-        '<div class="ds-i"><div class="l1"><span class="id">' + p.id + '</span>' + (DS.tab === 'conf' ? estTag(p.estado) : (!p.visto ? '<span class="pill pill-new">nuevo</span>' : '')) + '</div>' +
+        '<div class="ds-i"><div class="l1"><span class="id">' + p.id + '</span>' + mlTag(p) + (DS.tab === 'conf' ? estTag(p.estado) : (!p.visto ? '<span class="pill pill-new">nuevo</span>' : '')) + '</div>' +
         '<div class="l2">' + esc(p.dest.nombre) + '</div><small>' + esc(p.dest.barrio) + (z ? ' · ' + esc(z.nombre) : '') + ' · ' + ftime(p.fecha) + (p.bultos > 1 ? ' · ' + p.bultos + ' bultos' : '') + '</small></div>' +
         '<div class="ds-a"><select class="input' + (p.cadeteId ? '' : ' none') + '" data-k="' + p.id + '" aria-label="Cadete de ' + p.id + '">' + cadOpts(p.cadeteId) + '</select><button type="button" class="icon-btn" data-e="' + p.id + '" title="Ver y editar el pedido" aria-label="Editar ' + p.id + '">' + ic('edit') + '</button></div></div>';
     };
@@ -529,6 +547,23 @@
       '<div class="search">' + ic('search') + '<input class="input" id="ds-q" placeholder="Buscar comercio, cliente, barrio o cadete" value="' + esc(DS.q) + '" autocomplete="off"></div></div>' +
       '<div class="ds-list" id="ds-list">' + listHtml + '</div>' + foot;
     $('#ds-list').scrollTop = scroll;
+
+    var top = $('#ds-top');
+    if (top) {
+      var h0 = hoy0(), cnt = {}, pc = {};
+      DB.pedidos.forEach(function (p) { if (p.estado === 'escaneado' || (abierto(p) && !p.confirmado) || (p.escaneadoEn || p.fecha) >= h0) cnt[p.comercioId] = (cnt[p.comercioId] || 0) + 1; });
+      pend.forEach(function (p) { pc[p.comercioId] = (pc[p.comercioId] || 0) + 1; });
+      var conN = DB.comercios.filter(function (c) { return cnt[c.id]; }).sort(function (a, b) { return cnt[b.id] - cnt[a.id]; });
+      var sinN = DB.comercios.filter(function (c) { return !cnt[c.id]; });
+      var tot = conN.reduce(function (a, c) { return a + cnt[c.id]; }, 0);
+      top.innerHTML = '<div class="et-h"><b>Comercios que escanearon</b><span>' + tot + ' paquete' + (tot === 1 ? '' : 's') + ' de ' + conN.length + ' comercio' + (conN.length === 1 ? '' : 's') + ' · hoy y sin retirar</span></div>' +
+        '<div class="et-l">' + (conN.length ? conN.map(function (c) {
+          var on = DS.q && DS.q.toLowerCase() === c.nombre.toLowerCase();
+          return '<button type="button" class="et-c' + (on ? ' on' : '') + '" data-ec="' + esc(c.nombre) + '" title="Ver los de ' + esc(c.nombre) + '">' + (pc[c.id] ? '<span class="reddot"></span>' : '') + '<b>' + esc(c.nombre) + '</b><span class="n">' + cnt[c.id] + '</span>' + (pc[c.id] ? '<small>' + pc[c.id] + ' por confirmar</small>' : '<small>todo confirmado</small>') + '</button>';
+        }).join('') : '<span class="et-v">Todavía ningún comercio escaneó.</span>') + '</div>' +
+        (sinN.length ? '<div class="et-s">Todavía no escanearon: ' + sinN.map(function (c) { return esc(c.nombre); }).join(', ') + '</div>' : '');
+      $$('[data-ec]', top).forEach(function (b) { b.onclick = function () { var v = b.dataset.ec; DS.q = (DS.q.toLowerCase() === v.toLowerCase()) ? '' : v; DS.tab = 'pend'; dibujarDespacho(); }; });
+    }
 
     $$('[data-tab]', side).forEach(function (b) { b.onclick = function () { DS.tab = b.dataset.tab; DS.sel = {}; DS.foco = null; dibujarDespacho(); $('#ds-list').scrollTop = 0; }; });
     var qt; $('#ds-q').oninput = function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { DS.q = v; dibujarDespacho(); var i = $('#ds-q'); i.focus(); i.setSelectionRange(v.length, v.length); }, 220); };
@@ -567,18 +602,12 @@
     });
     if (DS.conf) conf.forEach(function (p) {
       var k = cad(p.cadeteId);
-      DS.mk[p.id] = L.circleMarker([p.dest.lat, p.dest.lng], { radius: 5.5, color: '#fff', weight: 1.5, fillColor: k ? k.color : '#9CA3AF', fillOpacity: .95 }).addTo(dsCapas).bindPopup(popupPedido(p));
+      DS.mk[p.id] = L.marker([p.dest.lat, p.dest.lng], { icon: pinIcon(k ? k.color : '#64748B', '#fff', 'conf', 20) }).addTo(dsCapas).bindPopup(popupPedido(p));
     });
-    var nPorCom = {}; pend.forEach(function (p) { nPorCom[p.comercioId] = (nPorCom[p.comercioId] || 0) + 1; });
-    DB.comercios.forEach(function (c) {
-      var n = nPorCom[c.id] || 0;
-      var icon = L.divIcon({ className: '', html: '<div class="mk-com' + (n ? ' red' : '') + '">' + iniciales(c.nombre) + (n ? '<span class="n">' + n + '</span>' : '') + '</div>', iconSize: [28, 28], iconAnchor: [14, 14] });
-      L.marker([c.lat, c.lng], { icon: icon, zIndexOffset: n ? 800 : 0 }).addTo(dsCapas).bindPopup('<div class="pp"><div class="pp-c" style="color:var(--ink)">Comercio</div><b>' + esc(c.nombre) + '</b><div>' + esc(c.direccion) + '</div><div class="muted" style="font-size:12px;margin-top:4px">' + (n ? n + ' paquete' + (n > 1 ? 's' : '') + ' por confirmar' : 'Sin paquetes por confirmar') + '</div></div>');
-    });
-    pend.forEach(function (p) {
-      var c = com(p.comercioId), k = cad(p.cadeteId);
-      var icon = L.divIcon({ className: '', html: '<div class="pin' + (DS.sel[p.id] ? ' sel' : '') + (DS.foco === p.id ? ' foco' : '') + '"><i style="background:' + (k ? k.color : '#fff') + '"></i><b class="ini">' + iniciales(c ? c.nombre : '?') + '</b><span class="full">' + esc(c ? c.nombre : p.id) + '</span></div>', iconSize: [0, 0], iconAnchor: [0, 0] });
-      var mk = L.marker([p.dest.lat, p.dest.lng], { icon: icon, zIndexOffset: 1000 + (DS.foco === p.id ? 2000 : 0) }).addTo(dsCapas).bindPopup(popupPedido(p), { offset: [0, -6], autoPanPaddingTopLeft: [10, 60] });
+    pend.filter(match).forEach(function (p) {
+      var k = cad(p.cadeteId), grande = DS.foco === p.id || DS.sel[p.id];
+      var icon = pinIcon(DS.foco === p.id ? '#9F1D14' : '#D92D20', k ? k.color : '#fff', (DS.sel[p.id] ? 'sel' : '') + (DS.foco === p.id ? ' foco' : ''), grande ? 32 : 26);
+      var mk = L.marker([p.dest.lat, p.dest.lng], { icon: icon, title: p.id, zIndexOffset: 1000 + (DS.foco === p.id ? 2000 : 0) }).addTo(dsCapas).bindPopup(popupPedido(p), { autoPanPaddingTopLeft: [10, 60] });
       mk.on('click', function () { enfocar(p.id, false); });
       DS.mk[p.id] = mk;
     });
@@ -755,7 +784,7 @@
 
   function timeline(p) {
     var c = com(p.comercioId), ev = [];
-    ev.push({ t: p.escaneadoEn || p.fecha, txt: 'Escaneado por <b>' + esc(c ? c.nombre : 'comercio') + '</b>', cls: 'red' });
+    ev.push({ t: p.escaneadoEn || p.fecha, txt: p.origen === 'ml' ? 'Venta Flex de <b>' + esc(c ? c.nombre : 'comercio') + '</b> recibida de Mercado Libre (sin escanear)' : 'Escaneado por <b>' + esc(c ? c.nombre : 'comercio') + '</b>', cls: 'red' });
     if (p.retiradoEn) ev.push({ t: p.retiradoEn, txt: 'Retirado del comercio' + (p.retiradoPor ? ' por <b>' + esc(cadNom(p.retiradoPor)) + '</b>' : '') + ', va al depósito Blittz' });
     if (p.asignadoEn) { var ai = cad(p.asignadoInicial || p.cadeteConf || p.cadeteId), z = zon(p.zonaId); ev.push({ t: p.asignadoEn, txt: 'Asignado a <b>' + esc(ai ? ai.nombre : '—') + '</b>' + (z ? ' (' + esc(z.nombre) + ')' : '') }); }
     (p.log || []).forEach(function (l) { ev.push({ t: l.t, txt: esc(l.txt), cls: 'warn' }); });
@@ -1063,7 +1092,7 @@
       '<div class="card mb"><div class="filters">' + rangoUI(CF, 'cf') + '</div><div class="sumbar"><span><b>' + num(tot.n) + '</b> envíos ' + rangoTexto(CF) + '</span><span>Facturado: <b>' + money(tot.f) + '</b></span><span>Saldo pendiente total: <b class="saldo-neg">' + money(tot.s) + '</b></span></div></div>' +
       '<div class="list-cards">' + rows.sort(function (a, b) { return b.k.n - a.k.n; }).map(function (x) {
         var rj = DB.pedidos.filter(function (p) { return p.comercioId === x.c.id && p.estado === 'escaneado'; }).length;
-        return '<a class="card ccard" href="#/comercio/' + x.c.id + '"><div class="top"><span class="avatar" style="background:var(--ink);border-radius:12px">' + iniciales(x.c.nombre) + '</span><div style="flex:1;min-width:0"><b>' + esc(x.c.nombre) + '</b><span class="muted" style="font-size:12.5px">' + esc(x.c.rubro) + (x.c.descuento ? ' · ' + x.c.descuento + '% desc.' : '') + '</span></div>' + (rj ? '<span class="reddot" title="' + rj + ' para retirar"></span>' : '') + '</div>' +
+        return '<a class="card ccard" href="#/comercio/' + x.c.id + '"><div class="top"><span class="avatar" style="background:var(--ink);border-radius:12px">' + iniciales(x.c.nombre) + '</span><div style="flex:1;min-width:0"><b>' + esc(x.c.nombre) + '</b><span class="muted" style="font-size:12.5px">' + esc(x.c.rubro) + (x.c.descuento ? ' · ' + x.c.descuento + '% desc.' : '') + '</span>' + (x.c.ml ? '<span class="ml-st on">Mercado Libre conectado</span>' : '<span class="ml-st">Sin conectar a Mercado Libre</span>') + '</div>' + (rj ? '<span class="reddot" title="' + rj + ' para retirar"></span>' : '') + '</div>' +
           '<div class="stats"><div><span>Envíos</span><b>' + num(x.k.n) + '</b></div><div><span>Facturado</span><b>' + money(x.k.facturado) + '</b></div><div><span>Debe</span><b class="' + (x.k.saldo > 0 ? 'saldo-neg' : 'saldo-ok') + '">' + money(Math.max(0, x.k.saldo)) + '</b></div></div></a>';
       }).join('') + '</div>');
     bindRango(CF, 'cf', vComercios);
@@ -1137,7 +1166,7 @@
     var meses = []; var d = new Date(); for (var i = 2; i >= 0; i--) { var ini = new Date(d.getFullYear(), d.getMonth() - i, 1).getTime(), fin = new Date(d.getFullYear(), d.getMonth() - i + 1, 1).getTime(); meses.push({ t: ini, n: DB.pedidos.filter(function (p) { return p.comercioId === id && facturable(p) && p.fecha >= ini && p.fecha < fin; }).length }); }
     var rj = list.filter(function (p) { return p.estado === 'escaneado'; }).length;
     shell('comercios', '<a href="#/comercios" class="btn btn-sm btn-ghost" style="margin-bottom:10px">← Comercios</a>' +
-      '<div class="page-head"><div class="ficha-head"><span class="avatar" style="background:var(--ink)">' + iniciales(c.nombre) + '</span><div><h1>' + esc(c.nombre) + (rj ? ' <span class="reddot"></span>' : '') + '</h1><p class="muted" style="margin:2px 0 0">' + esc(c.rubro) + ' · ' + esc(c.contacto) + ' · ' + esc(c.tel) + ' · ' + esc(c.direccion) + '</p><p class="muted" style="margin:2px 0 0;font-size:13px">Usuario: <b>' + esc(c.usuario) + '</b> · ' + (c.descuento ? c.descuento + '% de descuento sobre la tarifa' : 'Tarifa de lista') + ' · ' + esc(c.alta || '') + '</p></div></div>' +
+      '<div class="page-head"><div class="ficha-head"><span class="avatar" style="background:var(--ink)">' + iniciales(c.nombre) + '</span><div><h1>' + esc(c.nombre) + (rj ? ' <span class="reddot"></span>' : '') + '</h1><p class="muted" style="margin:2px 0 0">' + esc(c.rubro) + ' · ' + esc(c.contacto) + ' · ' + esc(c.tel) + ' · ' + esc(c.direccion) + '</p><p class="muted" style="margin:2px 0 0;font-size:13px">Usuario: <b>' + esc(c.usuario) + '</b> · ' + (c.descuento ? c.descuento + '% de descuento sobre la tarifa' : 'Tarifa de lista') + ' · ' + esc(c.alta || '') + '</p><p style="margin:4px 0 0">' + (c.ml ? '<span class="ml-st on" style="display:inline">Mercado Libre conectado · cuenta ' + esc(c.ml.cuenta) + ': sus ventas Flex llegan solas</span>' : '<span class="ml-st" style="display:inline">Sin conectar a Mercado Libre: carga sus envíos escaneando</span>') + '</p></div></div>' +
       '<div class="actions"><button class="btn" id="c-edit">' + ic('edit') + 'Editar</button><a class="btn" href="https://wa.me/549' + c.tel.replace(/\D/g, '') + '" target="_blank" rel="noopener">' + ic('wa') + 'WhatsApp</a><button class="btn btn-pri" id="c-cobro">' + ic('wallet') + 'Registrar cobro</button></div></div>' +
       '<div class="card mb"><div class="filters">' + rangoUI(CF, 'cf') + '</div></div>' +
       '<div class="grid g4 mb"><div class="card kpi"><div class="k-l">Envíos ' + rangoTexto(CF) + '</div><div class="k-v">' + num(k.n) + '</div><div class="k-s">' + meses.map(function (m) { return cap(new Date(m.t).toLocaleDateString('es-AR', { month: 'short' })) + ': ' + m.n; }).join(' · ') + '</div></div>' +
@@ -1455,6 +1484,7 @@
         (aRet.length ? '<div class="msec"><span class="n">1</span>Retirar en comercios<b>' + aRet.length + '</b></div>' + ordCom.map(function (cid) {
           var c = com(cid), ps = porCom[cid];
           return '<div class="card rcard"><div class="rc-h"><span class="reddot"></span><div class="rc-t"><b>' + esc(c.nombre) + '</b><small>' + esc(c.direccion) + '</small></div><a class="btn btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + c.lat + ',' + c.lng + '">' + ic('pin') + 'Ir</a></div><ul class="rc-l">' + ps.map(linea).join('') + '</ul>' +
+            (c.ml ? '<p class="rc-n">Si los escaneás con la app <b>Mercado Envíos Flex</b>, se marcan retirados solos. Si no, tocá el botón.</p>' : '') +
             '<button class="btn btn-pri btn-block btn-lg" data-ret="' + cid + '">' + ic('check') + 'Retiré ' + (ps.length > 1 ? 'los ' + ps.length + ' paquetes' : 'el paquete') + '</button></div>';
         }).join('') : '') +
         (enDep.length ? '<div class="msec"><span class="n">2</span>En el depósito<b>' + enDep.length + '</b></div><div class="card rcard"><ul class="rc-l">' + enDep.map(linea).join('') + '</ul><button class="btn btn-pri btn-block btn-lg" id="salgo">' + ic('truck') + 'Salgo a repartir con ' + (enDep.length > 1 ? 'los ' + enDep.length : 'el paquete') + '</button></div>' : '') +
@@ -1539,9 +1569,11 @@
     if (MT.tab === 'scan') {
       var last = MT.last ? ped(MT.last) : null;
       body = (last ? '<div class="card mb"><div class="ok-screen"><div class="big">' + ic('check') + '</div><h3>Envío ' + last.id + ' cargado</h3><p class="muted">Ya le aparece a Blittz en el mapa para pasar a retirarlo.<br>Zona ' + esc(zon(last.zonaId).nombre) + '.</p><div class="qr-box" style="display:inline-block;margin-top:6px"><div class="qr">' + qrSvg(qrTexto(last)) + '</div></div><div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"><button class="btn" id="ok-print">' + ic('print') + 'Imprimir etiqueta</button><button class="btn btn-pri" id="ok-otro">Cargar otro</button></div></div></div>' : '') +
-        '<div class="card mb"><div class="card-b" style="text-align:center;padding:26px 18px"><div class="scan-ico">' + ic('scan') + '</div><h3 style="font-size:18px">Escaneá la etiqueta de Mercado Libre</h3><p class="muted" style="margin:6px 0 16px">Apenas lo escaneás, a Blittz le aparece en el mapa con el nombre de tu comercio para pasar a retirarlo.</p>' +
+        (c.ml ? '<div class="card mb ml-card on"><div class="ml-h"><span class="ml-logo">' + ic('check') + '</span><div><b>Mercado Libre conectado</b><small>Cuenta ' + esc(c.ml.cuenta) + '. Cada venta con Flex le llega sola a Blittz, no hace falta escanear.</small></div></div><div class="ml-b"><button class="btn btn-block" id="ml-sim">' + ic('plus') + 'Simular una venta nueva (demo)</button><button class="btn btn-ghost btn-sm" id="ml-off">Desconectar</button></div></div>'
+          : '<div class="card mb ml-card"><div class="ml-h"><span class="ml-logo">ML</span><div><b>Conectá tu cuenta de Mercado Libre</b><small>Así cada venta con Flex le llega sola a Blittz y no tenés que escanear nada.</small></div></div><button class="btn btn-ml btn-block btn-lg" id="ml-on" style="margin-top:12px">Conectar con Mercado Libre</button></div>') +
+        '<div class="card mb"><div class="card-b" style="text-align:center;padding:26px 18px"><div class="scan-ico">' + ic('scan') + '</div><h3 style="font-size:18px">' + (c.ml ? '¿No apareció alguno? Escaneá la etiqueta' : 'Escaneá la etiqueta de Mercado Libre') + '</h3><p class="muted" style="margin:6px 0 16px">Apenas lo escaneás, a Blittz le aparece en el mapa con el nombre de tu comercio para pasar a retirarlo.</p>' +
         '<button class="btn btn-volt btn-lg btn-block" id="sc-cam">' + ic('scan') + 'Abrir cámara</button><button class="btn btn-lg btn-block" style="margin-top:8px" id="sc-man">Cargar a mano</button><button class="btn btn-ghost btn-block" style="margin-top:4px" id="sc-sim">Simular un escaneo (demo)</button></div></div>' +
-        '<div class="card"><div class="card-h"><h3>Escaneados hoy</h3><span class="muted">' + hoyN.length + '</span></div>' + (hoyN.length ? hoyN.slice(0, 12).map(function (p) { return '<div class="retiro" data-p="' + p.id + '" style="cursor:pointer">' + (p.estado === 'escaneado' ? '<span class="reddot"></span>' : '') + '<div class="r-info"><b>' + p.id + '</b> · ' + esc(p.dest.nombre) + '<div class="r-sub">' + ftime(p.fecha) + ' · ' + esc(p.dest.barrio) + '</div></div>' + estTag(p.estado) + '</div>'; }).join('') : '<div class="empty">Todavía no escaneaste nada hoy.</div>') + '</div>';
+        '<div class="card"><div class="card-h"><h3>Envíos de hoy</h3><span class="muted">' + hoyN.length + '</span></div>' + (hoyN.length ? hoyN.slice(0, 12).map(function (p) { return '<div class="retiro" data-p="' + p.id + '" style="cursor:pointer">' + (p.estado === 'escaneado' ? '<span class="reddot"></span>' : '') + '<div class="r-info"><b>' + p.id + '</b> ' + mlTag(p) + ' · ' + esc(p.dest.nombre) + '<div class="r-sub">' + ftime(p.fecha) + ' · ' + esc(p.dest.barrio) + '</div></div>' + estTag(p.estado) + '</div>'; }).join('') : '<div class="empty">Todavía no cargaste envíos hoy.</div>') + '</div>';
     } else if (MT.tab === 'envios') {
       var q = (MT.q || '').toLowerCase();
       var lista = mios.filter(function (p) { return !q || (p.id + p.ventaML + p.dest.nombre).toLowerCase().indexOf(q) >= 0; }).slice(0, 60);
@@ -1562,11 +1594,39 @@
     if (MT.tab === 'scan') {
       $('#sc-cam').onclick = function () { modalEscaner('Escanear etiqueta', 'Apuntá al QR de la etiqueta Flex de Mercado Libre.', function (t) { var d = datosAzar(); d.venta = idDeQR(t).replace(/\D/g, '') || d.venta; formPedido({ venta: d.venta }, c.id, cargado); }); };
       $('#sc-man').onclick = function () { formPedido({}, c.id, cargado); };
+      if ($('#ml-on')) $('#ml-on').onclick = function () { conectarML(c); };
+      if ($('#ml-sim')) $('#ml-sim').onclick = function () { var p = pedidoML(c); save(); MT.last = null; vComercioApp(); toast('Entró una venta Flex: <b>' + p.id + '</b> para ' + esc(p.dest.nombre) + '. Ya le aparece a Blittz en el mapa.'); };
+      if ($('#ml-off')) $('#ml-off').onclick = function () { confirmar('Si desconectás, las ventas nuevas ya no le llegan solas a Blittz y vas a tener que escanearlas.', 'Desconectar', function () { delete c.ml; save(); vComercioApp(); toast('Mercado Libre desconectado'); }); };
       $('#sc-sim').onclick = function () { formPedido(datosAzar(), c.id, cargado); };
       if ($('#ok-print')) $('#ok-print').onclick = function () { imprimirEtiqueta([ped(MT.last)]); };
       if ($('#ok-otro')) $('#ok-otro').onclick = function () { MT.last = null; vComercioApp(); };
     }
     if ($('#me-q')) { var t; $('#me-q').oninput = function () { var v = this.value; clearTimeout(t); t = setTimeout(function () { MT.q = v; vComercioApp(); var i = $('#me-q'); i.focus(); i.setSelectionRange(v.length, v.length); }, 250); }; }
+  }
+
+  function pedidoML(cm) {
+    var d = datosAzar(), x = BARRIOS().filter(function (y) { return y.b === d.barrio; })[0], z = x.z, unit = B.costoUnit(DB, cm, z), pt = B.puntoEnZona(z, Math.random), t = Date.now(), bultos = Math.random() < .2 ? 2 : 1;
+    DB.seq++;
+    var p = { id: 'BL-' + DB.seq, ventaML: d.venta, comercioId: cm.id, fecha: t, escaneadoEn: t, origen: 'ml',
+      dest: { nombre: d.nombre, tel: d.tel, direccion: d.dir, barrio: d.barrio, notas: '', lat: pt[0], lng: pt[1] },
+      zonaId: z.id, cadeteId: z.cadeteId, bultos: bultos, costoUnit: unit, total: unit * bultos, estado: 'escaneado', visto: false, confirmado: false, log: [] };
+    DB.pedidos.push(p); return p;
+  }
+  function conectarML(c) {
+    var m = modal('Conectar con Mercado Libre',
+      '<ol class="ml-pasos"><li>Te llevamos a Mercado Libre y entrás con tu cuenta, en la página de ellos: <b>Blittz nunca ve tu contraseña</b>.</li><li>Autorizás a Blittz a ver tus ventas con envío Flex.</li><li>Listo: cada venta Flex le aparece sola a Blittz en el mapa para pasar a retirarla.</li></ol>' +
+      '<div class="ml-perm"><b>Blittz va a poder ver</b><ul><li>' + ic('check') + 'Tus ventas con envío Flex</li><li>' + ic('check') + 'Destinatario, teléfono y dirección de entrega</li><li>' + ic('check') + 'El estado de cada envío (retirado, entregado)</li></ul><small>No puede cobrar, publicar ni cambiar nada de tu cuenta. Podés desconectarla cuando quieras.</small></div>' +
+      '<p class="muted" style="font-size:12.5px;margin:12px 0 0">En esta demo la conexión es simulada.</p>',
+      '<button class="btn" data-close>Cancelar</button><button class="btn btn-ml" id="ml-ok">Ir a Mercado Libre y autorizar</button>');
+    $('#ml-ok', m).onclick = function () {
+      var b = this; b.disabled = true; b.textContent = 'Conectando…';
+      setTimeout(function () {
+        c.ml = { cuenta: c.nombre.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 14), desde: Date.now() };
+        var n = 2; for (var i = 0; i < n; i++) pedidoML(c);
+        save(); closeModal(); MT.last = null; vComercioApp(); window.scrollTo(0, 0);
+        toast('¡Listo! Tu cuenta de Mercado Libre quedó conectada. Trajimos ' + n + ' ventas Flex pendientes de despacho.');
+      }, 1100);
+    };
   }
 
   /* ================= Router ================= */
@@ -1577,6 +1637,7 @@
     route();
   }
   function route() {
+    mlSeed();
     if (!sesion) return vLogin();
     if (sesion.rol === 'cadete') return vCadeteApp();
     if (sesion.rol === 'comercio') return vComercioApp();
