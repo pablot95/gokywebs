@@ -455,7 +455,7 @@
   }
 
   /* ---------- Mapa de pedidos: pantalla principal ---------- */
-  var DS = { tab: 'pend', sel: {}, q: '', zonas: false, conf: false, foco: null, mk: {} };
+  var DS = { tab: 'pend', sel: {}, q: '', zonas: true, conf: false, foco: null, mk: {} };
   var dsCapas = null;
   function vDespacho() {
     shell('mapa', '<div class="page-head compact"><div><h1>Mapa de pedidos</h1><p>Lo que escanean los comercios aparece acá. Elegí el cadete de cada pedido y confirmá: recién ahí le aparece en su cuenta.</p></div>' +
