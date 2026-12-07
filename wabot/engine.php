@@ -1384,6 +1384,10 @@ function wabot_salida_sin_repreguntar_rubro($mensajes, &$conv, $cfg) {
  */
 function wabot_salida_con_lo_que_no_hacemos($mensajes, &$conv, $cfg) {
     if (!$mensajes || !in_array(($conv['fase'] ?? ''), ['nuevo', 'menu', 'algo_diferente', 'derivado', 'desempate_hibrido', 'desempate_cursos'], true)) return $mensajes;
+    /* El que manda un CV o es un conocido no pidió nada: el «marketing» de su
+     * CV es lo que ofrece, no lo que nos pide (Andrea, 6-dic 21:53: recibió
+     * «La publicidad y el manejo de redes no los hacemos» antes del texto laboral). */
+    if (in_array(($conv['contexto_consulta'] ?? ''), ['laboral', 'conocido'], true)) return $mensajes;
     $fuera = wabot_fuera_de_servicio_texto((string)($conv['tipo'] ?? ''), $conv, $cfg);
     if ($fuera === '') return $mensajes;
     $mensajes[0] = $fuera . "\n\n" . ltrim((string)$mensajes[0]);

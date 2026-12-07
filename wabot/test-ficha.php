@@ -162,6 +162,11 @@ caso('lo que las palabras no ven lo ve el clasificador, si el mensaje lo respald
 [$c, $r] = charla([['Soy diseñadora y quiero una web para mostrar mis trabajos', ['rubro_landing'], ['ficha' => ['interlocutor' => 'empleo']]]], '549110000DISETEST', $cfg);
 caso('pero la diseñadora que pide una web es una clienta, diga lo que diga el clasificador',
     !empty($c['precio_dado']) && empty($c['contexto_consulta']), json_encode($r, JSON_UNESCAPED_UNICODE));
+/* Andrea, 6-dic 21:53: mandó su CV y la descripción del archivo dice «marketing»;
+ * recibió «La publicidad y el manejo de redes no los hacemos» antes del texto laboral. */
+[$c, $r] = charla([["Para enviarles un currículum ya que tengo experiencia en el rubro\nMuchas gracias\nMandó el currículum de Andrea, quien ofrece servicios de asistencia administrativa, data entry, diseño gráfico y marketing.", ['otro'], []]], '549110000CVMKTTEST', $cfg);
+caso('el CV que dice «marketing» recibe solo el texto laboral, sin lo de la publicidad',
+    $r === [(string)$cfg['mensaje_laboral']], json_encode($r, JSON_UNESCAPED_UNICODE));
 
 echo "— 8. Ninguna parte del mensaje queda sin contestar —\n";
 
