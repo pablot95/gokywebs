@@ -1728,6 +1728,7 @@ $e = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
      notificaciones como las de una app y no las va apagando. -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#12141a">
+<link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 /* Grises neutros, no azul saturado: el color queda libre para significar algo
