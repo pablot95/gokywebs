@@ -12,6 +12,11 @@ RedirectMatch 404 \.[mM][dD]$
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
+# Links copiados y pegados en WhatsApp a veces llegan con caracteres invisibles al
+# final (U+2060 word joiner, espacios de ancho cero, BOM, NBSP, �): sin esto daban
+# 404 (gokywebs.com/webcompleta⁠, 7-dic-2026). Se recortan y se redirige a la URL limpia.
+RewriteRule ^(.*?)(?:\xE2\x80[\x8B-\x8F]|\xE2\x81[\xA0-\xA4]|\xEF\xBB\xBF|\xEF\xBF\xBD|\xC2\xA0)+$ /$1 [R=301,L,NE]
+
 # /llms.txt (resumen para ChatGPT, Claude, Perplexity, Gemini…) lo arma llms.php con los
 # trabajos de portfolio/catalogo-online.json (GEO, 4-dic-2026).
 RewriteRule ^llms\.txt$ llms.php [L]
