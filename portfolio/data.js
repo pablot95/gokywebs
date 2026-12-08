@@ -106,8 +106,6 @@ const GW_TRABAJOS = [
       que: 'Almacén, lácteos y bebidas online', zona: '', tags: 'almacén supermercado lácteos bebidas fiambrería perfumería', estado: 'online' },
     { id: 'tintamorenabelleza', nombre: 'Tinta Morena', url: 'https://tintamorenabelleza.com.ar/', tipo: 'ecommerce', rubro: 'belleza',
       que: 'Productos capilares para casa y para salones', zona: '', tags: 'peluquería capilar tratamientos coloración distribuidora', estado: 'online' },
-    { id: 'abperfumes', nombre: 'Ab perfumes', url: 'https://abperfumes.com.ar/', tipo: 'ecommerce', rubro: 'belleza',
-      que: 'Perfumes árabes, de nicho y decants', zona: 'Almafuerte, Córdoba', tags: 'perfumería perfumes árabes nicho decants fragancias', estado: 'online' },
     { id: 'meencantoperfumes', nombre: 'Me Encantó', url: 'https://meencantoperfumes.com.ar/', tipo: 'ecommerce', rubro: 'belleza',
       que: 'Perfumes, difusores y velas', zona: 'Paraná, Entre Ríos', tags: 'perfumería perfumes difusores home spray velas aromas', estado: 'online' },
     { id: 'fresastore', nombre: 'Fresa store', url: 'https://fresastore.com.ar/', tipo: 'ecommerce', rubro: 'belleza',

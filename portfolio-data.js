@@ -57,7 +57,6 @@ const GW_PORTFOLIO = [
   {"url":"https://gicold.com.ar/","cat":"tecnologia","name":"GiCOLD","id":"gicold"},
   {"url":"https://autoserviciohudson.com.ar/","cat":"comercios","name":"Autoservicio Hudson","id":"autoserviciohudson"},
   {"url":"https://tintamorenabelleza.com.ar/","cat":"ecommerce","name":"Tinta Morena","id":"tintamorenabelleza","accent":"#672433"},
-  {"url":"https://abperfumes.com.ar/","cat":"ecommerce","name":"Ab perfumes","id":"abperfumes","accent":"#5b4027"},
   {"url":"https://meencantoperfumes.com.ar/","cat":"ecommerce","name":"Me Encantó","id":"meencantoperfumes"},
   {"url":"https://fresastore.com.ar/","cat":"ecommerce","name":"Fresa store","id":"fresastore","accent":"#6f2450"},
   {"url":"https://paoladivella.com.ar/","cat":"ecommerce","name":"Paola Divella","id":"paoladivella","accent":"#daba92"},
