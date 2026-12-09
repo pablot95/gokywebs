@@ -370,8 +370,6 @@ const GW_TRABAJOS = [
       que: 'Techos, tinglados, pérgolas y rejas', zona: '', tags: 'techos tinglados pérgolas rejas estructura metálica', estado: 'online' },
     { id: 'fozconstrucciones', nombre: 'Foz Construcciones', url: 'https://www.fozconstrucciones.com.ar/', tipo: 'landing', rubro: 'industria',
       que: 'Casas steel framing', zona: 'Neuquén', tags: 'steel framing casas prefabricadas construcción en seco', estado: 'online' },
-    { id: 'movimientodesuelodorrego', nombre: 'Movimiento de Suelo Dorrego', url: 'https://www.movimientodesuelodorrego.com.ar/', tipo: 'landing', rubro: 'industria',
-      que: 'Terrenos, plateas, calles y piletas', zona: '', tags: 'movimiento de suelo terrenos plateas excavación máquinas', estado: 'online' },
     { id: 'electrolift', nombre: 'Electro lift', url: 'https://www.electrolift.com.ar/', tipo: 'landing', rubro: 'industria',
       que: 'Servicio técnico de autoelevadores eléctricos', zona: 'Mendoza', tags: 'autoelevadores apiladores baterías service industrial', estado: 'online' },
     { id: 'norbex', nombre: 'Norbex', url: 'https://www.nor-bex.com/', tipo: 'landing', rubro: 'industria',

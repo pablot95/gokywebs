@@ -151,7 +151,6 @@ const GW_PORTFOLIO = [
   {"url":"https://www.remodelacionesnm.com.ar/","cat":"profesionales","name":"Remodelaciones NM","id":"remodelacionesnm"},
   {"url":"https://www.mrconstrucciones.com.ar/","cat":"profesionales","name":"MR Construcciones","id":"mrconstrucciones"},
   {"url":"https://www.fozconstrucciones.com.ar/","cat":"profesionales","name":"Foz Construcciones","id":"fozconstrucciones","accent":"#345170"},
-  {"url":"https://www.movimientodesuelodorrego.com.ar/","cat":"profesionales","name":"Movimiento de Suelo Dorrego","id":"movimientodesuelodorrego","accent":"#263f5c"},
   {"url":"https://www.electrolift.com.ar/","cat":"profesionales","name":"Electro lift","id":"electrolift"},
   {"url":"https://www.nor-bex.com/","cat":"profesionales","name":"Norbex","id":"norbex"},
   {"url":"https://www.dcreparaciones.com.ar/","cat":"profesionales","name":"DC Reparaciones","id":"dcreparaciones"},
