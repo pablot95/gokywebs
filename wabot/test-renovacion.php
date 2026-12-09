@@ -155,6 +155,14 @@ $pod = wabot_renovacion_enviados_podar($env, $ahoraP);
 caso('los avisos recientes quedan aunque no estén en la lista', isset($pod['clientes:AAA'], $pod['clientes:BBB']), json_encode($pod));
 caso('los de hace más de dos meses y los rotos se sacan', !isset($pod['clientes:VIE']) && !isset($pod['roto']));
 
+echo "\n=== Saludo y negocio sin negocio en la ficha (revisión 9-dic, Javo/Servitech) ===\n";
+$nn = wabot_pagos_nombre_negocio(['persona' => 'Servitech', 'negocio' => '']);
+caso('persona «Servitech» sin negocio → no saluda con el negocio y la web es «de Servitech»', $nn === ['nombre' => WABOT_SALUDO_SIN_NOMBRE, 'negocio' => 'Servitech'], json_encode($nn, JSON_UNESCAPED_UNICODE));
+$nn = wabot_pagos_nombre_negocio(['persona' => '', 'negocio' => '']);
+caso('sin persona ni negocio → «tu web» como antes', $nn['negocio'] === 'tu web' && $nn['nombre'] === WABOT_SALUDO_SIN_NOMBRE, json_encode($nn, JSON_UNESCAPED_UNICODE));
+$nn = wabot_pagos_nombre_negocio(['persona' => 'Juan Pérez', 'negocio' => 'Panadería Sol']);
+caso('con negocio no cambia nada', $nn === ['nombre' => 'Juan', 'negocio' => 'Panadería Sol'], json_encode($nn, JSON_UNESCAPED_UNICODE));
+
 echo "\n=== Clave del chat para un número sin charla ===\n";
 foreach (['011 15 4444-5555' => '5491144445555', '+54 9 11 4444-5555' => '5491144445555', '0351 15 512-3456' => '5493515123456', '2214567890' => '5492214567890'] as $tel => $esperada) {
     $c = wabot_renovacion_clave($tel, $m);

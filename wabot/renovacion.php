@@ -348,8 +348,12 @@ function wabot_pagos_aviso_baja_manana_pago(array $f, $motivo) {
 
 /** El saludo y el negocio de una fila: ['nombre' => 'Juan', 'negocio' => 'Panadería Sol']. */
 function wabot_pagos_nombre_negocio(array $f) {
-    $negocio = (string)($f['negocio'] ?? '');
-    $persona = (string)($f['persona'] ?? '');
+    $negocio = trim((string)($f['negocio'] ?? ''));
+    $persona = trim((string)($f['persona'] ?? ''));
+    /* Revisión 9-dic (Javo, 17:30: «Hola Servitech, recibimos tu pago… de la web de tu web»): sin negocio en
+     * la ficha, la persona suele ser el negocio («Servitech»). Va como negocio («la web de Servitech») y el
+     * saludo no la usa (sale sin nombre o con el que confirmó el chat): nunca «Hola <negocio>» ni «la web de tu web». */
+    if ($negocio === '' && $persona !== '') $negocio = $persona;
     return ['nombre' => wabot_saludo_nombre($persona, $negocio), 'negocio' => $negocio !== '' ? $negocio : 'tu web'];
 }
 
