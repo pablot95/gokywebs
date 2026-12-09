@@ -159,6 +159,7 @@ const ERR_REPOS = [
     'chunanails.com.ar' => 'pablot95/chunanails',
     'autoesteticadr.com.ar' => 'pablot95/autoesteticadr',
     'sanacionconsciente.com.ar' => 'pablot95/sanacionconsciente',
+    'viajarsostenible.com.ar' => 'pablot95/viajarsostenible',
 ];
 
 header('Content-Type: application/json; charset=utf-8');
