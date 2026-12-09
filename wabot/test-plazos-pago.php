@@ -320,4 +320,74 @@ caso('lo que no pide plata (pago recibido) no pasa por el chequeo', $r === 'ok')
 caso('dudoso no es final', !wabot_pagos_resultado_final('dudoso') && !wabot_pagos_resultado_final('error_mp'));
 unset($GLOBALS['WABOT_TEST_MP_PAGOS'], $GLOBALS['WABOT_TEST_AHORA'], $GLOBALS['WABOT_TEST_TITULARES'], $GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'], $GLOBALS['WABOT_TEST_COBROS_ESTADO'], $GLOBALS['WABOT_TEST_PAGOS_MP']);
 
+echo "\n=== 9-dic: el día antes del «dar de baja», al cliente «mañana se da de baja» ===\n";
+$pb = wabot_textos_default()['plantillas']['aviso_baja_manana'];
+caso('plantilla: nombre, negocio, monto; dice mañana, con los datos y sin «¿»', $pb['params'] === ['nombre', 'negocio', 'monto'] && !$pb['activa']
+    && strpos($pb['texto'], 'Mañana se da de baja el servicio') !== false && strpos(str_replace("\r", '', $pb['texto']), "Alias: gokywebs\nCVU: 0000003100053462800156\nNombre: Pablo Travi") !== false
+    && strpos($pb['texto'], '¿') === false);
+caso('pasa por el chequeo en MP como las de cobro', in_array('aviso_baja_manana', WABOT_PAGOS_PLANTILLAS_DE_COBRO, true));
+$cfgB = $cfg;
+$cfgB['plantillas']['aviso_baja_manana'] = array_merge((array)$cfgB['plantillas']['aviso_baja_manana'], ['activa' => true, 'automatico' => true]);
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+// Por afuera: aviso de pago pendiente el 2-dic 11:00 → «dar de baja» el 9-dic 11:00 → «mañana» desde el 8-dic 11:00.
+$conA48 = function () use ($cfg, $d25, $estado, $enviar, $avisar, $ar) {
+    $e = wabot_renovacion_correr($cfg, $d25, $estado($d25), $enviar, $avisar)['estado'];
+    $e['plazos']['clientes:AAA'] += ['a48_ts' => $ar('2026-12-02 11:00:00'), 'a48_res' => 'ok'];
+    return $e;
+};
+$e = $conA48(); $e['sync_ts'] = $ar('2026-12-08 10:00:00'); $envios = []; $avisos = [];
+$r = wabot_renovacion_correr($cfgB, $ar('2026-12-08 10:30:00'), $e, $enviar, $avisar);
+caso('a 24,5 h de la baja todavía nada', !$envios && !$avisos && empty($r['estado']['plazos']['clientes:AAA']['pb_ts']));
+$r = wabot_renovacion_correr($cfgB, $ar('2026-12-08 11:30:00'), $r['estado'], $enviar, $avisar);
+$m = $de('aviso_baja_manana');
+caso('a 23,5 h: le llega «mañana se da de baja» con nombre, negocio y monto', count($m) === 1 && $m[0][2] === ['nombre' => 'Juan', 'negocio' => 'Panadería Sol', 'monto' => '$20.000']
+    && ($r['estado']['plazos']['clientes:AAA']['pb_res'] ?? '') === 'ok', json_encode($envios, JSON_UNESCAPED_UNICODE));
+caso('a Pablo no le llega nada todavía', !$avisos, json_encode($avisos, JSON_UNESCAPED_UNICODE));
+$envios = [];
+$r = wabot_renovacion_correr($cfgB, $ar('2026-12-08 17:00:00'), $r['estado'], $enviar, $avisar);
+caso('una sola vez', !$de('aviso_baja_manana'));
+$r = wabot_renovacion_correr($cfgB, $ar('2026-12-09 11:30:00'), $r['estado'], $enviar, $avisar);
+caso('al otro día, «dar de baja» a Pablo como siempre', $titulos() === ['⛔ Venció el plazo para pagar: dar de baja'] && isset($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:AAA']), json_encode($titulos(), JSON_UNESCAPED_UNICODE));
+
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+$e = $conA48(); $e['sync_ts'] = $ar('2026-12-08 10:00:00'); $envios = []; $avisos = [];
+$r = wabot_renovacion_correr($cfg, $ar('2026-12-08 11:30:00'), $e, $enviar, $avisar);
+caso('plantilla sin aprobar (apagada): no sale ni queda marcada, se reintenta', !$envios && empty($r['estado']['plazos']['clientes:AAA']['pb_ts']));
+$r = wabot_renovacion_correr($cfgB, $ar('2026-12-08 15:00:00'), $r['estado'], $enviar, $avisar);
+caso('si se aprueba dentro de la ventana, sale', count($de('aviso_baja_manana')) === 1);
+$e = $conA48(); $e['sync_ts'] = $ar('2026-12-08 10:00:00'); $envios = []; $avisos = [];
+$r = wabot_renovacion_correr($cfg, $ar('2026-12-09 11:30:00'), $e, $enviar, $avisar);
+caso('apagada toda la ventana: el «dar de baja» llega igual a su hora', in_array('⛔ Venció el plazo para pagar: dar de baja', $titulos(), true) && !$envios);
+
+$e = $conA48(); $e['sync_ts'] = $ar('2026-12-09 10:00:00'); $envios = []; $avisos = [];
+$r = wabot_renovacion_correr($cfgB, $ar('2026-12-09 10:30:00'), $e, $enviar, $avisar);
+caso('si el bot lo ve con menos de 6 h, no le dice «mañana»', !$envios && ($r['estado']['plazos']['clientes:AAA']['pb_res'] ?? '') === 'tarde_baja');
+
+$e = $conA48(); $e['plazos']['clientes:AAA']['a48_res'] = 'telefono'; $e['sync_ts'] = $ar('2026-12-08 10:00:00'); $envios = [];
+wabot_renovacion_correr($cfgB, $ar('2026-12-08 11:30:00'), $e, $enviar, $avisar);
+caso('si el aviso de pago pendiente no le llegó, tampoco este', !$de('aviso_baja_manana'));
+
+$e = $conA48(); $e['lista'] = [$fila('2026-11-25')]; $e['sync_ts'] = $ar('2026-12-08 10:00:00'); $envios = [];
+wabot_renovacion_correr($cfgB, $ar('2026-12-08 11:30:00'), $e, $enviar, $avisar);
+caso('si Pablo marcó «Pagó», no sale', !$de('aviso_baja_manana'));
+
+// Suscripción (último intento → transferencia): aviso de pago pendiente el 22-nov 12:00 → baja el 29-nov 12:00.
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+$s = $baseT($t0);
+$s['clientes']['ultimo:7033861876'] += ['a48_ts' => $ar('2026-11-22 12:00:00'), 'a48_res' => 'ok'];
+$envios = []; $avisos = [];
+$r = wabot_cobro_rech_correr($cfgB, $ar('2026-11-28 11:00:00'), $s, $mp(), $enviar, $avisar);
+caso('suscripción: a 25 h de la baja, nada', !$de('aviso_baja_manana'));
+$r = wabot_cobro_rech_correr($cfgB, $ar('2026-11-28 12:30:00'), $r['estado'], $mp(), $enviar, $avisar);
+$m = $de('aviso_baja_manana');
+caso('suscripción: a 23,5 h le llega «mañana se da de baja»', count($m) === 1 && $m[0][2]['monto'] === '$20.000'
+    && ($r['estado']['clientes']['ultimo:7033861876']['pb_res'] ?? '') === 'ok' && !in_array('⛔ Venció el plazo para pagar: dar de baja', $titulos(), true), json_encode([$envios, $titulos()], JSON_UNESCAPED_UNICODE));
+$envios = [];
+$r = wabot_cobro_rech_correr($cfgB, $ar('2026-11-29 12:30:00'), $r['estado'], $mp(), $enviar, $avisar);
+caso('suscripción: al otro día «dar de baja» y no repite el aviso', !$de('aviso_baja_manana') && in_array('⛔ Venció el plazo para pagar: dar de baja', $titulos(), true));
+$envios = []; $avisos = [];
+$r = wabot_cobro_rech_correr($cfgB, $ar('2026-11-28 12:30:00'), $s, $mp(true), $enviar, $avisar);
+caso('suscripción: si MP lo terminó cobrando, ni aviso', !$de('aviso_baja_manana') && !empty($r['estado']['clientes']['ultimo:7033861876']['cerrado']));
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+
 todo_ok();

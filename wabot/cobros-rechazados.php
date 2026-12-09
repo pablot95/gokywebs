@@ -429,8 +429,22 @@ function wabot_cobro_rech_plazos(array &$estado, array $porPre, array $estadosSu
             wabot_log('aviso_48h_cliente', ['id' => $f['id'], 'pre' => $pre, 'resultado' => $r, 'via' => $tipo === 'baja' ? 'baja_suscripcion' : 'ultimo_intento']);
             continue;
         }
+        // 9-dic: el día antes del «dar de baja», al cliente «mañana se da de baja el servicio».
+        if ($conAviso48) {
+            $pb = wabot_pagos_aviso_baja_manana($e, $f, $monto, $desde, $cfg, 'pb:' . $marca, $enviar, $ahora);
+            if ($pb !== null) {
+                if (!wabot_pagos_aviso_baja_manana_final($pb)) continue;
+                $estado['clientes'][$marca]['pb_ts'] = $ahora;
+                $estado['clientes'][$marca]['pb_res'] = $pb;
+                if ($pb === 'pago_mp') { [$t, $l, $c] = wabot_pagos_aviso_baja_manana_pago($f, $motivo); $avisar($t, $l, $c); }
+                $res['clientes'][] = ['marca' => $marca, 'aviso_baja_manana' => $pb];
+                wabot_log('aviso_baja_manana_cliente', ['id' => $f['id'], 'pre' => $pre, 'resultado' => $pb, 'via' => $tipo === 'baja' ? 'baja_suscripcion' : 'ultimo_intento']);
+                continue;
+            }
+            if (($e['pb_res'] ?? '') === 'pago_mp') continue;
+        }
         // Desde el aviso de pago pendiente, una semana (30-nov; antes 48 h) o lo que diga el registro (`plazo_h`).
-        if ($conAviso48 && (($e['a48_res'] ?? '') !== 'ok' || $ahora < (int)$e['a48_ts'] + wabot_pagos_plazo_horas($e) * 3600)) continue;
+        if ($conAviso48 &&(($e['a48_res'] ?? '') !== 'ok' || $ahora < (int)$e['a48_ts'] + wabot_pagos_plazo_horas($e) * 3600)) continue;
 
         [$t, $l, $c] = wabot_pagos_aviso_vencido($f, $motivo);
         if (!$avisar($t, $l, $c)) continue;

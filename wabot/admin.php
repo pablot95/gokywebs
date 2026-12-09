@@ -749,7 +749,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         if (isset($_POST['seguimiento_hora_desde'])) $cfg['seguimiento_hora_desde'] = max(0, min(23, (int)$_POST['seguimiento_hora_desde']));
         if (isset($_POST['seguimiento_hora_hasta'])) $cfg['seguimiento_hora_hasta'] = max(0, min(24, (int)$_POST['seguimiento_hora_hasta']));
 
-        foreach (['confirmacion_demo_48h', 'seguimiento_interesado', 'saludo', 'renovacion_por_fuera', 'recordatorio_pago_previo', 'recordatorio_pago_pendiente', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'suscripcion_cancelada', 'pago_recibido', 'aviso_pago_48h', 'servicio_dado_de_baja', 'reporte_mensual_web', 'web_caida_resuelta', 'presentar_demo'] as $clavePlant) {
+        foreach (['confirmacion_demo_48h', 'seguimiento_interesado', 'saludo', 'renovacion_por_fuera', 'recordatorio_pago_previo', 'recordatorio_pago_pendiente', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'suscripcion_cancelada', 'pago_recibido', 'aviso_pago_48h', 'aviso_baja_manana', 'servicio_dado_de_baja', 'reporte_mensual_web', 'web_caida_resuelta', 'presentar_demo'] as $clavePlant) {
             if (!isset($cfg['plantillas'][$clavePlant]) || !is_array($cfg['plantillas'][$clavePlant])) $cfg['plantillas'][$clavePlant] = [];
             $cfg['plantillas'][$clavePlant]['nombre'] = trim((string)($_POST["plantilla_{$clavePlant}_nombre"] ?? ''));
             $cfg['plantillas'][$clavePlant]['idioma'] = trim((string)($_POST["plantilla_{$clavePlant}_idioma"] ?? '')) ?: 'es_AR';
@@ -3655,6 +3655,7 @@ function burbujaCita(t, chat) {
                 'suscripcion_cancelada' => 'Baja de la suscripción: ¿seguir por otro medio? · Utilidad (suscriptores de Mercado Pago)',
                 'pago_recibido' => 'Pago recibido · Utilidad (suscripción o por afuera)',
                 'aviso_pago_48h' => 'Aviso de pago pendiente, una semana para pagar · Utilidad (por afuera o suscripción cancelada)',
+                'aviso_baja_manana' => 'Aviso de que mañana se da de baja el servicio · Utilidad (por afuera o suscripción)',
                 'servicio_dado_de_baja' => 'Web dada de baja (se reactiva con el pago) · Marketing',
                 'reporte_mensual_web' => 'Resumen mensual de la web · Utilidad (todos los de mantenimiento)',
                 'web_caida_resuelta' => 'Web caída y resuelta · Utilidad (todos los de mantenimiento)',
@@ -3670,6 +3671,7 @@ function burbujaCita(t, chat) {
                 'suscripcion_cancelada' => '{{1}} nombre, {{2}} negocio, {{3}} activo hasta (dd/mm/aaaa)',
                 'pago_recibido' => '{{1}} nombre, {{2}} monto, {{3}} negocio, {{4}} al día hasta (dd/mm/aaaa)',
                 'aviso_pago_48h' => '{{1}} nombre, {{2}} negocio, {{3}} monto',
+                'aviso_baja_manana' => '{{1}} nombre, {{2}} negocio, {{3}} monto',
                 'servicio_dado_de_baja' => '{{1}} nombre, {{2}} negocio',
                 'reporte_mensual_web' => '{{1}} nombre, {{2}} mes, {{3}} negocio, {{4}} disponibilidad, {{5}} visitas (sin errores desde el 1-dic: plantilla resumen_mensual_web)',
                 'web_caida_resuelta' => '{{1}} nombre, {{2}} negocio, {{3}} desde ("hoy a las 15:00"), {{4}} hasta ("a las 15:30")',
@@ -3683,6 +3685,7 @@ function burbujaCita(t, chat) {
                 'cobro_rechazado' => 'Automática con el primer intento rechazado de Mercado Pago de una renovación (de 10 a 20 h), una sola vez por cobro',
                 'cobro_rechazado_ultimo' => 'Automática con el último reintento rechazado de Mercado Pago (el 4.º) de una renovación (de 10 a 20 h). A los 2 días sin pago sale el aviso de pago pendiente; a la semana, te avisa para darla de baja',
                 'aviso_pago_48h' => 'Automática: a los 7 días del recordatorio sin pago (por afuera), a los 2 días del último intento de MP sin pago, o el día que vence lo pago de una suscripción cancelada. A la semana sin pago, te avisa para darla de baja',
+                'aviso_baja_manana' => 'Automática 24 h antes de que te llegue «no pagó, dar de baja» (si faltan menos de 6 h, ya no sale). Si encuentra el pago en Mercado Pago no la manda y el «dar de baja» no llega. Se prende sola cuando Meta la aprueba',
                 'servicio_dado_de_baja' => 'Automática al anotar la web en Bajas (cualquier baja), una vez por baja',
                 'suscripcion_cancelada' => 'Automática cuando el cliente cancela la suscripción de Mercado Pago y todavía tiene el servicio pago (de 10 a 20 h)',
                 'pago_recibido' => 'Automática cuando Mercado Pago cobra una renovación o cuando marcás «💵 Pagó» a uno que paga por afuera (de 10 a 20 h)',

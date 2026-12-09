@@ -799,6 +799,25 @@ Nombre: Pablo Travi
 
 Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
         ],
+        // Utilidad (9-dic, Pablo: «quiero que 1 dia antes de que sea la fecha de dar de baja una web, el bot
+        // le mande un mensaje avisándole que mañana se va a dar de baja el servicio»): 24 h antes de que a
+        // Pablo le llegue «no pagó, dar de baja» (renovacion.php y cobros-rechazados.php, WABOT_AVISO_BAJA_MANANA_HORAS).
+        // Se crea con plantillas-aviso-baja.php; sale cuando Meta la aprueba (data/migrated/aviso-baja-manana-aprobada.json).
+        'aviso_baja_manana' => [
+            'nombre' => 'baja_servicio_manana',
+            'idioma' => 'es_AR',
+            'categoria' => 'UTILITY',
+            'activa' => false,
+            'automatico' => true,
+            'params' => ['nombre', 'negocio', 'monto'],
+            'texto' => "Hola {nombre}, te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Mañana se da de baja el servicio y la web deja de estar en línea. Si querés que siga, podés transferir hoy a estos datos:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Y mandarnos el comprobante por este chat. Si ya lo pagaste o pasó algo, escribinos por acá y lo vemos.",
+        ],
         // Utilidad (6-dic, análisis de bajas: los que pagan por transferencia se caen en la cuota 2 por
         // olvido; Pablo: «Sí, cambialo»): 2 días antes del cobro de los que pagan por afuera, con el botón
         // para pagarlo con Mercado Pago (pago/?p=<monto>-<código>: la referencia GKY-<código>-REN-… ata el

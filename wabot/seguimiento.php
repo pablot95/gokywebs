@@ -68,6 +68,11 @@ try {
     require_once __DIR__ . '/plantillas-recordatorio-pago.php';
     wabot_recordatorios_pago_chequear();
 } catch (\Throwable $e) { wabot_log('error', ['donde' => 'seguimiento_recordatorios_pago', 'msg' => mb_substr($e->getMessage(), 0, 200)]); }
+// 9-dic: el aviso de «mañana se da de baja el servicio», igual: al aprobarlo Meta se prende solo (plantillas-aviso-baja.php).
+try {
+    require_once __DIR__ . '/plantillas-aviso-baja.php';
+    wabot_aviso_baja_manana_chequear();
+} catch (\Throwable $e) { wabot_log('error', ['donde' => 'seguimiento_aviso_baja_manana', 'msg' => mb_substr($e->getMessage(), 0, 200)]); }
 $cfg = wabot_config_load();
 // En este orden: el recordatorio del formulario (más temprano en la charla),
 // la última llamada y las plantillas. Cada uno respeta wabot_auto_reciente(),

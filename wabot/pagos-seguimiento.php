@@ -20,10 +20,10 @@ require_once __DIR__ . '/cobros-rechazados.php';   // trae renovacion.php
 /** Los campos de un registro que le sirven al admin (sin teléfonos ni nombres). */
 function wabot_pagos_seg_registro(array $e) {
     $out = [];
-    foreach (['ts', 'a48_ts', 'vencido_ts', 'cerrado', 'cruzado_ts', 'aviso_ts', 'plazo_h'] as $k) {
+    foreach (['ts', 'a48_ts', 'vencido_ts', 'cerrado', 'cruzado_ts', 'aviso_ts', 'plazo_h', 'pb_ts'] as $k) {
         if (!empty($e[$k])) $out[$k] = (int)$e[$k];
     }
-    foreach (['res', 'a48_res', 'pre', 'id', 'desde', 'hasta', 'paso', 'cobro'] as $k) {
+    foreach (['res', 'a48_res', 'pb_res', 'pre', 'id', 'desde', 'hasta', 'paso', 'cobro'] as $k) {
         if (isset($e[$k]) && (string)$e[$k] !== '') $out[$k] = (string)$e[$k];
     }
     // Lo que se anotó a mano en el registro (un envío manual, un plazo corrido por pedido de Pablo).
@@ -148,7 +148,7 @@ function wabot_pagos_seguimiento($cfg) {
     }
 
     $plantillas = [];
-    foreach (['renovacion_por_fuera', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'aviso_pago_48h', 'suscripcion_cancelada'] as $k) {
+    foreach (['renovacion_por_fuera', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'aviso_pago_48h', 'aviso_baja_manana', 'suscripcion_cancelada'] as $k) {
         $plantillas[$k] = wabot_plantilla_config($k, $cfg) !== null;
     }
 
@@ -165,6 +165,7 @@ function wabot_pagos_seguimiento($cfg) {
             'dias_por_fuera' => WABOT_PLAZO_DIAS_POR_FUERA,
             'dias_ultimo' => WABOT_PLAZO_DIAS_ULTIMO_INTENTO,
             'aviso_horas' => WABOT_PLAZO_AVISO_HORAS,
+            'baja_manana_horas' => WABOT_AVISO_BAJA_MANANA_HORAS,
             'hora_desde' => WABOT_COBRO_RECH_HORA_DESDE,
             'hora_hasta' => WABOT_COBRO_RECH_HORA_HASTA,
             'hora_renovacion' => WABOT_RENOVACION_HORA,

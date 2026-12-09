@@ -58,7 +58,12 @@ function wabot_pagos_plazo_texto($horas) {
     return $horas . ' h';
 }
 /* Las plantillas que le piden plata al cliente (las que se frenan y, desde el 30-nov, pasan antes por el chequeo en MP). */
-const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'recordatorio_pago_previo', 'recordatorio_pago_pendiente'];
+const WABOT_PAGOS_PLANTILLAS_DE_COBRO = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'recordatorio_pago_previo', 'recordatorio_pago_pendiente', 'aviso_baja_manana'];
+/* 9-dic (Pablo: «quiero que 1 dia antes de que sea la fecha de dar de baja una web, el bot le mande un mensaje
+ * avisándole que mañana se va a dar de baja el servicio»): el aviso sale estas horas antes de que a Pablo le
+ * llegue «no pagó, dar de baja». Si el cron lo agarra con menos de MIN horas, ya no sale (no sería «mañana»). */
+const WABOT_AVISO_BAJA_MANANA_HORAS = 24;
+const WABOT_AVISO_BAJA_MANANA_MIN_HORAS = 6;
 /* 6-dic (análisis de bajas: los que pagan por transferencia se caen en la cuota 2, por olvido o «ya te
  * transfiero» y nada; Pablo: «Sí, cambialo»): el recordatorio con el link de pago sale estos días antes del
  * cobro (o uno menos, si ese día no pudo salir) y, sin pago, otro estos días después (antes, recién a los 7). */
@@ -314,6 +319,33 @@ function wabot_pagos_aviso_48h(array $f, $motivo, $r, $horas = WABOT_PLAZO_AVISO
         $r === 'ok' ? 'Si en ' . $plazo . ' no paga, te aviso para darla de baja.' : 'Como no le llegó, no corre el plazo: resolvelo vos.'], $clave];
 }
 
+/**
+ * «Mañana se da de baja el servicio» (9-dic) sobre un registro de plazo con el aviso de pago pendiente
+ * enviado (`a48_ts`, `a48_res` ok): null si todavía no le toca o ya salió; si no, el resultado de esta
+ * pasada. El que llama guarda `pb_ts` / `pb_res` cuando el resultado es final; 'inactiva' (Meta todavía
+ * no la aprobó, o está apagada) se reintenta mientras dure la ventana, y el «dar de baja» sale igual a su hora.
+ */
+function wabot_pagos_aviso_baja_manana(array $p, array $f, $monto, $cobro, $cfg, $marca, $enviar, $ahora) {
+    if (!empty($p['pb_ts']) || empty($p['a48_ts']) || ($p['a48_res'] ?? '') !== 'ok') return null;
+    $baja = (int)$p['a48_ts'] + wabot_pagos_plazo_horas($p) * 3600;
+    if ($ahora < $baja - WABOT_AVISO_BAJA_MANANA_HORAS * 3600 || $ahora >= $baja) return null;
+    if ($ahora > $baja - WABOT_AVISO_BAJA_MANANA_MIN_HORAS * 3600) return 'tarde_baja';
+    return wabot_pagos_plantilla_cliente($f + ['_cobro' => (string)$cobro, '_monto' => (int)$monto], 'aviso_baja_manana',
+        wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($monto)], $cfg, $marca, $enviar);
+}
+
+/** ¿Hay que guardar ese resultado del aviso de baja de mañana? (los que se reintentan, no) */
+function wabot_pagos_aviso_baja_manana_final($r) {
+    return $r !== 'inactiva' && wabot_pagos_resultado_final($r);
+}
+
+/** El aviso a Pablo cuando el de baja de mañana encontró el pago en MP: [titulo, renglones, clave]. */
+function wabot_pagos_aviso_baja_manana_pago(array $f, $motivo) {
+    [, $l, $clave] = wabot_pagos_aviso_vencido($f, $motivo);
+    return ['✅ Ya pagó según Mercado Pago', [$l[0], $l[1], 'Motivo del plazo: ' . $motivo, wabot_pagos_resultado_texto('pago_mp'),
+        'No le mandé el aviso de que mañana se da de baja, y el «dar de baja» no te va a llegar.'], $clave];
+}
+
 /** El saludo y el negocio de una fila: ['nombre' => 'Juan', 'negocio' => 'Panadería Sol']. */
 function wabot_pagos_nombre_negocio(array $f) {
     $negocio = (string)($f['negocio'] ?? '');
@@ -337,7 +369,8 @@ function wabot_pagos_resultado_texto($r) {
           'dudoso' => 'frenada: ' . (string)($GLOBALS['WABOT_PAGOS_ULTIMO_CHEQUEO']['detalle'] ?? 'hay un pago sin dueño de ese monto') . '; se reintenta',
           'error_mp' => 'no salió: Mercado Pago no contestó el chequeo de pago; se reintenta',
           'cruzado' => 'NO se manda: el vínculo con Mercado Pago está cruzado (sale sola cuando lo corrijas)',
-          'tarde' => 'no se manda: ya está cerca el aviso de los 7 días'];
+          'tarde' => 'no se manda: ya está cerca el aviso de los 7 días',
+          'tarde_baja' => 'no se manda: faltan menos de ' . WABOT_AVISO_BAJA_MANANA_MIN_HORAS . ' h para el «dar de baja»'];
     return 'Plantilla al cliente: ' . ($t[$r] ?? $r);
 }
 
@@ -640,6 +673,20 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
             if ($enDisco) wabot_renovacion_guardar($estado);
             continue;
         }
+        // 9-dic: el día antes del «dar de baja», al cliente «mañana se da de baja el servicio».
+        $pb = wabot_pagos_aviso_baja_manana($p, $f, $f['monto'], $cobro, $cfg, 'pb:' . $id . ':' . $cobro, $enviar, $ahora);
+        if ($pb !== null) {
+            if (!wabot_pagos_aviso_baja_manana_final($pb)) continue;
+            $estado['plazos'][$id]['pb_ts'] = $ahora;
+            $estado['plazos'][$id]['pb_res'] = $pb;
+            if ($pb === 'pago_mp') { [$t, $l, $c] = wabot_pagos_aviso_baja_manana_pago($f, $motivo); $avisar($t, $l, $c); }
+            $res['detalle'][] = ['id' => $id, 'aviso_baja_manana' => $pb];
+            wabot_log('aviso_baja_manana_cliente', ['id' => $id, 'tel' => $f['tel'], 'cobro' => $cobro, 'resultado' => $pb, 'via' => 'por_fuera']);
+            if ($enDisco) wabot_renovacion_guardar($estado);
+            continue;
+        }
+        // Ese aviso encontró el pago en MP: no corre el «dar de baja» (que Pablo le marque «💵 Pagó»).
+        if (($p['pb_res'] ?? '') === 'pago_mp') continue;
         if (($p['a48_res'] ?? '') !== 'ok' || $ahora < (int)$p['a48_ts'] + wabot_pagos_plazo_horas($p) * 3600) continue;
         [$t, $l, $c] = wabot_pagos_aviso_vencido($f, $motivo);
         if (!$avisar($t, $l, $c)) continue;

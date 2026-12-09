@@ -11686,7 +11686,8 @@ const SEG_RES = {
     ok: "enviado", ya: "ya lo tenía", antes: "no se mandó: es de antes del 24-nov", baja: "no se manda: la web está en Bajas",
     inactiva: "no salió: la plantilla está apagada", sin_chat: "no salió: sin teléfono en la ficha", telefono: "no salió: el teléfono no parece de WhatsApp",
     ambiguo: "no salió: el número coincide con dos chats", pago_mp: "no se mandó: ya pagó según Mercado Pago", pagado: "no se mandó: ya estaba marcado «Pagó»",
-    cruzado: "frenado: el vínculo con MP está cruzado", dudoso: "frenado: entró un pago sin dueño de ese monto (se reintenta)",
+    tarde_baja: "no salió: el bot lo vio con menos de 6 h para la baja",
+    cruzado: "frenado: el vínculo con MP está cruzado", dudoso:"frenado: entró un pago sin dueño de ese monto (se reintenta)",
     error_mp: "Mercado Pago no contestó (se reintenta)", error: "falló el envío (se reintenta)", ocupado: "se reintenta", frenado: "frenado",
 };
 const _segHecho = r => r === "ok" || r === "ya";
@@ -11726,6 +11727,14 @@ function _segEtapas(it) {
         if (e.cruzado_ts) { corta("Plazo frenado: el vínculo con MP está cruzado", _segDia(e.cruzado_ts)); return; }
         if (e.a48_ts) hecho(tituloAviso, e.a48_res, e.a48_ts);
         else espera(tituloAviso, _segCuando(ymdAviso < argYmd(Math.floor(Date.now() / 1000)) ? argYmd(Math.floor(Date.now() / 1000)) : ymdAviso), "aviso_pago_48h");
+        // 9-dic: el día antes del «dar de baja», al cliente «mañana se da de baja el servicio».
+        const tManana = "Aviso al cliente: mañana se da de baja";
+        const hManana = P.baja_manana_horas || 24;
+        if (e.pb_ts) hecho(tManana, e.pb_res, e.pb_ts);
+        else if (e.vencido_ts) { /* el plazo venció antes de que existiera este aviso */ }
+        else if (e.a48_ts && _segHecho(e.a48_res)) espera(tManana, _segCuando(argYmd(e.a48_ts + (horas - hManana) * 3600)), "aviso_baja_manana");
+        else if (!e.a48_ts) espera(tManana, "el día antes del «dar de baja»", "aviso_baja_manana");
+        if (e.pb_res === "pago_mp") { corta(aVos, "no corre: el aviso de mañana encontró el pago en MP (marcale «💵 Pagó»)"); return; }
         if (e.vencido_ts) hecho(aVos, "ok", e.vencido_ts);
         else if (e.a48_ts && !_segHecho(e.a48_res)) corta(aVos, "no corre: el aviso de pago pendiente no le llegó");
         else if (e.a48_ts) espera(aVos, _segCuando(_segYmdDesde(e.a48_ts + horas * 3600)));
@@ -11805,6 +11814,7 @@ function _segEtapas(it) {
     } else if (ult) corta("Pago pendiente", "no corre: el aviso del último intento no le llegó");
     else if (r.tipo === "reintentando") {
         espera("Pago pendiente (una semana para pagar)", `${P.dias_ultimo} días después del último intento`, "aviso_pago_48h");
+        espera("Aviso al cliente: mañana se da de baja", "el día antes del «dar de baja»", "aviso_baja_manana");
         espera(aVos, "una semana después del pago pendiente");
     }
     // Bloqueado y sin nada enviado: lo que falta tampoco va a salir.
