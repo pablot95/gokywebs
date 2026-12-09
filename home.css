@@ -389,3 +389,22 @@ img { max-width: 100%; display: block; }
   .hero-cue span::after, .wsp-float::before { animation: none; }
   [data-animate] { opacity: 1 !important; transform: none !important; }
 }
+
+/* El H1 es la línea chica de arriba (palabras clave) y el título grande es un <p> (SEO, 9-dic-2026):
+   se ven igual que antes. */
+.hero-title { font-family: var(--font-display); }
+.hero-title em { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+h1.hero-eyebrow { line-height: 1.65; }
+
+/* Preguntas frecuentes */
+.faq-lista { max-width: 860px; display: grid; gap: 12px; }
+.faq-item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.faq-item summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 24px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary h3 { font-size: 1.05rem; color: var(--text); }
+.faq-icono { flex: none; width: 14px; height: 14px; position: relative; }
+.faq-icono::before, .faq-icono::after { content: ""; position: absolute; inset: 6px 0 auto; height: 2px; background: var(--accent); border-radius: 2px; transition: transform .25s var(--ease); }
+.faq-icono::after { transform: rotate(90deg); }
+.faq-item[open] .faq-icono::after { transform: rotate(0deg); }
+.faq-item p { color: var(--muted); line-height: 1.6; padding: 0 24px 22px; max-width: 70ch; }
+.faq-item summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }

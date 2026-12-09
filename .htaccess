@@ -12,6 +12,15 @@ RedirectMatch 404 \.[mM][dD]$
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
+# gokywebs.com sin www → www (SEO, 9-dic-2026: las dos daban 200 y Google veía dos copias).
+# Solo las visitas (GET/HEAD) a páginas: los webhooks y APIs que usan la dirección sin www
+# (wabot, err.js de las webs de clientes, Mercado Pago, PayPal) y los paneles quedan como estaban.
+RewriteCond %{HTTP_HOST} ^gokywebs\.com$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteCond %{REQUEST_URI} !^/(wabot|err|mantenimiento|mercadopago|paypal|mp-conectar|admin|paneladmin|panelelearning|facturador|cromor|cromor5|config|tools|api)(/|$) [NC]
+RewriteCond %{REQUEST_URI} !\.php$ [NC]
+RewriteRule ^(.*)$ https://www.gokywebs.com/$1 [R=301,L]
+
 # Links copiados y pegados en WhatsApp a veces llegan con caracteres invisibles al
 # final (U+2060 word joiner, espacios de ancho cero, BOM, NBSP, �): sin esto daban
 # 404 (gokywebs.com/webcompleta⁠, 7-dic-2026). Se recortan y se redirige a la URL limpia.

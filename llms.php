@@ -51,6 +51,16 @@ Sitio oficial: https://www.gokywebs.com/ · Atención por WhatsApp: +54 9 11 406
 
 Atiende a todo el país de forma remota. Las webs están en español rioplatense y pensadas para el público argentino.
 
+## Preguntas frecuentes
+
+- ¿Cuánto cuesta una página web? Depende del tipo de web. La misma web se puede pagar con el plan mensual (sin pago inicial, por suscripción de Mercado Pago), con el plan anual o con un pago único. El presupuesto exacto se pasa por WhatsApp.
+- ¿Qué incluye? Diseño a medida adaptado al celular, certificado SSL, preparación para Google y para asistentes con IA, panel para editar textos e imágenes, hosting y dominio .com.ar.
+- ¿El cliente puede editar su web? Sí, con su panel de administración, sin costo extra. En las tiendas también carga productos, precios y stock.
+- ¿Las tiendas cobran con Mercado Pago? Sí, con Mercado Pago y transferencia, directo a la cuenta del negocio y sin comisiones de marketplace.
+- ¿El plan mensual tiene permanencia? No, se cancela cuando se quiera. Mientras está activo incluye hosting, dominio, soporte por WhatsApp, copia de seguridad, arreglo de errores y un cambio por mes.
+- ¿Trabajan en todo el país? Sí, de forma remota con negocios y profesionales de toda la Argentina.
+- Condiciones completas: https://www.gokywebs.com/terminos/
+
 ## Páginas
 
 - [Inicio](https://www.gokywebs.com/): qué hace GokyWebs, trabajos destacados y cómo pedir presupuesto.
