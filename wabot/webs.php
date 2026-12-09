@@ -61,6 +61,10 @@ const WABOT_WEBS_CAIDA_CHEQUEOS = 2;
 // Cuántas webs se piden a la vez: unas 45 están en el mismo plan de Hostinger, y pedirlas todas juntas
 // le suma 45 procesos de golpe a un plan que ya anda cerca del tope (el 508 es justo eso).
 const WABOT_WEBS_A_LA_VEZ = 6;
+// 9-dic: Pablo no quiere más el aviso «la web dejó de responder… ya estaba funcionando otra vez»
+// al cliente (salió a Viajar Sostenible / Periodismo Turístico). Candado aparte de Ajustes: aunque
+// la plantilla quede prendida en bot-config.json, en producción no sale. Los tests pasan $enviar.
+const WABOT_WEBS_AVISO_CAIDA_CLIENTE = false;
 // Entre un aviso de caída y otro a la misma web, por lo menos un día.
 const WABOT_WEBS_AVISO_CADA = 86400;
 // Y a un mismo cliente, como mucho uno por mes (Pablo, 9-nov: el 8-nov un 508 de media hora
@@ -436,6 +440,7 @@ function wabot_webs_avisos_correr(array $lista, $ahora, array $monitor, $cfg, $e
     $res = ['enviados' => 0, 'fallidos' => 0, 'salteados' => 0, 'detalle' => []];
     $p = wabot_plantilla_config('web_caida_resuelta', $cfg);
     $activa = $p !== null && (!array_key_exists('automatico', $p) || !empty($p['automatico']));
+    if (!WABOT_WEBS_AVISO_CAIDA_CLIENTE && $enviar === null) $activa = false;
     foreach ($monitor as $d => $e) {
         if (!is_array($e) || empty($e['aviso_pendiente'])) continue;
         if (!$activa) { $monitor[$d]['aviso_pendiente'] = null; continue; }
