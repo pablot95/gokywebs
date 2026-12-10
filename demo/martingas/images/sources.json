@@ -1,0 +1,29 @@
+[
+  {
+    "file": "logo.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "01-logo.jpg",
+    "usage": "Logo real, recorte rectangular sin alterar el diseño"
+  },
+  {
+    "file": "garrafas.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "05-imagen.jpg",
+    "usage": "Portada y catálogo; recorte elimina pie de cámara. Original 1040×585, no ampliado."
+  },
+  {
+    "file": "deposito.webp",
+    "source": "Cliente por WhatsApp",
+    "sourceFile": "04-imagen.jpg",
+    "usage": "Detalle de envases; original 585×1040, no ampliado. No se atribuye capacidad a cada envase."
+  },
+  {
+    "file": "cocina.webp",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/gas-stove-3722212/",
+    "author": "Magda Ehlers",
+    "usage": "Escena doméstica ilustrativa, ambos modelos",
+    "license": "https://www.pexels.com/license/",
+    "review": "Abierta a tamaño completo; sin marcas ni texto. Luz azul con acentos cálidos."
+  }
+]
