@@ -312,10 +312,30 @@ $mandados = [];
 wabot_webs_cambios_correr($cfgCam, $ar('2026-12-10 09:00:00'), $estCam($dia20, $filasCam), $enviar, $avisar);
 wabot_webs_cambios_correr($cfgCam, $ar('2026-12-10 21:00:00'), $estCam($dia20, $filasCam), $enviar, $avisar);
 caso('solo de 10 a 20 h', !$mandados);
-caso('si la lista del admin tiene más de 3 días no sale (puede haber pedido el cambio)', !empty(wabot_webs_cambios_correr($cfgCam, $dia20, ['sync_ts' => $dia20 - 4 * 86400] + $estCam($dia20, $filasCam), $enviar, $avisar)['lista_vieja']) && !$mandados);
+caso('el cliente con una marca de cambio hecho en este ciclo no recibe el aviso', (function () use ($cfgCam, $dia20, $estCam, $filasCam, $enviar, $avisar, $ar, &$mandados) {
+    $mandados = [];
+    wabot_webs_cambios_correr($cfgCam, $dia20, $estCam($dia20, $filasCam), $enviar, $avisar, ['panaderiasol.com.ar' => $ar('2026-12-02 15:00:00')]);
+    return !$mandados;
+})());
+caso('una marca del ciclo anterior no cuenta', (function () use ($cfgCam, $dia20, $estCam, $filasCam, $enviar, $avisar, $ar, &$mandados) {
+    $mandados = [];
+    wabot_webs_cambios_correr($cfgCam, $dia20, $estCam($dia20, $filasCam), $enviar, $avisar, ['panaderiasol.com.ar' => $ar('2026-11-05 15:00:00')]);
+    return count($mandados) === 1;
+})());
+caso('la marca va por dominio, sin www ni https', wabot_cambios_dominio('https://www.PanaderiaSol.com.ar/inicio') === 'panaderiasol.com.ar' && wabot_cambios_en_ciclo(['panaderiasol.com.ar' => $ar('2026-11-20 00:30:00')], 'www.panaderiasol.com.ar', '2026-11-20') && !wabot_cambios_en_ciclo(['panaderiasol.com.ar' => $ar('2026-11-19 23:30:00')], 'panaderiasol.com.ar', '2026-11-20'));
+$GLOBALS['WABOT_TEST_CAMBIOS_ARCHIVO'] = sys_get_temp_dir() . '/webs-cambios-test-' . getmypid() . '.json';
+@unlink($GLOBALS['WABOT_TEST_CAMBIOS_ARCHIVO']);
+wabot_cambios_marcar('https://www.Gomeria.com.ar/x', 'cambió el horario', $ar('2026-12-02 15:00:00'));
+wabot_cambios_marcar('gomeria.com.ar', '', $ar('2026-12-05 10:00:00'));
+caso('marcar guarda la marca y la última gana', count(wabot_cambios_leer()) === 2 && wabot_cambios_ultimas()['gomeria.com.ar'] === $ar('2026-12-05 10:00:00'));
+caso('quitar saca solo la última', wabot_cambios_quitar('gomeria.com.ar') && wabot_cambios_ultimas()['gomeria.com.ar'] === $ar('2026-12-02 15:00:00') && !wabot_cambios_quitar('otra.com.ar'));
+caso('sin dominio no anota', (function () { try { wabot_cambios_marcar(''); return false; } catch (InvalidArgumentException $e) { return true; } })());
+@unlink($GLOBALS['WABOT_TEST_CAMBIOS_ARCHIVO']); unset($GLOBALS['WABOT_TEST_CAMBIOS_ARCHIVO']);
+$mandados = [];
 $venc = $filaCam('mantenimiento:A', '2026-11-10', '2026-12-10', false);   // la lista quedó con el ciclo anterior
 wabot_webs_cambios_correr($cfgCam, $dia20, $estCam($dia20, [$venc]), $enviar, $avisar);
 caso('un ciclo que ya venció en la lista no sale', !$mandados);
+$mandados = [];
 $cfgOff = $cfg; $cfgOff['plantillas']['aviso_cambios_mes'] = array_merge((array)$cfg['plantillas']['aviso_cambios_mes'], ['activa' => false]);
 caso('apagada (como viene de fábrica) no manda nada', !empty(wabot_webs_cambios_correr($cfgOff, $dia20, $estCam($dia20, $filasCam), $enviar, $avisar)['apagado']) && !$mandados);
 caso('la plantilla viene apagada de fábrica', empty(wabot_textos_default()['plantillas']['aviso_cambios_mes']['activa']));

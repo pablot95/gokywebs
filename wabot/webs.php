@@ -41,6 +41,7 @@ require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/push.php';
 require_once __DIR__ . '/webs-bajas.php';    // las webs dadas de baja no se monitorean (16-nov)
 require_once __DIR__ . '/renovacion.php';   // wabot_renovacion_clave / _nombre: el chat para un teléfono del admin
+require_once __DIR__ . '/webs-cambios.php';  // los cambios que Claude le hace a cada web (10-dic)
 
 const WABOT_WEBS_ARCHIVO = WABOT_DATA . '/webs.json';
 const WABOT_WEBS_MONITOR = WABOT_DATA . '/webs-estado.json';
@@ -70,9 +71,9 @@ const WABOT_WEBS_AVISO_CAIDA_CLIENTE = false;
 // mensual (el mismo ciclo de «Cambio del mes» del admin), si el cambio incluido sigue sin usarse, sale
 // `aviso_cambios_mes`. Con 20 todavía le quedan unos 10 días para pedirlo. Una vez por ciclo y por cliente.
 const WABOT_WEBS_CAMBIOS_DIAS = 20;
-// Esa marca («ya pidió su cambio») la pone Pablo en el admin: si la lista tiene más de esto, no se arriesga
-// a avisarle a quien ya pidió y la marca no llegó. Se espera a la próxima sincronización.
-const WABOT_WEBS_CAMBIOS_LISTA_MAX = 3 * 86400;
+// «Ya tuvo su cambio» lo da la casilla «Cambio del mes» del admin o, desde el mismo 10-dic (Pablo: «yo no
+// marco esas casillas, marcalas vos con cada cambio que hacemos»), una marca de webs-cambios.php, que
+// Claude anota por SSH con cada cambio que le hace a la web de un cliente.
 // Entre un aviso de caída y otro a la misma web, por lo menos un día.
 const WABOT_WEBS_AVISO_CADA = 86400;
 // Y a un mismo cliente, como mucho uno por mes (Pablo, 9-nov: el 8-nov un 508 de media hora
@@ -704,17 +705,17 @@ function wabot_webs_reporte_correr($cfg, $ahora, array $estado, array $monitor, 
 /**
  * El aviso mensual de cambios: a cada cliente del plan mensual que a los WABOT_WEBS_CAMBIOS_DIAS días de
  * arrancar su ciclo todavía no usó el cambio incluido, `aviso_cambios_mes` («si necesitás algún cambio en
- * la web, escribime»). Una vez por ciclo. Lo usa el que Pablo marca en «Cambio del mes» (admin), así que
- * con la lista vieja no sale. Devuelve qué hizo y el estado nuevo.
+ * la web, escribime»). Una vez por ciclo. «Usó el cambio» = la casilla del admin o una marca de
+ * webs-cambios.php ($ultimas: {dominio: ts}, del disco si no se pasa). Devuelve qué hizo y el estado nuevo.
  */
-function wabot_webs_cambios_correr($cfg, $ahora, array $estado, $enviar = null, $avisar = null) {
+function wabot_webs_cambios_correr($cfg, $ahora, array $estado, $enviar = null, $avisar = null, ?array $ultimas = null) {
     $res = ['revisados' => 0, 'enviados' => 0, 'fallidos' => 0, 'detalle' => []];
     $p = wabot_plantilla_config('aviso_cambios_mes', $cfg);
     if ($p === null || (array_key_exists('automatico', $p) && empty($p['automatico']))) return $res + ['apagado' => true, 'estado' => $estado];
     if (!wabot_webs_en_horario($ahora) || !$estado['lista']) return $res + ['estado' => $estado];
-    if ($ahora - (int)$estado['sync_ts'] > WABOT_WEBS_CAMBIOS_LISTA_MAX) return $res + ['lista_vieja' => true, 'estado' => $estado];
     $avisar = $avisar ?? function ($t, $c) { return wabot_push_enviar($t, $c, ['link' => 'https://www.gokywebs.com/admin/dashboard.html']); };
     if (!isset($estado['cambios']) || !is_array($estado['cambios'])) $estado['cambios'] = [];
+    $ultimas = $ultimas ?? wabot_cambios_ultimas();
 
     $hoy = wabot_webs_dia($ahora);
     $hoyTs = strtotime($hoy . ' 00:00:00 UTC');
@@ -724,7 +725,7 @@ function wabot_webs_cambios_correr($cfg, $ahora, array $estado, $enviar = null, 
         // El ciclo de la lista tiene que ser el de hoy (si no, se sincronizó antes de que cambiara).
         if ($hoy < $f['ciclo'] || $hoy >= $f['ciclo_fin']) continue;
         if (($hoyTs - strtotime($f['ciclo'] . ' 00:00:00 UTC')) / 86400 < WABOT_WEBS_CAMBIOS_DIAS) continue;
-        if ($f['cambio']) continue;                                             // ya pidió su cambio de este ciclo
+        if ($f['cambio'] || wabot_cambios_en_ciclo($ultimas, $f['dominio'], $f['ciclo'])) continue;   // ya tuvo su cambio de este ciclo
         if ((string)($estado['cambios'][$f['id']]['ciclo'] ?? '') === $f['ciclo']) continue;   // ya se le avisó
         $res['revisados']++;
         $valores = [
@@ -791,7 +792,7 @@ function wabot_webs_correr($cfg, $ahora = null, array $deps = []) {
     $reporte = wabot_webs_reporte_correr($cfg, $ahora, $estado, $monitor, $deps['err'] ?? null, $deps['enviar'] ?? null, $avisar);
     $estado = $reporte['estado'];
     unset($reporte['estado']);
-    $cambios = wabot_webs_cambios_correr($cfg, $ahora, $estado, $deps['enviar'] ?? null, $avisar);
+    $cambios = wabot_webs_cambios_correr($cfg, $ahora, $estado, $deps['enviar'] ?? null, $avisar, $deps['cambios_marcas'] ?? null);
     $estado = $cambios['estado'];
     unset($cambios['estado']);
     if ($enDisco) wabot_webs_guardar($estado);
@@ -834,6 +835,7 @@ function wabot_webs_resumen_admin(array $estado, $cfg, $ahora = null) {
             'cambios' => $pm !== null && (!array_key_exists('automatico', $pm) || !empty($pm['automatico'])),
         ],
         'mes'      => $mes,
+        'cambios_marcas' => (object)wabot_cambios_ultimas(),   // {dominio: ts}: el admin tilda «Cambio del mes» con esto
         'webs'     => $webs,
         'reportes' => $estado['reportes'],
     ];

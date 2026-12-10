@@ -10825,6 +10825,21 @@ function _websCicloCambio(c, m) {
     } else return {};
     return { ciclo: _diaAlta(period.start), ciclo_fin: _diaAlta(period.next), cambio: !!mantUsedCurrentPeriod(m || c, period) };
 }
+/* 10-dic (Pablo: «yo no marco esas casillas, marcalas vos con cada cambio que hacemos»): Claude anota cada
+   cambio que le hace a una web (wabot/webs-cambios.php, por SSH) y acá se tilda solo «Cambio del mes» del
+   cliente si la marca cae dentro de su ciclo actual. */
+const _websCambiosTildados = new Set();
+function _websTildarCambiosHechos(filas, marcas) {
+    for (const f of filas) {
+        if (!f.ciclo || f.cambio || !f.dominio || _websCambiosTildados.has(f.id)) continue;
+        const ts = Number(marcas[f.dominio]) || 0;
+        if (!ts || ts * 1000 < Date.parse(`${f.ciclo}T00:00:00-03:00`)) continue;
+        _websCambiosTildados.add(f.id);
+        const [col, id] = f.id.split(":");
+        if (col === "mantenimiento") toggleCambiosPeriodo(id, true);
+        else if (col === "clientes") toggleCambiosCliente(id, true);
+    }
+}
 function _websFilas() {
     if (!clientesCargados || !mantenimientoCargado) return null;
     const clientePorMant = _clientePorSuscripcion();
@@ -10876,6 +10891,7 @@ async function sincronizarWebs(forzar = false) {
         if (!data?.ok) throw new Error("respuesta sin ok");
         websBotFirma = firma;
         websBot = { plantillas: data.plantillas || {}, mes: data.mes || "", webs: data.webs || {}, reportes: data.reportes || {} };
+        _websTildarCambiosHechos(filas, data.cambios_marcas || {});
         if (activeTab === "mantenimiento") renderMantenimiento();
     } catch (e) {
         console.warn("No se pudo pasarle al bot la lista de las webs en mantenimiento:", e);
