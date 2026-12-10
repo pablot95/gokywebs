@@ -161,6 +161,8 @@ function wabot_renovacion_pagos_detectar(array $estado) {
         $visto = array_key_exists($id, $estado['pagos_visto']) ? (string)$estado['pagos_visto'][$id] : null;
         if ($estado['pagos_init'] && $visto !== null && $nuevo !== '' && $nuevo > $visto) {
             $estado['pagos_cola'][$id] = ['pagado' => $nuevo, 'ts' => (int)$estado['sync_ts']];
+            // 10-dic: sin este renglón no quedaba rastro de cuándo ni por qué entró a la cola.
+            if (function_exists('wabot_log')) wabot_log('pago_recibido_en_cola', ['id' => $id, 'pagado' => $nuevo, 'antes' => $visto]);
         } elseif (isset($estado['pagos_cola'][$id]) && ($nuevo === '' || $nuevo < (string)$estado['pagos_cola'][$id]['pagado'])) {
             unset($estado['pagos_cola'][$id]);
         }
@@ -249,6 +251,37 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
     } finally {
         wabot_lock_soltar($lock);
     }
+}
+
+/**
+ * ¿Pablo ya le confirmó este pago a mano? Después del último aviso de pago nuestro, el cliente
+ * escribió (el comprobante), Pablo le contestó, y de esa respuesta pasó más de un día: un «recibimos
+ * tu pago» automático ahora llega tarde y fuera de lugar. Si Pablo no le contestó (el botón «Pagó»
+ * es la confirmación) o le contestó hace poco, sale como siempre.
+ */
+function wabot_pagos_confirmado_a_mano($conv, $ahora = null, $pagado = '') {
+    $ahora = $ahora ?? time();
+    $filas = array_values((array)($conv['transcript'] ?? []));
+    $desde = -1;
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$pagado)) {
+        // Atado a este cobro: desde unos días antes de la fecha que marcó Pablo, haya o no aviso nuestro.
+        $desdeTs = (int)strtotime($pagado . ' 00:00:00 -03:00') - 5 * 86400;
+        foreach ($filas as $i => $fila) if ((int)($fila['ts'] ?? 0) < $desdeTs) $desde = $i;
+    } else {
+        $hay = false;
+        foreach ($filas as $i => $fila) {
+            if (($fila['q'] ?? '') === 'bot' && in_array((string)($fila['plantilla'] ?? ''), WABOT_PAGOS_PLANTILLAS_DE_COBRO, true)) { $desde = $i; $hay = true; }
+        }
+        if (!$hay) return false;
+    }
+    $escribio = false;
+    for ($i = $desde + 1; $i < count($filas); $i++) {
+        $q = (string)($filas[$i]['q'] ?? '');
+        // Solo cuenta lo que parece el aviso del pago (el comprobante, «ya transferí»), no otra consulta.
+        if ($q === 'cliente' && preg_match('/^\[(foto|documento|archivo)|comprobante|transf|\bpag(o|ue|ué|ado|amos|ar|é)\b|abon|deposit/iu', (string)($filas[$i]['t'] ?? ''))) $escribio = true;
+        elseif ($q === 'humano' && $escribio) return $ahora - (int)($filas[$i]['ts'] ?? 0) > 86400;
+    }
+    return false;
 }
 
 /** Los últimos 8 dígitos de un teléfono (para comparar números escritos de distinta forma). */
@@ -350,7 +383,7 @@ function wabot_pagos_aviso_baja_manana_pago(array $f, $motivo) {
 function wabot_pagos_nombre_negocio(array $f) {
     $negocio = (string)($f['negocio'] ?? '');
     $persona = (string)($f['persona'] ?? '');
-    return ['nombre' => wabot_saludo_nombre($persona, $negocio), 'negocio' => $negocio !== '' ? $negocio : 'tu web'];
+    return ['nombre' => wabot_saludo_nombre($persona, $negocio), 'negocio' => $negocio !== '' ? $negocio : 'tu negocio'];
 }
 
 /** Un resultado final (no se reintenta) de una plantilla al cliente. 'cruzado' (el vínculo con MP contradice la charla, 23-nov) no lo es: corregido el vínculo, sale. */
@@ -465,7 +498,7 @@ function wabot_saludo_nombre($persona, $negocio = '') {
  * en los tests. Devuelve 'ok', 'ya' (el chat ya lo tuvo este mes), 'sin_chat', 'telefono', 'ambiguo', 'ocupado' o 'error'.
  */
 function wabot_renovacion_enviar_fila(array $f, $cfg, $enviar = null) {
-    $negocio = $f['negocio'] !== '' ? $f['negocio'] : 'tu web';
+    $negocio = $f['negocio'] !== '' ? $f['negocio'] : 'tu negocio';
     $valores = ['nombre' => wabot_saludo_nombre($f['persona'], $f['negocio']), 'negocio' => $negocio, 'monto' => wabot_moneda($f['monto']) . ' por mes'];
 
     if ($f['tel'] === '') return 'sin_chat';
@@ -701,7 +734,21 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
     foreach ((array)$estado['pagos_cola'] as $id => $p) {
         $f = $porId[$id] ?? null;
         // Ya no está en la lista (baja, dejó de pagar por afuera) o la marca tiene más de 3 días: no se manda tarde.
-        if (!$f || $ahora - (int)($p['ts'] ?? 0) > 3 * 86400) { unset($estado['pagos_cola'][$id]); continue; }
+        if (!$f || $ahora - (int)($p['ts'] ?? 0) > 3 * 86400) {
+            unset($estado['pagos_cola'][$id]);
+            wabot_log('pago_recibido_cliente', ['id' => $id, 'pagado' => $p['pagado'] ?? '', 'resultado' => $f ? 'vencido' : 'sin_fila', 'via' => 'por_fuera']);
+            continue;
+        }
+        /* 10-dic (Marmolería LG): pagó el 4, Pablo le contestó «recibido» ese día y el «Pagó» del admin se
+         * marcó el 9: el «recibimos tu pago» le cayó cinco días tarde, en medio de otra charla. Si Pablo
+         * ya le contestó ese pago y pasó más de un día, la confirmación la dio él. */
+        $claveP = (string)($f['tel'] ?? '') !== '' ? wabot_renovacion_clave((string)$f['tel']) : null;
+        if ($claveP !== null && wabot_pagos_confirmado_a_mano(wabot_conv_load($claveP), $ahora, (string)$p['pagado'])) {
+            unset($estado['pagos_cola'][$id]);
+            $res['detalle'][] = ['id' => $id, 'pago_recibido' => 'confirmado_a_mano'];
+            wabot_log('pago_recibido_cliente', ['id' => $id, 'tel' => $f['tel'], 'pagado' => $p['pagado'], 'resultado' => 'confirmado_a_mano', 'via' => 'por_fuera']);
+            continue;
+        }
         $hasta = wabot_renovacion_mas_un_mes((string)$p['pagado']);
         $r = wabot_pagos_plantilla_cliente($f, 'pago_recibido',
             wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto']), 'fecha' => wabot_renovacion_fecha_texto($hasta)],

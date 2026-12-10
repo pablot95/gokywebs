@@ -699,4 +699,53 @@ $pago = wabot_comercial_postdemo_pago($cv, $cfg);
 caso('si la única modalidad coincide con el alcance y el cobro, conserva su enlace', ($pago['pagina'] ?? '') === 'mensual30000'
     && wabot_planes_paginas_corresponde('ecommerce', $cv, $cfg, ['mensual']) && !wabot_planes_paginas_corresponde('ecommerce', $cv, $cfg, ['anual']));
 
+echo "\n— «Mañana te mando el logo» con los datos pedidos no frena la entrega (10-dic) —\n";
+$c = cv_con_pedido();
+wabot_conv_transcript($c, 'cliente', 'Zapas Lanús, vendo zapatillas. Mañana te mando el logo');
+caso('la fecha queda anotada, puesta por el cliente', wabot_retomar_activo($c, time()) && ($c['retomar_origen'] ?? '') === 'cliente', $J([$c['retomar_dia'] ?? null, $c['retomar_origen'] ?? null]));
+caso('no frena el acuse, la confirmación ni la demo que pidió', wabot_seguimiento_freno($c, $cfg0, time() + 3600, 'entrega') === '', wabot_seguimiento_freno($c, $cfg0, time() + 3600, 'entrega'));
+caso('pero sí los seguimientos y las plantillas', wabot_seguimiento_freno($c, $cfg0, time() + 3600, 'plantilla') === 'retomar' && wabot_seguimiento_freno($c, $cfg0, time() + 3600, 'texto') === 'retomar');
+$c2 = cv_con_pedido();
+wabot_retomar_fijar($c2, gmdate('Y-m-d', time() + 3 * 86400), 'humano', 'lo vemos el lunes');
+caso('la fecha que puso Pablo sigue frenando también la entrega', wabot_seguimiento_freno($c2, $cfg0, time() + 3600, 'entrega') === 'retomar');
+$c3 = cv_cotizada();
+wabot_conv_transcript($c3, 'cliente', 'El viernes te confirmo si la quiero');
+caso('y una fecha del cliente sin los datos pedidos, también', wabot_seguimiento_freno($c3, $cfg0, time() + 3600, 'entrega') === 'retomar', $J([$c3['retomar_dia'] ?? null]));
+
+echo "\n— Contar cómo quiere la web no es decir que no (10-dic) —\n";
+$conPregunta = function ($pregunta) { $c = cv_cotizada(); wabot_conv_transcript($c, 'bot', $pregunta); return $c; };
+caso('«Dale, armala. No quiero nada muy complicado» no es un rechazo', wabot_ctx_rechazo('Dale, armala. No quiero nada muy complicado') === '');
+caso('«No me interesa vender online, solo mostrar los trabajos» tampoco', wabot_ctx_rechazo('No me interesa vender online, solo mostrar los trabajos') === '');
+caso('«no me interesa el carrito» / «no me interesa que tenga pagos» tampoco', wabot_ctx_rechazo('no me interesa el carrito') === '' && wabot_ctx_rechazo('No me interesa que tenga pagos online') === '');
+caso('«por ahora no» a «Vas a tomar turnos online?» es una respuesta', wabot_ctx_rechazo('por ahora no', $conPregunta('Genial! Vas a tomar turnos online desde la web?')) === '');
+caso('«por ahora no» a la oferta de la demo sí es un no', wabot_ctx_rechazo('por ahora no', $conPregunta('Querés que te armemos una demo sin compromiso?')) === 'no_interesa');
+caso('los no de verdad siguen siendo no', wabot_ctx_rechazo('No me interesa, gracias') === 'no_interesa' && wabot_ctx_rechazo('no me interesa') === 'no_interesa'
+    && wabot_ctx_rechazo('No quiero nada, gracias') === 'no_interesa' && wabot_ctx_rechazo('no quiero nada') === 'no_interesa'
+    && wabot_ctx_rechazo('Por ahora no, gracias') === 'no_interesa' && wabot_ctx_rechazo('no me interesa la web') === 'no_interesa'
+    && wabot_ctx_rechazo('No me interesa tener una página') === 'no_interesa',
+    json_encode([wabot_ctx_rechazo('No me interesa, gracias'), wabot_ctx_rechazo('no me interesa'), wabot_ctx_rechazo('No quiero nada, gracias'), wabot_ctx_rechazo('no quiero nada'), wabot_ctx_rechazo('Por ahora no, gracias'), wabot_ctx_rechazo('no me interesa la web'), wabot_ctx_rechazo('No me interesa tener una página')]));
+
+echo "\n— Pedir la demo con todas las letras es aceptar, aunque después «la mire y avise» (10-dic) —\n";
+caso('«Dale, armala y la miro y te digo» pide la demo, no la está evaluando', wabot_ctx_pide_demo('Dale, armala y la miro y te digo') && !wabot_ctx_evalua('Dale, armala y la miro y te digo'));
+caso('«Sí, hacela y te aviso» / «mandame la muestra y lo vemos» también', !wabot_ctx_evalua('Sí, hacela y te aviso') && wabot_ctx_pide_demo('Mandame la muestra y lo vemos'));
+caso('«antes de que la armen lo hablo con mi socio» sigue siendo evaluar', !wabot_ctx_pide_demo('Antes de que la armen lo hablo con mi socio') && wabot_ctx_evalua('Antes de que la armen lo hablo con mi socio'));
+caso('«no la armes todavía, lo hablo con mi marido y te aviso» también', !wabot_ctx_pide_demo('No la armes todavía, lo hablo con mi marido y te aviso') && wabot_ctx_evalua('No la armes todavía, lo hablo con mi marido y te aviso'));
+caso('«quiero que me llamen más clientes» no pide una persona', !wabot_ctx_pide_humano('Quiero que me llamen más clientes') && !wabot_ctx_pide_humano('quiero que me llamen para pedir presupuesto desde la web'));
+caso('«prefiero que me llamen» / «quiero que me llamen por favor» sí', wabot_ctx_pide_humano('Prefiero que me llamen') && wabot_ctx_pide_humano('quiero que me llamen por favor'));
+$c = cv_cotizada();
+oa([dc(['accion' => 'responder', 'intencion' => 'posterga', 'mensajes' => ['Dale, pensalo tranquilo']])]);
+turno('Lo pienso y te aviso', $c, $cfg);
+oa([dc(['accion' => 'formulario', 'intencion' => 'acepta'])]);
+$r = turno('Armala', $c, $cfg);
+caso('«Armala» después de «lo pienso y te aviso»: arranca el pedido de los datos', $r !== [] && !array_intersect(['acuse_tras_postergar', 'acuse_en_evaluacion'], ajustes($c)), $J([$r, ajustes($c)]));
+
+echo "\n— Revisión del diff (10-dic): los no de verdad, el pedido de una persona y el de la demo —\n";
+foreach (['No me interesa. Que tengas buen día', 'Gracias pero no me interesa, que sigas bien', 'No quiero nada, que tengas buen día', 'No quiero nada, de verdad', 'No quiero nada de eso, gracias',
+          'No me interesa lo de la página, gracias', 'No me interesa el plan', 'No me interesa, usaré Instagram nomás', 'No me interesa sumarme'] as $m) caso("«{$m}» es un no", wabot_ctx_rechazo($m) === 'no_interesa', wabot_ctx_rechazo($m));
+foreach (['No me interesa tener una tienda', 'No me interesa tener el carrito', 'No me interesa vender en la web', 'No me interesa la venta online', 'Dale, armala. No quiero nada muy complicado'] as $m) caso("«{$m}» no es un no", wabot_ctx_rechazo($m) === '', wabot_ctx_rechazo($m));
+foreach (['Prefiero que me llamen más tarde', 'Quiero que me llamen por la tarde', 'Quiero que me llamen para consultar unas dudas', 'Quiero que me llamen los de ventas'] as $m) caso("«{$m}» pide una persona", wabot_ctx_pide_humano($m));
+caso('«que me llamen más clientes» / «desde la web» no', !wabot_ctx_pide_humano('Quiero que me llamen más clientes') && !wabot_ctx_pide_humano('quiero que me llamen desde la web'));
+caso('«Mi sobrino me hace el diseño, lo hablo con él y te aviso» no pide la demo (evalúa)', !wabot_ctx_pide_demo('Mi sobrino me hace el diseño, lo hablo con él y te aviso') && wabot_ctx_evalua('Mi sobrino me hace el diseño, lo hablo con él y te aviso') && !wabot_ctx_pide_demo('Quién hace el diseño?'));
+caso('«No, armala nomás» y «No mandé el logo todavía, armala igual» la piden', wabot_ctx_pide_demo('No, armala nomás') && wabot_ctx_pide_demo('No mandé el logo todavía, armala igual'));
+
 todo_ok();

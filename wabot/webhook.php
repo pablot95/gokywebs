@@ -459,8 +459,14 @@ function wabot_procesar_entrante($ev, $cfg) {
                  * el turno siguiente, que ve lo que se mandó). */
                 if (wabot_cola_tiene($clave)) {
                     if ($recalculable && $i === 0 && $recalculos < 2) { $descartar = true; break; }
-                    wabot_log('ia_resto_descartado', ['tel' => $de, 'canal' => $canal, 'enviados' => $i]);
-                    break;
+                    /* 10-dic: un turno de texto fijo (la confirmación de la ficha, el pedido de lo que falta,
+                     * la bienvenida) ya dejó su marca en la charla y no se vuelve a pensar: su primer mensaje
+                     * sale igual aunque el cliente haya escrito de nuevo. Antes se descartaba entero con la
+                     * marca puesta, y «Perfecto, con eso armamos la demo» no le llegaba nunca. */
+                    if ($recalculable || $i > 0) {
+                        wabot_log('ia_resto_descartado', ['tel' => $de, 'canal' => $canal, 'enviados' => $i]);
+                        break;
+                    }
                 }
                 /* Pablo contestó desde el panel mientras el bot pensaba o escribía: el bot cede y no
                  * manda lo que falta encima de él (10-nov). Lo que no salió se deshace abajo. */
@@ -470,12 +476,14 @@ function wabot_procesar_entrante($ev, $cfg) {
                 }
 
                 if (wabot_respuesta_enviar($conv, $mensaje)) { $enviados[] = $mensaje; $salio[$i] = true; }
-                else $envioFallo = true;
+                // 10-dic: si un mensaje no salió, el resto del turno tampoco (la oferta de la demo suelta, sin el precio que falló).
+                else { $envioFallo = true; break; }
             }
 
             if ($descartar) {
                 // La charla no se guarda: se vuelve a cargar de disco con la tanda devuelta adelante.
                 wabot_cola_devolver($clave, $tanda);
+                $tanda = [];   // ya está otra vez en la cola: un error de acá en más no la tiene que rescatar
                 $recalculos++;
                 wabot_log('ia_recalcula', ['tel' => $de, 'canal' => $canal, 'vez' => $recalculos]);
                 $arranque = microtime(true);
@@ -498,6 +506,28 @@ function wabot_procesar_entrante($ev, $cfg) {
             // Lo que llegó mientras respondíamos es un turno nuevo, no pegado.
             $arranque = microtime(true);
         } while (wabot_cola_tiene($clave));
+    } catch (Throwable $err) {
+        /* 10-dic: sin esto, un error entre sacar los mensajes de la cola y guardar la charla los perdía
+         * sin rastro: ni en el panel, ni aviso, ni respuesta. Se anotan igual y quedan para Pablo. */
+        wabot_log('error', ['donde' => 'turno', 'tel' => $de, 'canal' => $canal, 'msg' => mb_substr($err->getMessage(), 0, 300),
+                            'en' => basename($err->getFile()) . ':' . $err->getLine()]);
+        try {
+            $rescate = wabot_conv_load($clave);
+            wabot_conv_identidad_entrante($rescate, $clave, $de, $canal);
+            $yaEstan = [];
+            foreach ((array)($rescate['transcript'] ?? []) as $fila) if (!empty($fila['id'])) $yaEstan[(string)$fila['id']] = true;
+            foreach ((array)($tanda ?? []) as $item) {
+                $idItem = (string)($item['id'] ?? '');
+                if ($idItem !== '' && isset($yaEstan[$idItem])) continue;
+                wabot_conv_transcript($rescate, 'cliente', $item['t'] ?? '', $item['media'] ?? null,
+                                      ['id' => $idItem, 'cita' => $item['cita'] ?? '', 'anuncio' => $item['anuncio'] ?? null]);
+            }
+            $rescate['ultimo_cliente_ts'] = time();
+            if (empty($rescate['control_manual'])) $rescate['handoff_pendiente'] = true;
+            wabot_conv_save($rescate);
+        } catch (Throwable $err2) {
+            wabot_log('error', ['donde' => 'turno_rescate', 'tel' => $de, 'msg' => mb_substr($err2->getMessage(), 0, 200)]);
+        }
     } finally {
         wabot_lock_soltar($lock);
     }
@@ -794,6 +824,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 $conv = wabot_conv_load($claveReal);
                 wabot_entrega_fallida_marcar($conv, $motivo);
                 wabot_conv_save($conv);
+                wabot_aviso_pago_no_entregado($conv, $claveReal, (string)($st['id'] ?? ''), $motivo);
             }
             continue;
         }
@@ -844,4 +875,32 @@ foreach (($payload['entry'] ?? []) as $entry) {
             ], $cfg);
         }
     }
+}
+
+/**
+ * 10-dic: Meta aceptó una plantilla de pago y después avisó que no la entregó. El plazo del cobro
+ * sigue corriendo como si el cliente la hubiera recibido (a la semana, «mañana se da de baja» y a
+ * Pablo «dar de baja»): se le avisa a Pablo por el canal de cobros, una vez por mensaje.
+ */
+function wabot_aviso_pago_no_entregado($conv, $clave, $wamid, $motivo, $avisar = null) {
+    static $dePago = ['renovacion_por_fuera', 'aviso_pago_48h', 'cobro_rechazado', 'cobro_rechazado_ultimo', 'recordatorio_pago_previo',
+                      'recordatorio_pago_pendiente', 'aviso_baja_manana', 'suscripcion_cancelada', 'servicio_dado_de_baja', 'pago_recibido'];
+    if ($wamid === '') return false;
+    $avisar = $avisar ?? (function_exists('wabot_aviso_cobro_pablo') ? 'wabot_aviso_cobro_pablo' : null);
+    if (!$avisar) return false;
+    foreach (array_reverse((array)($conv['transcript'] ?? [])) as $fila) {
+        if ((string)($fila['id'] ?? '') !== $wamid) continue;
+        $plantilla = (string)($fila['plantilla'] ?? '');
+        if (!in_array($plantilla, $dePago, true)) return false;
+        try {
+            return (bool)$avisar('⚠️ WhatsApp no le entregó un aviso de pago', [
+                'Plantilla: ' . $plantilla . '. Motivo: ' . mb_substr((string)$motivo, 0, 120) . '.',
+                'El plazo del cobro sigue corriendo como si lo hubiera recibido: escribile o llamalo vos.',
+            ], $clave);
+        } catch (Throwable $e) {
+            wabot_log('error', ['donde' => 'aviso_pago_no_entregado', 'msg' => mb_substr($e->getMessage(), 0, 200)]);
+            return false;
+        }
+    }
+    return false;
 }

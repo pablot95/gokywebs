@@ -2351,7 +2351,7 @@ function wabot_conv_reset_si_vieja(&$conv, $cfg, $ahora = null) {
      * leía como los datos de la demo anterior. */
     foreach (['datos_pedidos_ts', 'datos_recibidos_ts', 'datos_demo_parcial', 'datos_demo_espera_ts', 'datos_demo_espera_hasta_ts', 'datos_demo_leido_filas',
               'datos_demo_faltan_n', 'datos_demo_espera_wsp', 'datos_demo_material_n', 'datos_demo_tarde_firma', 'datos_demo_tarde_ts', 'datos_demo_silencio_firma',
-              'datos_demo_ficha_fallos', 'datos_demo_anotado_ts', 'datos_demo_anotado_pend', 'datos_demo_fotos_leidas', 'comercial_cotizacion', 'comercial_oferta_ts', 'comercial_reoferta_ts', 'comercial_solucion', 'comercial_dos_webs',
+              'datos_demo_ficha_fallos', 'datos_demo_anotado_ts', 'datos_demo_anotado_pend', 'datos_demo_preguntas_vistas', 'datos_demo_fotos_leidas', 'comercial_cotizacion', 'comercial_oferta_ts', 'comercial_reoferta_ts', 'comercial_solucion', 'comercial_dos_webs',
               'comercial_dos_planes_ts', 'comercial_pausa', 'comercial_pausa_ts', 'comercial_pausa_n', 'comercial_pausa_cliente_ts', 'comercial_motivo',
               'comercial_derivado', 'comercial_pendientes', 'comercial_ultimo', 'ab_grupo', 'ab_grupo_ts', 'inicial_cotizado', 'esProspecto', 'prospecto_sincronizado',
               'envio_fallido_ts', 'rubro_preguntado'] as $k) unset($conv[$k]);
@@ -7154,6 +7154,24 @@ function wabot_form_entrega_frase($cv, $ahora = null) {
     // Eligió la hora en el formulario (29-oct): se le confirma esa.
     if ((int)($cv['demo_hora_ts'] ?? 0) > $ahora) $entrega = wabot_demo_hora_frase((int)$cv['demo_hora_ts'], $ahora);
     return $entrega;
+}
+
+/**
+ * Lo mismo para contestar «cuándo está?» más tarde (10-dic): lo que se le prometió al recibir los
+ * datos, dicho desde ahora. Con los datos a las 10 se le confirmó «hoy a la tarde»; si pregunta a las
+ * 16, calcularlo de nuevo le decía «mañana». Pasado el día prometido (o las 19), lo de siempre.
+ */
+function wabot_form_entrega_frase_pendiente($cv, $ahora = null) {
+    $ahora = $ahora ?? time();
+    $ficha = (int)($cv['form_completado_ts'] ?? 0);
+    if ($ficha <= 0 || $ficha > $ahora || (int)($cv['demo_hora_ts'] ?? 0) > $ahora) return wabot_form_entrega_frase($cv, $ahora);
+    $dia = function ($ts) { return (int)floor(($ts - 6 * 3600) / 86400); };   // el día del cliente arranca a las 3 (hora argentina)
+    $prometido = wabot_form_entrega_frase([], $ficha);
+    $diaEntrega = $dia($ficha) + ($prometido === 'mañana' ? 1 : 0);
+    if ($diaEntrega === $dia($ahora) + 1) return 'mañana';
+    $h = wabot_hora_local($ahora);
+    if ($diaEntrega === $dia($ahora) && $h >= 3 && $h < 19) return 'hoy a la tarde';
+    return wabot_form_entrega_frase($cv, $ahora);
 }
 
 function wabot_form_confirmacion_correr($cfg, $ahora = null) {

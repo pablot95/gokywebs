@@ -311,6 +311,10 @@ function wabot_comercial_cotizacion($conv, $cfg) {
         if (!in_array($quien, ['bot', 'humano'], true)) continue;
         $m = wabot_comercial_montos_ofrecidos((string)($fila['t'] ?? ''));
         if (!array_filter($m)) continue;
+        /* 10-dic: «Como referencia: una web sin panel sale $23.000 por mes y una completa $30.000…» es
+         * información, no la cotización de este cliente: quedaba como «presupuesto especial $30.000» y el
+         * bot dejaba de pasarle el precio de lista. Del bot solo cuenta un bloque de precios (dos modalidades). */
+        if ($quien === 'bot' && !wabot_comercial_texto_es_precio((string)($fila['t'] ?? ''))) continue;
         $plan = wabot_comercial_plan_de_oferta($m, $conv, $cfg);
         return $m + ['origen' => 'chat', 'autor' => $quien, 'plan' => $plan,
                      'modelo' => $m['inicial'] !== '' ? 'b' : '', 'ts' => $ts];
@@ -722,9 +726,32 @@ function wabot_comercial_tanda_pendiente($texto, $conv) {
     $nuevo = $normalizar((string)$texto);
     $previo = $normalizar($tanda);
     if ($previo === '' || ($nuevo !== '' && strpos($nuevo, $previo) !== false)) return (string)$texto;
-    if ($nuevo === '' || in_array($nuevo, array_map($normalizar, $pendientes), true)
-        || $previo === $nuevo || str_starts_with($previo, $nuevo . ' ') || str_ends_with($previo, ' ' . $nuevo)) return $tanda;
+    /* 10-dic: el renglón de la charla lleva la marca («[audio] quiero una web») y el texto del turno
+     * no. Sin compararlos sin la marca, «hola» + un audio le llegaba al modelo dos veces. */
+    $limpios = array_map(function ($p) { return (string)preg_replace('/^\[(audio|foto|archivo|video|documento[^\]]*)\]\s*/u', '', $p); }, $pendientes);
+    $previoLimpio = $normalizar(implode("\n", $limpios));
+    if ($nuevo === '' || in_array($nuevo, array_map($normalizar, $pendientes), true) || in_array($nuevo, array_map($normalizar, $limpios), true)
+        || $previo === $nuevo || str_starts_with($previo, $nuevo . ' ') || str_ends_with($previo, ' ' . $nuevo)
+        || $previoLimpio === $nuevo || str_starts_with($previoLimpio, $nuevo . ' ') || str_ends_with($previoLimpio, ' ' . $nuevo)) return $tanda;
     return $tanda . "\n" . $texto;
+}
+
+/**
+ * Lo que el cliente escribió (o dijo en un audio), sin lo que el sistema describió de sus fotos y
+ * archivos: «[foto] Mandó una captura de…» o el «(Mandó una imagen…)» que sigue al epígrafe.
+ */
+function wabot_comercial_texto_escrito($texto) {
+    $out = [];
+    $enDescripcion = false;
+    foreach ((array)preg_split('/\R/u', (string)$texto) as $linea) {
+        $marca = (bool)preg_match('/^\s*\[(foto|archivo|video|documento[^\]]*)\]\s*/u', (string)$linea, $m);
+        $s = trim($marca ? mb_substr(ltrim((string)$linea), mb_strlen(ltrim($m[0]))) : (string)$linea);
+        if ($enDescripcion) { if (preg_match('/\)\s*$/u', $s)) $enDescripcion = false; continue; }
+        if (preg_match('/^\((Mand[oó]|Envi[oó]) /u', $s)) { if (!preg_match('/\)\s*$/u', $s)) $enDescripcion = true; continue; }
+        if (preg_match('/^Mandó (una?|el|la|su|unos|unas|dos|tres|varias|varios|\d+) /u', $s)) continue;
+        if ($s !== '') $out[] = $s;
+    }
+    return trim(implode("\n", $out));
 }
 
 function wabot_comercial_contexto($texto, $conv, $cfg) {
@@ -799,11 +826,15 @@ function wabot_comercial_contexto($texto, $conv, $cfg) {
     } elseif (wabot_comercial_estado($conv) === 'formulario') {
         $porChat = function_exists('wabot_datos_por_chat') && wabot_datos_por_chat($cfg);
         $c[] = ((int)($conv['form_completado_ts'] ?? 0) > 0 || !empty($conv['lead_creado']))
-            ? '- Ya tenemos los datos de la demo' . ($porChat ? ' (los mandó por el chat)' : ' (completó el formulario)') . ': la demo se la mandamos nosotros por acá, ' . (function_exists('wabot_form_entrega_frase') ? wabot_form_entrega_frase($conv) : 'en menos de 24 hs')
+            ? '- Ya tenemos los datos de la demo' . ($porChat ? ' (los mandó por el chat)' : ' (completó el formulario)') . ': la demo se la mandamos nosotros por acá, ' . (function_exists('wabot_form_entrega_frase_pendiente') ? wabot_form_entrega_frase_pendiente($conv) : 'en menos de 24 hs')
                 . '. Si pregunta cuándo llega, decile eso con tus palabras. No le pidas más datos ni le mandes nada más: lo simple se contesta como en DESPUÉS DE PEDIR LOS DATOS y lo demás es humano.'
                 . ' Si manda más material o info para la demo (fotos, logo, horarios, textos, links, cambios a lo que ya pasó), accion responder con un acuse corto de una frase (por ejemplo «¡Recibido! Lo sumamos a la demo»), sin repetir lo que mandó ni prometer nada nuevo.'
             : ($porChat
-                ? '- YA LE PEDIMOS LOS DATOS DE LA DEMO POR EL CHAT y todavía no los mandó: seguí lo de DESPUÉS DE PEDIR LOS DATOS. Si este mensaje trae los datos, el sistema ya los tomó antes de llegar a vos.'
+                /* 10-dic: los datos venían con una pregunta y el turno llega acá con la espera ya anotada
+                 * (datos-demo.php). Decirle «todavía no los mandó» lo empujaba a pedírselos de nuevo. */
+                ? (function_exists('wabot_datos_demo_espera_sigue') && wabot_datos_demo_espera_sigue($conv) && empty($conv['datos_demo_parcial']['_sin_datos'])
+                    ? '- YA LE PEDIMOS LOS DATOS DE LA DEMO POR EL CHAT y los está mandando: el sistema ya anotó lo que pasó. No se los vuelvas a pedir, no los repitas ni le confirmes la demo (eso sale solo cuando termina de mandar). Contestá solo lo que pregunta en este mensaje, como en DESPUÉS DE PEDIR LOS DATOS; si no pregunta nada, accion esperar.'
+                    : '- YA LE PEDIMOS LOS DATOS DE LA DEMO POR EL CHAT y todavía no los mandó: seguí lo de DESPUÉS DE PEDIR LOS DATOS. Si este mensaje trae los datos, el sistema ya los tomó antes de llegar a vos.')
                 : '- YA LE MANDAMOS EL FORMULARIO DE LA DEMO y todavía no lo completó: seguí lo de DESPUÉS DE PEDIR LOS DATOS.');
     } elseif (wabot_comercial_estado($conv) === 'postdemo') {
         foreach (wabot_comercial_contexto_postdemo($conv, $cfg) as $linea) $c[] = $linea;
@@ -1642,6 +1673,9 @@ function wabot_comercial_elige_plan_lista($texto, $conv) {
     if (strpos($crudo, '?') !== false || strpos($crudo, '¿') !== false) return null;
     $t = wabot_normalizar_frase($crudo);
     if ($t === '' || preg_match('/\b(no|ni|tampoco|nunca|cuanto|cuanta|saber|consultar|preguntar|averiguar|entender|info|informacion|detalles?|diferencia|incluye|incluyen|incluido)\b/u', $t)) return null;
+    // 10-dic: una pregunta sin signo («mensual tiene algun contrato») o una duda («voy a ver si puedo con el mensual») no eligen plan.
+    if (preg_match('/\b(tiene|tienen|hay|como (es|seria|funciona)|se puede|ver si|si puedo|si llego|capaz|quizas?|tal vez|depende|(algun|sin|con|de) contrato|contrato (minimo|de|por)|permanencia)\b/u', $t)
+        && !preg_match('/\b(me quedo|nos quedamos|elijo|elegimos|prefiero|preferimos|vamos con|voy con|opto|optamos|tomo|tomamos)\b/u', $t)) return null;
     if (function_exists('wabot_modalidad_elegida_en')) {
         $uPrimero = function_exists('wabot_modalidades_unico_primero') ? wabot_modalidades_unico_primero($conv) : false;
         $orden = $uPrimero === 'suscripcion' ? 'suscripcion' : ($uPrimero ? 'unico'
@@ -1709,6 +1743,10 @@ function wabot_comercial_deshacer_no_enviados(&$conv, array $antes, array $envia
             if (array_key_exists($k, $antes)) $conv[$k] = $antes[$k]; else unset($conv[$k]);
         }
     };
+    /* 10-dic: la pregunta que venía con los datos de la demo se anota como «vista» al pasarla al
+     * flujo (datos-demo.php). Si no llegó a salir nada (el cliente siguió escribiendo, o el envío
+     * falló), no quedó contestada: el turno que viene la tiene que volver a ver. */
+    if (!$enviados) $restaurar(['datos_demo_preguntas_vistas']);
     $salioPrecio = false;
     foreach ($enviados as $m) if (strpos((string)$m, '$') !== false) { $salioPrecio = true; break; }
     $deshecho = [];
@@ -1881,7 +1919,11 @@ function wabot_comercial_contesta_turnos($texto) {
         . '|directamente|directo|ellos mismos|solos|solas|autom\w*|las 2|los 2|esa opcion'
         . '|desde la (web|pagina)|por la (web|pagina)|en la (web|pagina)|la primera|la segunda|lo primero|lo segundo|(primera|segunda) opcion'
         . '|las dos|los dos|ambas|ambos|cualquiera|da igual|da lo mismo|recomend\w*|no se|nose|como (vos|quieras|te parezca)|lo que (vos|sea|me)'
-        . '|(decime|decidi|elegi) vos|personal\w*|coordin\w*|por mensaje|por telefono|llam\w*|contact\w*|escrib\w*|informacion|mostrar)\b/u', $t);
+        . '|(decime|decidi|elegi) vos|personal\w*|coordin\w*|por mensaje|por telefono|llam\w*|contact\w*|escrib\w*|informacion|mostrar'
+        // 10-dic: «También turnos», «sí, con turnos», «sin turnos»: nombrarlos contesta la pregunta (se la repetíamos).
+        . ')\b/u', $t)
+        // 10-dic: «turnos» suelto contesta solo si no pregunta («Los turnos tienen costo extra?» no elige nada).
+        || (strpos((string)$texto, '?') === false && preg_match('/\b(turnos?|citas?)\b/u', $t));
 }
 
 /**
@@ -2123,6 +2165,8 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
      * acepta la demo, contesta el acuerdo. Se espera a que vuelva. */
     if ($d['accion'] === 'formulario' && $planElegido === null && wabot_comercial_estado($conv) === 'atencion'
         && (wabot_comercial_si_claro($texto) || (function_exists('wabot_es_acuse') && wabot_es_acuse($texto)))
+        // 10-dic: «Armala» (lo pide él, con todas las letras) después de haber pedido tiempo es el sí que faltaba.
+        && !(function_exists('wabot_ctx_pide_demo') && wabot_ctx_pide_demo($texto))
         && wabot_comercial_postergo_tras_oferta($conv, $cfg)) {
         $d['accion'] = 'esperar';
         $d['intencion'] = 'ninguna';
@@ -2307,7 +2351,12 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
      * panel (simulaciones 21 y 24: contestaba "Perfecto, entonces…" y la charla
      * quedaba sin la oferta). */
     if (!empty($conv['comercial_dos_planes_ts']) && !wabot_comercial_oferta_hecha($conv, $cfg)
-        && in_array($d['accion'], ['responder', 'esperar'], true) && wabot_comercial_contesta_turnos($texto)) {
+        && in_array($d['accion'], ['responder', 'esperar'], true) && wabot_comercial_contesta_turnos($texto)
+        /* 10-dic: «No gracias» o «lo veo y te escribo» después de los dos precios no eligen ninguno: salía
+         * otra vez el precio con la oferta de la demo a quien acababa de decir que no. */
+        && !in_array((string)($d['intencion'] ?? ''), ['rechaza', 'posterga'], true)
+        && !(function_exists('wabot_ctx_rechazo') && (wabot_ctx_rechazo($texto, $conv) !== '' || wabot_ctx_evalua($texto)))
+        && !wabot_comercial_texto_posterga($texto)) {
         if (!in_array($sol, ['informativa', 'informativa_panel', 'reservas'], true)) {
             $sol = (preg_match('/\breserv/u', $t) && !preg_match('/\bsin reserv/u', $t)) ? 'reservas' : 'informativa';
             $d['solucion'] = $sol;
@@ -2394,8 +2443,11 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
         $ajustes[] = 'muchos_productos';
     }
     // Un pedido de descuento se contesta con el texto aprobado y se sigue atendiendo.
+    // 10-dic: el descuento que él quiere dar en SU tienda («quiero cargar un descuento por cantidad») no es pedirnos uno.
     if (in_array($d['accion'], ['responder', 'cotizar', 'formulario'], true) && preg_match('/\bdescuento\b/u', $t)
-        && !in_array('descuento', $d['info_claves'], true) && !preg_match('/\bcup[oó]n\w*\b/u', $t)) {
+        && !in_array('descuento', $d['info_claves'], true) && !preg_match('/\bcup[oó]n\w*\b/u', $t)
+        && (preg_match('/\b(me|nos) (haces|hacen|pueden|podes|podrias|podrian|das|dan|ofrecen|ofreces|aplican|aplicas)\b|\b(hay|tienen|tenes|manejan)\b.{0,20}\bdescuento/u', $t)
+            || !preg_match('/\b(mis|nuestros|nuestras) (productos?|clientes?|precios|cursos|servicios|alumnos|pacientes)\b|\b(poner|cargar|mostrar|configurar|agregar|hago|hacemos|doy|damos|darles?|hacerles?|ofrezco|ofrecemos) (un |el |algun |ese )?descuento\b|\bdescuento (por cantidad|por mayor|a mis|para mis|en (mis|mi) )|\bcodigos? de descuento\b/u', $t))) {
         array_unshift($d['info_claves'], 'descuento');
         $ajustes[] = 'descuento';
     }
@@ -3643,6 +3695,14 @@ function wabot_comercial_turno($texto, &$conv, $cfg) {
     if (function_exists('wabot_onboarding_activo') && wabot_onboarding_activo($conv, $cfg)) {
         return wabot_onboarding_turno($conv, $texto, $cfg);
     }
+    /* 10-dic: el que quedó cerrado como proveedor y después escribe «quiero una página web» es un
+     * cliente: el cierre no se levantaba nunca (hasta el reinicio de la charla a los 7 días). */
+    if ((string)($conv['cierre'] ?? '') === 'proveedor' && function_exists('wabot_texto_pide_web') && wabot_texto_pide_web(wabot_comercial_texto_escrito($textoSolo))) {
+        $conv['cierre'] = '';
+        $conv['seguimiento_bloqueado'] = false;
+        $conv['seguimiento_estado'] = '';
+        wabot_log('proveedor_reabierto', ['tel' => $conv['tel'] ?? '', 'msg' => mb_substr($textoSolo, 0, 90)]);
+    }
     [$ok, $motivo] = wabot_comercial_elegible($conv, $cfg, 'auto');
     // Con el link del formulario mandado y sin completar, contesta lo simple (22-oct).
     $postForm = !$ok && wabot_comercial_post_form_permitido($conv, $cfg);
@@ -3658,7 +3718,11 @@ function wabot_comercial_turno($texto, &$conv, $cfg) {
      * existente, antes de llegar a leerlos (revisión del 10-nov). */
     $datosPendientes = function_exists('wabot_datos_demo_pendiente') && function_exists('wabot_datos_por_chat')
         && wabot_datos_por_chat($cfg) && wabot_datos_demo_pendiente($conv);
-    if (trim($texto) !== '' && !$datosPendientes && wabot_texto_es_proveedor($texto)) {
+    /* 10-dic: la descripción automática de una foto («Mandó una captura de una página web… botón
+     * "Contactanos"… redes sociales») no la escribió el cliente: con ella un cliente real quedaba
+     * cerrado como proveedor por mandar su flyer o una web de referencia. Se mira solo lo suyo. */
+    $escrito = wabot_comercial_texto_escrito($texto);
+    if ($escrito !== '' && !$datosPendientes && wabot_texto_es_proveedor($escrito)) {
         wabot_log('proveedor_ignorado', ['tel' => $conv['tel'] ?? '', 'msg' => mb_substr($texto, 0, 90)]);
         return wabot_cerrar_proveedor($conv);
     }
@@ -3668,7 +3732,7 @@ function wabot_comercial_turno($texto, &$conv, $cfg) {
     if ($postdemo && trim($texto) !== '' && wabot_comercial_postdemo_avisa_pago($texto)) {
         return wabot_comercial_postdemo_pago_avisado($conv, $cfg, $texto);
     }
-    $contexto = (trim($texto) !== '' && !$datosPendientes) ? wabot_contexto_consulta($texto, $conv) : null;
+    $contexto = ($escrito !== '' && !$datosPendientes) ? wabot_contexto_consulta($escrito, $conv) : null;
     if ($contexto !== null) {
         $conv['contexto_consulta'] = $contexto;
         $conv['handoff_pendiente'] = true;
@@ -3720,7 +3784,10 @@ function wabot_comercial_turno($texto, &$conv, $cfg) {
                                      'ajustes' => ['prediseno_material'], 'revision' => ['estado' => 'sin_revisar', 'problemas' => [], 'falta' => [], 'pendientes' => []]];
         return [];
     }
-    if (trim($texto) === '') { $conv['handoff_pendiente'] = true; return []; }
+    /* Sin nada escrito (un sticker, una reacción, una ubicación, un audio que no se pudo leer) no hay
+     * qué contestar: lo ve Pablo. 10-dic: $texto nunca llega vacío (trae «[sticker]»), así que esto
+     * no cortaba y se gastaba un turno del modelo para contestarle a una etiqueta. */
+    if (trim($texto) === '' || (trim($textoSolo) === '' && preg_match('/^(\s*\[[^\]\n]*\]\s*)+$/u', $texto))) { $conv['handoff_pendiente'] = true; return []; }
 
     /* Un "ok", un "gracias" o un pulgar después de la demo no gasta un turno
      * del modelo: se espera, como hace Pablo (1-nov). Lo mismo esperando la demo

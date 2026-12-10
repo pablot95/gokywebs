@@ -1289,7 +1289,7 @@ function wabot_salida_preparar($mensajes, &$conv, $cfg, $modo = 'turno') {
     // Estas respuestas ya fueron construidas y validadas por reglas cerradas.
     // El flujo anterior no debe añadir preguntas ni avisos de derivación.
     if (!empty($conv['postprecio_auto']) && !empty($conv['postprecio_reglas'])) {
-        return array_map(static fn($m) => wabot_personalizar((string)$m, $conv), $mensajes);
+        return array_map(static fn($m) => wabot_salida_sin_apertura(wabot_personalizar((string)$m, $conv)), $mensajes);
     }
     /* Lo mismo con el flujo comercial unificado (comercial.php, 9-oct): sus
      * bloques son los aprobados y ya pasaron por su red; los filtros de acá
@@ -1297,7 +1297,7 @@ function wabot_salida_preparar($mensajes, &$conv, $cfg, $modo = 'turno') {
      * romperían. La marca es de un solo turno. */
     if (!empty($conv['_comercial_salida'])) {
         unset($conv['_comercial_salida']);
-        return array_values(array_map(static fn($m) => wabot_personalizar((string)$m, $conv), $mensajes));
+        return array_values(array_map(static fn($m) => wabot_salida_sin_apertura(wabot_personalizar((string)$m, $conv)), $mensajes));
     }
 
     $mensajes = wabot_salida_limpiar($mensajes);
@@ -1332,10 +1332,19 @@ function wabot_salida_preparar($mensajes, &$conv, $cfg, $modo = 'turno') {
      * reemplazar, y la muletilla no se vuelve a rotar porque ya dejó de
      * coincidir con la anterior. */
     foreach ($mensajes as $i => $m) {
-        $mensajes[$i] = wabot_variar_muletilla(wabot_personalizar((string)$m, $conv), $conv);
+        $mensajes[$i] = wabot_salida_sin_apertura(wabot_variar_muletilla(wabot_personalizar((string)$m, $conv), $conv));
     }
 
     return array_values($mensajes);
+}
+
+/**
+ * Pablo, 2-dic: «nunca uses el '¿'». Lo que escribe el bot sale sin signos de apertura, como
+ * escribe él por WhatsApp («Querés que te armemos una demo?»). Es la última red: el modelo a
+ * veces los pone igual, y la red del flujo comercial no los miraba (revisión del 10-dic).
+ */
+function wabot_salida_sin_apertura($m) {
+    return str_replace(['¿', '¡'], '', (string)$m);
 }
 
 /**

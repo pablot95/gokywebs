@@ -397,4 +397,24 @@ caso('una fila sin id o sin suscripción no se da por cruzada', wabot_cobro_rech
     && wabot_cobro_rech_cruzado($conPlazo, null, null, $dia1) === null && wabot_cobro_rech_cruzado_lineas($conPlazo, ['id' => 'clientes:EEE', 'pre' => 'S5eeeeee'], null, $dia1) === []);
 caso('el estado guarda la auditoría entre pasadas', array_key_exists('cruzados', wabot_cobro_rech_estado()));
 
+echo "\n--- Canceló la suscripción vieja porque abrió una nueva (10-dic) ---\n";
+$mpResub = function ($ruta) use ($mpCancel) {
+    $r = $mpCancel('cancelled', '2026-11-10T19:00:00.000-04:00')($ruta);
+    if (strpos($ruta, '/preapproval/search') === 0) {
+        $r['paging']['total'] = 2;
+        $r['results'][] = ['id' => 'S7gggggg', 'collector_id' => 999, 'status' => 'authorized', 'date_created' => '2026-11-10T18:50:00.000-04:00',
+                           'payer_first_name' => 'Marta', 'payer_last_name' => 'Gil', 'reason' => 'Plan mensual', 'auto_recurring' => ['transaction_amount' => 20000]];
+    }
+    return $r;
+};
+$baseResub = $base;
+$baseResub['lista'] = array_values(array_filter([wabot_cobro_rech_fila(['id' => 'clientes:EEE', 'pre' => 'S7gggggg', 'tel' => '3514445555', 'persona' => 'Marta Gil', 'negocio' => 'Vivero', 'seguro' => true])]));
+$envios = []; $avisos = [];
+wabot_cobro_rech_correr($cfg, $dia1, $baseResub, $mpResub, $enviar, $avisar);
+caso('con otra suscripción activa del mismo cliente, no se le manda «tu suscripción fue cancelada»', !$deEnvio('suscripcion_cancelada'), json_encode($envios, JSON_UNESCAPED_UNICODE));
+caso('la función: otra activa sí, la misma o una pausada no', wabot_cobro_rech_otra_activa($baseResub, 'clientes:EEE', 'S5eeeeee', ['S7gggggg' => 'authorized'])
+    && !wabot_cobro_rech_otra_activa($baseResub, 'clientes:EEE', 'S7gggggg', ['S7gggggg' => 'authorized'])
+    && !wabot_cobro_rech_otra_activa($baseResub, 'clientes:EEE', 'S5eeeeee', ['S7gggggg' => 'paused'])
+    && !wabot_cobro_rech_otra_activa($baseResub, '', 'S5eeeeee', ['S7gggggg' => 'authorized']));
+
 todo_ok();

@@ -583,4 +583,42 @@ foreach (glob(WABOT_DATA . '/conv/54911000000*TEST.json') ?: [] as $f) @unlink($
 foreach (['uso', 'sombra'] as $d) { foreach (glob("$tmp/$d/*") ?: [] as $f) @unlink($f); @rmdir("$tmp/$d"); }
 @rmdir($tmp);
 
+echo "— El turno de texto fijo no se pierde si el cliente sigue escribiendo; un envío fallido corta el resto (10-dic) —\n";
+$srcW = str_replace("\r\n", "\n", (string)file_get_contents(__DIR__ . '/webhook.php'));
+caso('con algo en la cola, solo se corta un turno que se puede volver a pensar o que ya mandó algo',
+    preg_match('/if \(wabot_cola_tiene\(\$clave\)\) \{\s*if \(\$recalculable && \$i === 0 && \$recalculos < 2\) \{ \$descartar = true; break; \}.*?if \(\$recalculable \|\| \$i > 0\) \{\s*wabot_log\(\'ia_resto_descartado\'/s', $srcW) === 1);
+caso('si un mensaje no sale, no se manda el que sigue', str_contains($srcW, 'else { $envioFallo = true; break; }'));
+
+echo "— Un error en medio del turno no pierde los mensajes del cliente (10-dic) —\n";
+$telE = '5491100000098TEST';
+@unlink(WABOT_DATA . '/conv/' . $telE . '.json');
+@unlink(wabot_cola_path($telE));
+$GLOBALS['WABOT_TEST_ENVIADOS'] = [];
+openai_responde([decision(['mensajes' => ['No debería salir']])], function ($n) { throw new RuntimeException('falla de prueba'); });
+$tiro = '';
+try {
+    wabot_procesar_entrante(['channel_user_id' => $telE, 'conversation_key' => $telE, 'id' => uniqid('wamid.err', true), 'canal' => 'whatsapp',
+        'texto' => 'Quiero vender ropa por internet', 'nombre' => 'Marta', 'media' => null], $cfg);
+} catch (Throwable $e) { $tiro = $e->getMessage(); }
+$convE = wabot_conv_load($telE);
+$filasE = array_values(array_filter((array)($convE['transcript'] ?? []), function ($f) { return ($f['q'] ?? '') === 'cliente'; }));
+caso('el webhook no revienta', $tiro === '', $tiro);
+caso('el mensaje queda en la charla, una sola vez', count($filasE) === 1 && ($filasE[0]['t'] ?? '') === 'Quiero vender ropa por internet', json_encode(array_column($filasE, 't'), JSON_UNESCAPED_UNICODE));
+caso('y queda para Pablo', !empty($convE['handoff_pendiente']));
+caso('la cola quedó vacía y el candado libre', !wabot_cola_tiene($telE) && ($lk = wabot_lock_tomar($telE)) && (wabot_lock_soltar($lk) || true));
+@unlink(WABOT_DATA . '/conv/' . $telE . '.json');
+
+echo "— WhatsApp no entregó un aviso de pago: le llega a Pablo (10-dic) —\n";
+$srcW2 = (string)file_get_contents(__DIR__ . '/webhook.php');
+if (!function_exists('wabot_aviso_pago_no_entregado')) eval(substr($srcW2, strpos($srcW2, "/**\n * 10-dic: Meta aceptó una plantilla de pago") ?: strpos($srcW2, 'function wabot_aviso_pago_no_entregado')));
+$avisosF = [];
+$avisarF = function ($t, $l, $c) use (&$avisosF) { $avisosF[] = [$t, implode(' ', $l), $c]; return true; };
+$cvF = ['transcript' => [['q' => 'bot', 't' => 'Hola Juan, en 48 hs se da de baja…', 'ts' => time(), 'id' => 'wamid.PAGO1', 'plantilla' => 'aviso_pago_48h'],
+                         ['q' => 'bot', 't' => 'Hola! Te escribo por la demo', 'ts' => time(), 'id' => 'wamid.DEMO1', 'plantilla' => 'confirmacion_demo_48h']]];
+caso('la plantilla de pago que no llegó: aviso a Pablo con el chat', wabot_aviso_pago_no_entregado($cvF, '5491144445555', 'wamid.PAGO1', 'Message undeliverable', $avisarF)
+    && count($avisosF) === 1 && $avisosF[0][2] === '5491144445555' && str_contains($avisosF[0][1], 'aviso_pago_48h'), json_encode($avisosF, JSON_UNESCAPED_UNICODE));
+caso('una plantilla que no es de pago, o un mensaje que no está, no', !wabot_aviso_pago_no_entregado($cvF, '5491144445555', 'wamid.DEMO1', 'x', $avisarF)
+    && !wabot_aviso_pago_no_entregado($cvF, '5491144445555', 'wamid.OTRO', 'x', $avisarF) && count($avisosF) === 1);
+caso('el handler del status failed lo llama', str_contains($srcW2, "wabot_aviso_pago_no_entregado(\$conv, \$claveReal, (string)(\$st['id'] ?? ''), \$motivo);"));
+
 todo_ok();

@@ -30,7 +30,8 @@ function cliente(&$c, $texto, &$T, $media = null, $cfg = null) {
     foreach ((array)$r as $m) { wabot_conv_transcript($c, 'bot', $m); $c['transcript'][count($c['transcript']) - 1]['ts'] = $T; }
     return (array)$r;
 }
-function dice($r, $clave, $cfg) { return (bool)array_filter((array)$r, fn($m) => strpos($m, mb_substr((string)$cfg['onboarding_' . $clave], 0, 40)) !== false); }
+// Desde el 10-dic lo que sale va sin «¿» ni «¡» (wabot_salida_sin_apertura): se compara sin esos signos.
+function dice($r, $clave, $cfg) { $sin = fn($t) => str_replace(['¿', '¡'], '', (string)$t); return (bool)array_filter((array)$r, fn($m) => strpos($sin($m), mb_substr($sin($cfg['onboarding_' . $clave]), 0, 40)) !== false); }
 
 echo "Qué se pide y qué no\n";
 caso('cuatro pasos: modelo, email, imágenes, cambios; nada de factura, dominios ni horarios', WABOT_ONBOARDING_PASOS === ['modelo', 'email', 'imagenes', 'cambios'] && !isset($cfg['onboarding_factura']) && !isset($cfg['onboarding_dominio']) && !isset($cfg['onboarding_datos']));

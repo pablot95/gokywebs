@@ -471,4 +471,25 @@ caso('una corrección posterior en el chat prevalece en el panel, los datos de p
     $v['mensualidad'] === '$24.000' && $v['precio_unico'] === '' && str_contains(wabot_texto_pago($cv, $cfg), '$24.000')
     && wabot_pagos_montos_esperados($cv, $cfg) === ['mensual' => 24000]);
 
+echo "\nEl pago con el botón del recordatorio de renovación, con «pagos_auto» apagado (10-dic)\n";
+$colaRen = [mp_checkout('9001', 30000, $ahora - 3600, 'GKY-AB12-REN-1796'), mp_checkout('9002', 190000, $ahora - 1800, 'GKY-AB12-UNICO'), mp_transferencia_mp('9003', 30000, $ahora - 900)];
+$mpRen = function ($ruta) use (&$colaRen, $YO) { return strpos($ruta, '/users/me') === 0 ? ['id' => $YO] : ['results' => $colaRen, 'paging' => ['total' => count($colaRen)]]; };
+$avisosRen = [];
+$depsRen = ['mp' => $mpRen, 'codigos' => ['AB12' => '5491144445555'], 'avisar_cobro' => function ($t, $l, $c) use (&$avisosRen) { $avisosRen[] = [$t, implode("\n", $l), $c]; return true; }];
+$r1 = wabot_pagos_renovaciones_link($cfg, $ahora, $depsRen + ['vistos' => null]);
+caso('la primera pasada solo anota los que ya estaban', !$avisosRen && !empty($r1['primera']) && isset($r1['vistos']['9001']) && $r1['renovaciones'] === 0);
+$r2 = wabot_pagos_renovaciones_link($cfg, $ahora, $depsRen + ['vistos' => []]);
+caso('un pago con la referencia GKY-<código>-REN-: a Pablo le llega, con el chat del cliente', count($avisosRen) === 1 && $r2['renovaciones'] === 1
+    && str_contains($avisosRen[0][0], 'Pagó el plan mensual con el link de pago') && str_contains($avisosRen[0][1], '+5491144445555') && $avisosRen[0][2] === '5491144445555', json_encode($avisosRen, JSON_UNESCAPED_UNICODE));
+caso('los otros pagos (una venta, una transferencia) ni se miran', !isset($r2['vistos']['9002']) && !isset($r2['vistos']['9003']));
+$avisosRen = [];
+$r3 = wabot_pagos_renovaciones_link($cfg, $ahora + 1800, $depsRen + ['vistos' => $r2['vistos']]);
+caso('una sola vez', !$avisosRen && $r3['renovaciones'] === 0);
+$r4 = wabot_pagos_renovaciones_link($cfg, $ahora, ['avisar_cobro' => function () { return false; }, 'vistos' => []] + $depsRen);
+caso('si el aviso no salió, queda para la pasada siguiente', !isset($r4['vistos']['9001']) && $r4['renovaciones'] === 0);
+$avisosRen = [];
+$r5 = wabot_pagos_correr(['pagos_auto' => false], $ahora, $depsRen + ['vistos' => [], 'ren' => true]);
+caso('la corrida apagada igual mira esos pagos (y nada más)', !empty($r5['apagado']) && $r5['renovaciones'] === 1 && $r5['confirmados'] === 0 && count($avisosRen) === 1, json_encode($r5, JSON_UNESCAPED_UNICODE));
+caso('sin Mercado Pago simulado, en los tests no sale a la red', (wabot_pagos_renovaciones_link($cfg, $ahora, ['vistos' => []])['apagado'] ?? '') === 'sin_token');
+
 todo_ok();

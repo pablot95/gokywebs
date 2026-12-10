@@ -243,7 +243,7 @@ caso('una foto sin texto: el webhook no la deriva', wabot_prediseno_material_sin
 oa([dc(['accion' => 'responder', 'mensajes' => ['¡Recibido! Lo sumamos a la demo']])]);
 $cMat = $c;
 $r = turno('Te paso los horarios: lunes a sábado de 10 a 20', $cMat, $cfg);
-caso('más info para la demo → el acuse del modelo', $r === ['¡Recibido! Lo sumamos a la demo'] && count(pedidos()) === 1 && empty($cMat['handoff_pendiente']), implode(' | ', $r));
+caso('más info para la demo → el acuse del modelo (sin «¡», 10-dic)', $r === ['Recibido! Lo sumamos a la demo'] && count(pedidos()) === 1 && empty($cMat['handoff_pendiente']), implode(' | ', $r));
 $GLOBALS['WABOT_TEST_BOT_HASTA_DEMO'] = false;
 $cMat = $c; $cMat['bot_off'] = true;
 oa([dc(['accion' => 'responder', 'mensajes' => ['no debería salir']])]);
@@ -1051,5 +1051,93 @@ oa([], [dd(['nombre_negocio' => 'Libros del Ángel', 'resumen' => 'Libros'])]);
 turno("Libros del Ángel, venta de libros\nantes era sin nombre", $c, $cfg);
 espera_pasa($c, 6);
 caso('con el nombre leído, la ficha lleva el nombre', ($c['nombre_negocio'] ?? '') === 'Libros del Ángel' && !str_contains(linea_sistema($c, '[Datos de la demo por chat]'), 'todavía no tiene nombre'));
+
+echo "\n— 28. Los datos con una pregunta: la pregunta se contesta en el momento (10-dic, Rodrigo Sea) —\n";
+$cfg28 = $cfg;
+$cfg['datos_demo_espera_min'] = 120;
+caso('reconoce la pregunta con signo, pegada a los datos', wabot_datos_demo_preguntas('La marca es Sea Consultoría. Tonos azules. ¿Más o menos en cuánto tiempo la tenés?') !== []);
+caso('y sin signo, si arranca preguntando cuánto o cuándo', wabot_datos_demo_preguntas("Sea Consultoría\ncuanto tardan en hacerla") !== []
+    && wabot_datos_demo_preguntas('para cuando estaria la demo') !== [] && wabot_datos_demo_preguntas('Una consulta, en cuanto tiempo la tienen') !== []);
+caso('los datos solos no son una pregunta', wabot_datos_demo_preguntas("Zapas Lanús, vendemos zapatillas\nComo referencia me gusta nike.com\nDonde estamos: Av. Mitre 100\nCuando abrimos: lunes a viernes") === []);
+$c = cv_con_pedido();
+oa([dc(['accion' => 'responder', 'info_claves' => ['demo_tiempo']])], [dd(['nombre_negocio' => 'Sea Consultoría', 'resumen' => 'Consultoría en comercio exterior', 'colores' => 'azules'])]);
+$r = turno('La marca es Sea Consultoría, comercio exterior y datos. Todavía no tengo Instagram. Si podés, usá tonos azules. ¿Más o menos en cuánto tiempo la tenés?', $c, $cfg);
+caso('contesta la pregunta en el mismo turno', count($r) >= 1 && str_contains(implode(' ', $r), '24 hs'), implode(' | ', $r));
+caso('y no le vuelve a pedir los datos', !str_contains(implode(' ', $r), INTRO), implode(' | ', $r));
+caso('la espera queda anotada: la ficha se arma después, como siempre', empty($c['lead_creado']) && wabot_datos_demo_espera_sigue($c) && ($c['datos_demo_parcial']['nombre_negocio'] ?? '') === 'Sea Consultoría');
+caso('leyó los datos una vez y consultó al flujo una vez', count(pedidos_datos()) === 1 && count(pedidos()) === 1, count(pedidos_datos()) . ' / ' . count(pedidos()));
+$r = espera_pasa($c, 121);
+caso('a las 2 h sin escribir arma la ficha y confirma', !empty($c['lead_creado']) && ($c['nombre_negocio'] ?? '') === 'Sea Consultoría' && str_starts_with((string)($r[0] ?? ''), 'Perfecto'), implode(' | ', (array)$r));
+// Sin pregunta, igual que antes: silencio hasta el acuse.
+$c = cv_con_pedido();
+oa([], [dd(['nombre_negocio' => 'Sea Consultoría', 'colores' => 'azules'])]);
+$r = turno('La marca es Sea Consultoría, tonos azules', $c, $cfg);
+caso('los datos sin pregunta siguen sin respuesta inmediata', $r === [] && count(pedidos()) === 0, implode(' | ', $r));
+// La pregunta llega después, mientras espera, con una coma (no entra como «pregunta corta»).
+oa([dc(['accion' => 'responder', 'info_claves' => ['demo_tiempo']])], [dd(['nombre_negocio' => 'Sea Consultoría', 'colores' => 'azules'])]);
+$r = turno('Una consulta, la demo en cuánto tiempo la tienen lista más o menos, porque la necesito para una reunión?', $c, $cfg);
+caso('una pregunta larga durante la espera también se contesta', count($r) >= 1 && str_contains(implode(' ', $r), '24 hs'), implode(' | ', $r));
+caso('y la espera sigue', wabot_datos_demo_espera_sigue($c) && empty($c['lead_creado']));
+// El flujo decidió callar esa pregunta (la ve Pablo): los datos que siguen no la reabren.
+$c = cv_con_pedido();
+oa([dc(['accion' => 'esperar'])], [dd(['nombre_negocio' => 'Sea Consultoría'])]);
+turno('Sea Consultoría. Me hacen precio si pago todo junto?', $c, $cfg);
+oa([dc(['accion' => 'responder', 'mensajes' => ['No debería salir']])], [dd(['nombre_negocio' => 'Sea Consultoría', 'colores' => 'azules'])]);
+$r = turno('Los colores, azules', $c, $cfg);
+caso('una pregunta que el flujo ya vio no se le vuelve a pasar con cada dato', $r === [] && count(pedidos()) === 0, implode(' | ', $r));
+$cfg = $cfg28;
+
+// Segunda vuelta del 10-dic: links, pregunta sin signo pegada a los datos y turno que no llegó a salir.
+$cfg['datos_demo_espera_min'] = 120;
+caso('un link con «?» no es una pregunta (los de Instagram traen ?igsh=)', wabot_datos_demo_preguntas("Zapas Lanús, vendo zapatillas\nhttps://www.instagram.com/zapaslanus?igsh=MWx1ZGVm") === []
+    && wabot_datos_demo_preguntas('instagram.com/zapaslanus?igsh=MWx1') === [] && wabot_datos_demo_preguntas('mi web vieja es zapas.com.ar/tienda?ref=1') === []);
+caso('pero la pregunta al lado del link sí', count(wabot_datos_demo_preguntas('instagram.com/zapaslanus?igsh=MWx1 cuánto tardan?')) === 1);
+caso('sin signo, en el mismo renglón que los datos', wabot_datos_demo_preguntas('La marca es Sea, tonos azules. cuanto tardan') === ['cuanto tardan']);
+$c = cv_con_pedido();
+oa([dc(['accion' => 'responder', 'mensajes' => ['No debería salir']])], [dd(['nombre_negocio' => 'Zapas Lanús', 'resumen' => 'Zapatillas', 'instagram' => 'zapaslanus'])]);
+$r = turno("Zapas Lanús, vendo zapatillas\nhttps://www.instagram.com/zapaslanus?igsh=MWx1ZGVm", $c, $cfg);
+caso('datos con el link de Instagram: silencio hasta el acuse, sin consultar al flujo', $r === [] && count(pedidos()) === 0 && wabot_datos_demo_espera_sigue($c), implode(' | ', $r));
+// El contexto que ve el modelo cuando contesta la pregunta: los está mandando, no «todavía no los mandó».
+$c = cv_con_pedido();
+oa([dc(['accion' => 'responder', 'info_claves' => ['demo_tiempo']])], [dd(['nombre_negocio' => 'Sea Consultoría', 'colores' => 'azules'])]);
+turno('La marca es Sea Consultoría, tonos azules. cuanto tardan', $c, $cfg);
+$ctx28 = json_encode(pedidos()[0] ?? [], JSON_UNESCAPED_UNICODE);
+caso('al modelo se le dice que los está mandando y que no se los vuelva a pedir', str_contains($ctx28, 'No se los vuelvas a pedir') && !str_contains($ctx28, 'POR EL CHAT y todav'), mb_substr($ctx28, 0, 300));
+// Si la respuesta no llegó a salir, la pregunta no queda como vista.
+$antes28 = $c; unset($antes28['datos_demo_preguntas_vistas']);
+caso('con la respuesta enviada, la pregunta queda vista', !empty($c['datos_demo_preguntas_vistas']));
+wabot_comercial_deshacer_no_enviados($c, $antes28, [], ['La demo la entregamos en menos de 24 hs'], $cfg, 'descartado');
+caso('si no salió nada (siguió escribiendo), la pregunta se vuelve a ver en el turno que viene', empty($c['datos_demo_preguntas_vistas']));
+$cfg = $cfg28;
+
+echo "\n— 29. Instagram esperando el WhatsApp: «no me cierra» solo a lo que parece un número (10-dic) —\n";
+$c = cv('IGTEST779', ['canal' => 'instagram', 'channel_user_id' => 'IGTEST779']);
+wabot_conv_transcript($c, 'bot', wabot_datos_demo_texto($c, $cfg));
+oa([], [dd(['nombre_negocio' => 'Velas Luz', 'resumen' => 'Velas artesanales de soja', 'colores' => 'beige y verde'])]);
+turno('Velas Luz, velas artesanales de soja, colores beige y verde', $c, $cfg);
+espera_pasa($c, 6);
+caso('quedó esperando el WhatsApp', !empty($c['datos_demo_espera_wsp']) && empty($c['lead_creado']));
+$pedidosWsp = (int)$c['datos_demo_espera_wsp'];
+oa([dc(['accion' => 'responder', 'mensajes' => ['Buenísimo, lo sumamos']])]);
+$r = turno('También hacemos envíos a todo el país', $c, $cfg);
+caso('un dato más no recibe «Ese número no me cierra»', !str_contains(implode(' ', $r), 'no me cierra') && (int)$c['datos_demo_espera_wsp'] === $pedidosWsp, implode(' | ', $r));
+$r = turno('es el 2506 857', $c, $cfg);
+caso('un número a medias sí', str_contains(implode(' ', $r), 'no me cierra') && (int)$c['datos_demo_espera_wsp'] === $pedidosWsp + 1, implode(' | ', $r));
+$r = turno('11 2506-8578', $c, $cfg);
+caso('y con el número bien, se completa', !empty($c['lead_creado']), implode(' | ', $r));
+
+echo "\n— 30. «Cuándo está?» después de la ficha: lo que se le prometió, dicho desde ahora (10-dic) —\n";
+$h10 = function ($cuando) { return (int)strtotime($cuando . ' -03:00'); };
+$f10 = ['form_completado_ts' => $h10('2026-12-07 10:00:00')];
+caso('datos a las 10 («hoy a la tarde»), pregunta a las 16: sigue siendo hoy a la tarde', wabot_form_entrega_frase_pendiente($f10, $h10('2026-12-07 16:00:00')) === 'hoy a la tarde'
+    && wabot_form_entrega_frase($f10, $h10('2026-12-07 16:00:00')) === 'mañana');
+caso('si ya son las 21 y no llegó, mañana', wabot_form_entrega_frase_pendiente($f10, $h10('2026-12-07 21:00:00')) === 'mañana');
+$f20 = ['form_completado_ts' => $h10('2026-12-07 20:00:00')];
+caso('datos a las 20 («mañana»), pregunta esa noche: mañana', wabot_form_entrega_frase_pendiente($f20, $h10('2026-12-07 22:30:00')) === 'mañana');
+caso('pregunta al otro día a las 16: hoy a la tarde (no «mañana» otra vez)', wabot_form_entrega_frase_pendiente($f20, $h10('2026-12-08 16:00:00')) === 'hoy a la tarde');
+caso('pasado el día prometido, lo de siempre', wabot_form_entrega_frase_pendiente($f20, $h10('2026-12-09 16:00:00')) === wabot_form_entrega_frase($f20, $h10('2026-12-09 16:00:00')));
+caso('sin ficha, lo de siempre', wabot_form_entrega_frase_pendiente([], $h10('2026-12-07 16:00:00')) === 'mañana');
+
+caso('la pregunta pegada a un link sí cuenta («algo como zapas.com.ar?»)', count(wabot_datos_demo_preguntas('Quiero algo como zapas.com.ar?')) === 1 && wabot_datos_demo_preguntas('instagram.com/zapaslanus?igsh=MWx1') === []);
 
 todo_ok();

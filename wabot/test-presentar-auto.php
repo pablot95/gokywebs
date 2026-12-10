@@ -141,4 +141,25 @@ try {
     unset($GLOBALS['WABOT_TEST_PRESENTAR_LOCAL']);
 }
 
+echo "Frenada hasta salir de la ventana de 2 días (10-dic)\n";
+$GLOBALS['WABOT_TEST_PRESENTAR_LOCAL'] = tempnam(sys_get_temp_dir(), 'presentar');
+try {
+    file_put_contents($GLOBALS['WABOT_TEST_PRESENTAR_LOCAL'], '{}');
+    $propsF = ['FR' => ['createdAt' => $iso($ar('2026-10-18', 16)), 'nombre_negocio' => 'Vivero Fran', 'telefono' => '1150000009']];
+    $marcasF = []; $avisosF = [];
+    $marcarF = function ($id, $m) use (&$marcasF, &$propsF) { $marcasF[$id] = $m; $propsF[$id]['autoPresentada'] = $m; return true; };
+    $aplaza = function ($d) { return ['aplazada' => true]; };
+    $avisarF = function ($t, $c) use (&$avisosF) { $avisosF[] = $t . ': ' . $c; return 1; };
+    $r = wabot_presentar_auto_correr($cfg, $ar('2026-10-19', 14, 5), $propsF, $aplaza, $marcarF, $siempre, $avisarF);
+    caso('frenada con tiempo por delante: se reintenta, sin marca', !$marcasF && ($r['detalle'][0]['estado'] ?? '') === 'aplazada', json_encode($r, JSON_UNESCAPED_UNICODE));
+    $r = wabot_presentar_auto_correr($cfg, $ar('2026-10-20', 15, 30), $propsF, $aplaza, $marcarF, $siempre, $avisarF);
+    caso('en su última hora dentro de la ventana queda marcada como sin enviar, con el motivo', isset($marcasF['FR']) && $marcasF['FR']['demo_ok'] === false
+        && str_contains($marcasF['FR']['error'], 'frenada') && ($r['sin_enviar'] ?? 0) === 1 && count($avisosF) === 1, json_encode([$marcasF, $r], JSON_UNESCAPED_UNICODE));
+    $r = wabot_presentar_auto_correr($cfg, $ar('2026-10-20', 15, 50), $propsF, $aplaza, $marcarF, $siempre, $avisarF);
+    caso('y una sola vez', count($avisosF) === 1);
+} finally {
+    unlink($GLOBALS['WABOT_TEST_PRESENTAR_LOCAL']);
+    unset($GLOBALS['WABOT_TEST_PRESENTAR_LOCAL']);
+}
+
 todo_ok();

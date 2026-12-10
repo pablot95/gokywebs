@@ -918,7 +918,13 @@ function wabot_pago_recibido_enviar(&$conv, $cfg, $ahora, array $deps = []) {
 function wabot_pagos_correr($cfg, $ahora = null, array $deps = []) {
     $ahora = (int)($ahora ?? time());
     $res = ['nuevos' => 0, 'confirmados' => 0, 'sin_asignar' => 0, 'ignorados' => 0, 'renovaciones' => 0, 'reintentados' => 0, 'detalle' => []];
-    if (is_array($cfg) && array_key_exists('pagos_auto', $cfg) && empty($cfg['pagos_auto'])) return $res + ['apagado' => true];
+    if (is_array($cfg) && array_key_exists('pagos_auto', $cfg) && empty($cfg['pagos_auto'])) {
+        /* 10-dic: con esto apagado tampoco se miraban los pagos hechos con el botón de los recordatorios de
+         * renovación (6-dic): el cliente pagaba y nadie se enteraba hasta el aviso siguiente. Esa pasada
+         * solo le avisa a Pablo; en los tests corre cuando se la pide ('ren'). */
+        $ren = (!$deps || !empty($deps['ren'])) ? wabot_pagos_renovaciones_link($cfg, $ahora, $deps) : null;
+        return ['renovaciones' => (int)($ren['renovaciones'] ?? 0)] + $res + ['apagado' => true] + ($ren !== null ? ['ren' => $ren] : []);
+    }
     $mp = $deps['mp'] ?? null;
     if ($mp === null) {
         if (wabot_pagos_mp_token() === '') return $res + ['apagado' => 'sin_token'];
@@ -932,6 +938,66 @@ function wabot_pagos_correr($cfg, $ahora = null, array $deps = []) {
     } finally {
         if ($lockCorrida !== true) wabot_lock_soltar($lockCorrida);
     }
+}
+
+/**
+ * Los pagos hechos con el link de los recordatorios de renovación (referencia GKY-<código>-REN-…),
+ * con «pagos_auto» apagado: le avisa a Pablo por el canal de cobros para que marque «💵 Pagó». No
+ * confirma nada, no le escribe al cliente y no toca pagos-mp.json: lleva su propia lista de vistos.
+ * La primera pasada solo anota los que ya estaban. $deps (tests): 'mp', 'vistos', 'codigos', 'avisar_cobro'.
+ */
+function wabot_pagos_renovaciones_link($cfg, $ahora = null, array $deps = []) {
+    $ahora = (int)($ahora ?? time());
+    $res = ['renovaciones' => 0, 'detalle' => []];
+    $mp = $deps['mp'] ?? null;
+    if ($mp === null) {
+        // En los tests sin un Mercado Pago simulado no se sale a la red.
+        if (!empty($GLOBALS['WABOT_TEST_SIN_RED']) || wabot_pagos_mp_token() === '') return $res + ['apagado' => 'sin_token'];
+        $mp = 'wabot_pagos_mp';
+    }
+    $archivo = WABOT_DATA . '/pagos-renovacion-link.json';
+    $enDisco = !array_key_exists('vistos', $deps);
+    $guardado = $enDisco ? json_decode((string)@file_get_contents($archivo), true) : null;
+    $vistos = $enDisco ? (is_array($guardado) ? (array)($guardado['vistos'] ?? []) : null) : $deps['vistos'];
+    $primera = !is_array($vistos);
+    if ($primera) $vistos = [];
+    try {
+        // El id de la cuenta se pide una vez y queda guardado (una llamada menos a Mercado Pago por pasada).
+        $yo = $enDisco ? (string)($guardado['yo'] ?? '') : '';
+        if ($yo === '' && $enDisco) $yo = (string)wabot_pagos_estado()['yo'];
+        if ($yo === '') $yo = (string)wabot_pagos_mp_yo($mp);
+        $pagos = wabot_pagos_buscar($mp, $yo, $ahora - WABOT_PAGOS_DIAS * 86400);
+    } catch (\Throwable $e) {
+        wabot_log('error', ['donde' => 'pagos_renovacion_link', 'msg' => mb_substr($e->getMessage(), 0, 200)]);
+        return $res + ['error' => $e->getMessage()];
+    }
+    $avisar = $deps['avisar_cobro'] ?? (function_exists('wabot_aviso_cobro_pablo') ? 'wabot_aviso_cobro_pablo' : null);
+    foreach ($pagos as $p) {
+        if (isset($vistos[$p['id']]) || !preg_match('/^GKY-([A-Z0-9]{1,12})-REN-/i', (string)($p['referencia'] ?? ''), $m)) continue;
+        if ($primera) { $vistos[$p['id']] = $ahora; continue; }
+        $codigo = strtoupper($m[1]);
+        $clave = $codigo === 'PAGO' ? '' : (isset($deps['codigos']) ? (string)($deps['codigos'][$codigo] ?? '') : (string)wabot_codigo_buscar($codigo));
+        $salio = false;
+        if ($avisar) {
+            try {
+                $salio = (bool)$avisar('💵 Pagó el plan mensual con el link de pago', [
+                    wabot_pagos_monto_texto((int)$p['monto']) . ' por Mercado Pago' . (($p['email'] ?? '') !== '' ? ' (' . $p['email'] . ')' : '') . '.',
+                    'WhatsApp: ' . ($clave !== '' ? '+' . $clave : 'no encontré el chat del código ' . $m[1]),
+                    'Marcale «💵 Pagó» en el admin (Mantenimiento) así le llega el «recibimos tu pago» y se cortan los avisos.',
+                ], $clave);
+            } catch (\Throwable $e) {
+                wabot_log('error', ['donde' => 'pagos_renovacion_link', 'msg' => mb_substr($e->getMessage(), 0, 200)]);
+            }
+        }
+        if (!$salio) continue;   // el aviso no salió: la pasada siguiente lo vuelve a intentar
+        $vistos[$p['id']] = $ahora;
+        $res['renovaciones']++;
+        $res['detalle'][] = ['id' => $p['id'], 'monto' => $p['monto'], 'clave' => $clave];
+        wabot_log('pago_renovacion_link', ['id' => $p['id'], 'monto' => $p['monto'], 'clave' => $clave]);
+    }
+    foreach ($vistos as $id => $ts) if ((int)$ts < $ahora - 30 * 86400) unset($vistos[$id]);
+    if ($enDisco) @file_put_contents($archivo, json_encode(['yo' => $yo, 'vistos' => $vistos]), LOCK_EX);
+    return $res + ['vistos' => $vistos, 'primera' => $primera];
 }
 
 function wabot_pagos_correr_bloqueado($cfg, $ahora, array $deps, $mp, array $res) {

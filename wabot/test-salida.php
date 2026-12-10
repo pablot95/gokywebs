@@ -459,6 +459,15 @@ caso('por el borde común: el bot no contesta y queda pendiente',
     $r === [] && !empty($c['handoff_pendiente']), json_encode($r, JSON_UNESCAPED_UNICODE));
 clasifica(['otro']);
 
+echo "\n— Sin signos de apertura (Pablo, 2-dic: «nunca uses el '¿'»; red de salida del 10-dic) —\n";
+caso('la función saca «¿» y «¡» y deja el resto', wabot_salida_sin_apertura('¿Querés que la armemos? ¡Genial!') === 'Querés que la armemos? Genial!');
+$cAp = conv_de('precio', ['_comercial_salida' => true]);
+$rAp = wabot_salida_preparar(['¡Buenísimo! ¿Querés que armemos la demo?'], $cAp, $cfg);
+caso('lo que sale del flujo comercial va sin «¿» ni «¡»', $rAp === ['Buenísimo! Querés que armemos la demo?'], implode(' | ', $rAp));
+$cAp = conv_de('precio', ['postprecio_auto' => true, 'postprecio_reglas' => true]);
+$rAp = wabot_salida_preparar(['¿Te sirve así?'], $cAp, $cfg);
+caso('y lo de las reglas del post-precio, también', $rAp === ['Te sirve así?'], implode(' | ', $rAp));
+
 @unlink(WABOT_DATA . '/conv/TESTSALIDA.json');
 unset($GLOBALS['WABOT_TEST_CLASIFICADOR']);
 

@@ -49,6 +49,6 @@ caso('el panel lo manda al abrir, «Ya le contesté» y archivar', substr_count(
 echo "Qué le llega a la app\n";
 caso('los avisos a los navegadores siguen apagados', WABOT_PUSH_ACTIVO === false);
 caso('los chats sin responder van a la app', WABOT_PUSH_APP_MENSAJES === true);
-caso('el aviso por chat sale marcado como mensaje', strpos(file_get_contents(__DIR__ . '/push.php'), "'tipo' => 'mensaje',\n        'tel'  => \$clave") !== false);
+caso('el aviso por chat sale marcado como mensaje', strpos(str_replace("\r\n", "\n", file_get_contents(__DIR__ . '/push.php')), "'tipo' => 'mensaje',\n        'tel'  => \$clave") !== false);
 
 todo_ok();

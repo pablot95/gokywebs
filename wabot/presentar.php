@@ -494,6 +494,22 @@ function wabot_presentar_auto_procesar($cfg, $ahora = null, $propuestas = null, 
         if (!empty($envio['aplazada'])) {
             unset($local[$id]);
             wabot_presentar_auto_local_guardar($local, $ahora);
+            /* 10-dic: frenada en cada pasada (alguien puso una fecha, pidió hablar con una persona, quedó un
+             * «te escribo») hasta salir de la ventana de 2 días, la demo no se presentaba nunca y no quedaba
+             * rastro. En su última hora dentro de la ventana queda marcada como sin enviar, con el motivo,
+             * para que aparezca en Bocetos y se mande a mano. */
+            if ($creado < $ahora - 2 * 86400 + 3600) {
+                $marca = ['ts' => gmdate('Y-m-d\TH:i:s\Z', $ahora), 'turno' => gmdate('Y-m-d\TH:i:s\Z', $turno), 'hora_elegida' => $programada > 0,
+                          'clienteId' => '', 'slug' => (string)$slug, 'demo_ok' => false, 'enviado' => false, 'fuera_ventana' => false, 'nunca_escribio' => false,
+                          'sin_chat' => false, 'canal' => '', 'textos' => [], 'textos_enviados' => [],
+                          'error' => 'Quedó frenada dos días (una fecha acordada, un pedido de hablar con una persona o un «te escribo») y no se presentó sola.'];
+                try { $marcar($id, $marca); } catch (Throwable $e) { wabot_log('error', ['donde' => 'presentar_auto_marca', 'id' => $id, 'msg' => mb_substr($e->getMessage(), 0, 160)]); }
+                $res['sin_enviar']++;
+                $avisar('Demo sin enviar', 'No le mandé sola la demo a ' . $negocio . ': ' . $marca['error'] . ' Mandala a mano desde Bocetos.');
+                wabot_log('presentar_auto_frenada', ['id' => $id, 'negocio' => $negocio]);
+                $res['detalle'][] = ['id' => $id, 'estado' => 'frenada_vencida'];
+                continue;
+            }
             $res['detalle'][] = ['id' => $id, 'estado' => 'aplazada'];
             continue;
         }

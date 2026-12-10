@@ -88,12 +88,33 @@ function wabot_ctx_rechazo($texto, $conv = null) {
         || preg_match('/\b(ahora|hoy|por ahora|x ahora|por el momento|x el momento|en este momento) no (puedo|podemos|llego|llegamos)( (avanzar|hacerl[oa]|encarar\w*|contratar\w*|invertir|seguir|arrancar|empezar))?( (muchas |igual |pero |mil )?gracias)?$/u', $t))) {
         return 'dinero';
     }
-    if (preg_match('/\bno (me|nos) interesa\b|\bno estoy interesad[oa]\b|\bno (quiero|queremos) (avanzar|seguir|continuar|contratar(?:la|lo)?|arrancar|empezar|la web|nada|hacerla|hacerlo)\b/u', $t)
+    /* 10-dic: «No me interesa vender online» y «Dale, armala. No quiero nada muy complicado» cuentan cómo
+     * quiere la web; no son un no. Lo mismo «por ahora no» cuando contesta una pregunta nuestra sobre
+     * una función («Vas a tomar turnos online?»). */
+    $noInteresaFuncion = '(?! (vender\b|tener (una? |el |la |los |las )?(tienda|carrito|turnos?|pagos?|envios?|blog|catalogo|reservas?|agenda|stock|panel|venta)\b|que (tenga|tengan|se pueda|puedan|vendan|compren|paguen|reserven)\b|(poner|mostrar|cobrar|sumar|agregar|usar)\b (el |la |los |las |un |una )?(tienda|carrito|turnos?|pagos?|envios?|reservas?|blog|catalogo|precios?|stock)\b|(lo|eso) de (los |las |la |el )?(turnos?|carrito|tienda|pagos?|envios?|reservas?|venta)\b|(el|la|los|las|un|una) (tienda|carrito|turnos?|pagos?|envios?|blog|catalogo|pasarela|reservas?|agenda|chat|ecommerce|venta)\b|la venta\b))';
+    $nadaCalificado = '(?! (muy|tan|demasiado|super|re|raro|rara|complicad[oa]|elaborad[oa]|cargad[oa]|recargad[oa]|especial|grande|car[oa]|lujos[oa]|formal|llamativ[oa]|extravagante|sofisticad[oa]|rebuscad[oa]|que sea|de otro mundo|del otro mundo|fuera de lo comun|con (muchas?|muchos|tantas?|tantos)|en particular|por el estilo)\b)';
+    /* Frase por frase: unidas, «No me interesa. Que tengas buen día» pasaba el filtro de arriba. */
+    $noRotundo = false;
+    foreach (wabot_ctx_frases_propias($texto) as $frase) {
+        $tf = preg_replace('/\bno (?:(?:me|nos) interesa|(?:quiero|queremos)(?: seguir con| contratar| elegir| pagar)?) (?:el |la |un |una )?(?:plan |pago |suscripcion )?(?:mensual|anual|unic[oa]|suscripcion|cuotas)\b/u', '', wabot_ctx_norm($frase));
+        if (preg_match('/\bno (me|nos) interesa\b' . $noInteresaFuncion . '|\bno estoy interesad[oa]\b|\bno (quiero|queremos) (avanzar|seguir|continuar|contratar(?:la|lo)?|arrancar|empezar|la web|nada\b' . $nadaCalificado . '|hacerla|hacerlo)\b/u', $tf)) { $noRotundo = true; break; }
+    }
+    $ultCrudo = '';
+    if (is_array($conv)) {
+        foreach (array_reverse((array)($conv['transcript'] ?? [])) as $filaU) {
+            if (in_array((string)($filaU['q'] ?? ''), ['bot', 'humano'], true)) { $ultCrudo = (string)($filaU['t'] ?? ''); break; }
+        }
+    }
+    $ultN = wabot_ctx_norm($ultCrudo);
+    $respondeFuncion = $ultCrudo !== '' && mb_strpos($ultCrudo, '?') !== false
+        && preg_match('/\b(turnos?|reservas?|agenda|pagos? online|cobrar|carrito|vender (online|por)|venta online|ventas online|catalogo|envios?|stock|blog|dominio|logo|fotos?|instagram|redes|facebook|sucursal\w*)\b/u', $ultN)
+        && !preg_match('/\b(demo|muestra|boceto|prediseno|avanz\w+|arranc\w+|armamos|armo|armemos|contrat\w+|seguimos|te interesa)\b/u', $ultN);
+    if ($noRotundo
         || preg_match('/\bno voy a (avanzar|seguir|continuar|hacerla|hacerlo|contratar)\b|\bno vamos a (avanzar|seguir|continuar|hacerla|hacerlo|contratar)\b/u', $t)
         || preg_match('/\b(lo|la) (dejo|dejamos) (ahi|asi|por ahora)\b|\bdejalo (ahi|asi)\b|\bdejemoslo (ahi|asi)\b/u', $t)
         || preg_match('/\bya (la |lo )?(hice|hicimos|contrate|contratamos|resolvi|resolvimos|consegui|conseguimos) (con|por) (otro|otra)\b/u', $t)
         // «Por ahora no» como respuesta, no «por el momento no lo tengo registrado» (está contestando otra cosa).
-        || (!$esPregunta && (preg_match('/\b(por ahora|x ahora|por el momento|x el momento|de momento) no( (muchas |igual |pero |mil )?gracias)?$/u', $t)
+        || (!$esPregunta && !$respondeFuncion && (preg_match('/\b(por ahora|x ahora|por el momento|x el momento|de momento) no( (muchas |igual |pero |mil )?gracias)?$/u', $t)
             || preg_match('/\b(por ahora|x ahora|por el momento|x el momento|de momento) no (gracias|me interesa|nos interesa|voy a|vamos a|quiero|queremos)\b/u', $t)
             || preg_match('/\bno (por ahora|x ahora|por el momento|x el momento|de momento)\b/u', $t)))) {
         return 'no_interesa';
@@ -108,11 +129,24 @@ function wabot_ctx_rechazo($texto, $conv = null) {
 }
 
 /**
+ * ¿Pide con todas las letras que le armemos la demo? («armala», «dale, hacela», «mandame la muestra»).
+ * No «antes de que la armen…» ni «no la armes todavía».
+ */
+function wabot_ctx_pide_demo($texto) {
+    $t = wabot_ctx_norm(implode(' ', wabot_ctx_frases_propias($texto)));
+    if ($t === '' || preg_match('/\b(no|todavia no|aun no) (me |nos )?(la |lo )(arm|hag|hac|mand|prepar)\w+|\bno (me |nos )?(armes|hagas|mandes|prepares|armen|hagan|manden|preparen)\b|\bantes (de )?que (me |nos )?(la |lo )?(arm|hag|hac|mand|prepar)\w+/u', $t)) return false;
+    return (bool)preg_match('/\b(armala|armalo|armamela|armamelo|armenla|armenlo|armenmela|hacela|hacelo|hacemela|haganla|haganmela|mandamela|mandala|preparala|preparamela|hagamosla|armemosla)\b'
+        . '|(?<!quien |me |te |se |le )\b(arma|armen|hace|hagan|manda|manden|prepara|preparen)(me|nos)? (la|una|el|un) (demo|muestra|diseno|boceto|prediseno)\b/u', $t);
+}
+
+/**
  * ¿Lo va a pensar, mirar o hablar con otra persona antes de decidir? («lo hablo con mi colega y
  * decidimos y te avisamos», «hablo con mi marido y te aviso», «primero lo miro y después te sigo
  * hablando».) Una pregunta no cuenta.
  */
 function wabot_ctx_evalua($texto) {
+    // 10-dic: «Dale, armala y la miro y te digo» pide la demo; lo que va a mirar es la demo, no la propuesta.
+    if (wabot_ctx_pide_demo($texto)) return false;
     $frases = preg_split('/(?<=[.!?…])\s+|\R+/u', wabot_ctx_texto_propio($texto)) ?: [];
     $personas = '(socio|socia|socios|socias|marido|esposo|esposa|mujer|pareja|novio|novia|colega|colegas|jefe|jefa|hermano|hermana|papa|mama|padre|madre|hijo|hija|familia|equipo|contador|contadora|dueno|duena|duenos|companero|companera|companeros|gente|chicos|chicas)';
     foreach ($frases as $f) {
@@ -150,7 +184,7 @@ function wabot_ctx_pide_humano($texto) {
             || preg_match('/(?:^(?:hola )?|\b(?:quiero|queremos|necesito|queria|quisiera|preferiria|prefiero|puedo|podria|me gustaria|se puede) )(?:hablar(?:lo|la)?|charlar|comunicarme|contactarme) con ' . $persona . '\b/u', $t)
             || preg_match('/\b(?:que me (?:atienda|llame|contacte|escriba)|me puede atender|me atiende|puede atenderme) ' . $persona . '\b/u', $t)
             || preg_match('/^(?:hola )?(?:quiero|necesito|dame) (?:un|una) (?:persona|humano|agente|operador|representante|encargado)(?: por favor)?$/u', $t)
-            || preg_match('/\b(?:quiero|necesito|prefiero|me gustaria) que me llamen\b|\bhay alguien que (?:me pueda atender|pueda atenderme)\b/u', $t)
+            || preg_match('/\b(?:quiero|necesito|prefiero|me gustaria) que me llamen\b(?! (?:(?:mas|nuevos|mis|los|las) )?(?:clientes|pacientes|personas|gente|compradores|alumnos)\b| para (?:pedir|reservar|comprar|turnos|presupuesto)\b| (?:por|desde) (?:la|el) (?:web|pagina|sitio|anuncio|publicidad|boton)\b)|\bhay alguien que (?:me pueda atender|pueda atenderme)\b/u', $t)
             || preg_match('/(?:^|\b(?:quiero|necesito|prefiero) )(?:atencion (?:humana|personalizada)|una persona real)(?: por favor)?$/u', $t)
             || preg_match('/\b(?:me|nos) (?:pueden|podes|podrian|podrias|puede|podria) llamar\b|^(?:hola |por favor )*(?:llamame|llamenme)\b|\b(?:quiero|prefiero|necesito) (?:una? )?(?:llamada|llamado|videollamada|hablar por telefono)\b/u', $t)) return true;
     }
@@ -324,7 +358,15 @@ function wabot_seguimiento_freno($cv, $cfg, $ahora = null, $tipo = 'texto') {
     if ((int)($cv['rechazo_ts'] ?? 0) > 0 || (string)($cv['comercial_pausa'] ?? '') === 'rechazo'
         || in_array((string)($cv['cierre'] ?? ''), ['sin_interes', 'baja', 'rechazo'], true)) return 'rechazo';
     if ((int)($cv['humano_pedido_ts'] ?? 0) > 0) return 'humano';
-    if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($cv, $ahora)) return 'retomar';
+    if (function_exists('wabot_retomar_activo') && wabot_retomar_activo($cv, $ahora)) {
+        /* 10-dic: «Zapas Lanús, vendo zapatillas. Mañana te mando el logo» es una fecha para que ÉL
+         * mande material, no para que nosotros esperemos: frenaba el acuse, la confirmación y hasta
+         * la presentación de la demo, que salía de la ventana de 2 días y no se entregaba nunca. Con
+         * los datos pedidos, la fecha que puso el cliente no frena lo que él mismo pidió. */
+        $materialSuyo = $tipo === 'entrega' && (string)($cv['retomar_origen'] ?? '') === 'cliente'
+            && (int)($cv['datos_pedidos_ts'] ?? 0) > 0 && (int)($cv['retomar_marcado_ts'] ?? 0) >= (int)$cv['datos_pedidos_ts'];
+        if (!$materialSuyo) return 'retomar';
+    }
     // «Lo consulto con mi socio» frena los seguimientos, no lo que el cliente mismo pidió (4-dic, Pablo:
     // Ceballes y Nany & co pidieron la demo y quedaron sin entregar): una 'entrega' sale igual.
     if ($tipo !== 'entrega' && wabot_ctx_evaluacion_activa($cv, $cfg, $ahora)) return 'evaluando';

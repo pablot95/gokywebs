@@ -146,7 +146,9 @@ $conNombre = [];
 array_walk_recursive($cfg, function ($v, $k) use (&$conNombre) {
     if (!is_string($v) || $v === '') return;
     if (preg_match('/(token|key|secret|alias|titular|cbu|documento|password)/i', (string)$k)) return;
-    if (preg_match('/\bPablo\b/u', $v)) $conNombre[] = "$k: " . mb_substr($v, 0, 60);
+    // El titular de la cuenta en los datos de transferencia («Nombre: Pablo Travi») no es el bot nombrándolo.
+    $sinTitular = preg_replace('/^Nombre: Pablo Travi\s*$/mu', '', $v);
+    if (preg_match('/\bPablo\b/u', $sinTitular)) $conNombre[] = "$k: " . mb_substr($v, 0, 60);
 });
 caso('ningún texto del bot lo nombra', $conNombre === [], implode(' | ', array_slice($conNombre, 0, 4)));
 

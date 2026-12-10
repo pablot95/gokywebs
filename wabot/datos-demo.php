@@ -899,6 +899,10 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
             return $confirmacion === '' ? [] : [$confirmacion];
         }
         if (mb_strpos($texto, '?') !== false || wabot_datos_demo_es_acuse_o_posterga($texto)) return null;
+        /* 10-dic: «Ese número no me cierra» solo a lo que parece un número. «También hacemos envíos a
+         * todo el país» o «no uso WhatsApp, mandámela por acá» no son un número mal escrito: los
+         * contesta el flujo (o los ve Pablo), sin gastar uno de los dos pedidos del número. */
+        if (preg_match_all('/\d/', (string)$texto) < 6) return null;
         if ((int)($conv['datos_demo_espera_wsp'] ?? 0) >= 2) {
             // Ya se lo pedimos dos veces y no llega un número: lo ve Pablo.
             $conv['handoff_pendiente'] = true;
@@ -979,6 +983,8 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
         }
         // «Ok, en un rato te paso todo»: si en la hora no llega nada, se le pide lo que falta (2-dic).
         if (!$esperando) wabot_datos_demo_espera_sin_datos($conv);
+        // La pregunta corta la ve el flujo ahora: los datos que lleguen después no se la vuelven a pasar (10-dic).
+        wabot_datos_demo_preguntas_nuevas($conv, $texto);
         return null;
     }
 
@@ -1024,7 +1030,57 @@ function wabot_datos_demo_turno($texto, &$conv, $cfg) {
     if ($min >= WABOT_DATOS_DEMO_ESPERA_LARGA_MIN && empty($conv['datos_demo_anotado_ts'])) {
         $conv['datos_demo_anotado_pend'] = $ahora;
     }
+    /* 10-dic (Rodrigo Sea: «la marca es…, tonos azules. ¿Más o menos en cuánto tiempo la tenés?»):
+     * los datos venían con una pregunta y la espera la tapaba. Salió contestada 16 minutos después,
+     * detrás del acuse y de un «Ok». La espera queda anotada igual (la ficha se arma como siempre),
+     * pero el turno sigue por el flujo, que contesta la pregunta ahora. Una misma pregunta se le
+     * pasa al flujo una sola vez: si decidió callar, los datos que sigan llegando no la reabren. */
+    if (wabot_datos_demo_preguntas_nuevas($conv, $texto)) {
+        wabot_log('datos_demo_espera', ['clave' => wabot_conversation_key($conv), 'motivo' => 'datos_con_pregunta']);
+        return null;
+    }
     return [];
+}
+
+/** Las preguntas de $texto que el flujo todavía no vio en esta charla; las deja anotadas como vistas. */
+function wabot_datos_demo_preguntas_nuevas(&$conv, $texto) {
+    $vistas = (array)($conv['datos_demo_preguntas_vistas'] ?? []);
+    $nuevas = array_values(array_unique(array_diff(array_map('wabot_datos_demo_norm', wabot_datos_demo_preguntas($texto)), $vistas)));
+    if ($nuevas) $conv['datos_demo_preguntas_vistas'] = array_slice(array_merge($vistas, $nuevas), -20);
+    return $nuevas;
+}
+
+/**
+ * Las preguntas que trae lo que escribió: cada frase que termina en «?» (sola, sin los datos que
+ * la rodean, para reconocerla aunque llegue pegada a otro mensaje), o el renglón que arranca
+ * preguntando cuánto o cuándo («cuanto tardan», «para cuando estaría»). Angosto a propósito:
+ * «Como referencia me gusta…» o «Donde estamos: Av. Mitre 100» son datos, no preguntas.
+ */
+function wabot_datos_demo_preguntas($texto) {
+    $out = [];
+    /* Un link no pregunta nada: los que se comparten desde Instagram traen «?igsh=…» casi siempre
+     * («instagram.com/zapaslanus?igsh=MWx1»), y sin esto cada Instagram pasado contaba como pregunta. */
+    $texto = (string)preg_replace('~(?:https?://|www\.)[^\s?]*(?:\?\S+)?|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|ar|net|org|me|ee|be|io|ly|app|co|site|store|shop|online|link|page|info|tv|uy|cl|es|mx|br)\b(?:/[^\s?]*)?(?:\?\S+)?~iu', ' ', (string)$texto);
+    foreach ((array)preg_split('/\R/u', $texto) as $linea) {
+        $linea = trim((string)$linea);
+        if ($linea === '') continue;
+        if (preg_match_all('/[^.!?¿]*\?/u', $linea, $m)) {
+            foreach ($m[0] as $frase) {
+                $frase = trim((string)$frase);
+                if (wabot_datos_demo_norm($frase) !== '') $out[] = $frase;
+            }
+            continue;
+        }
+        // Sin signo: oración por oración («La marca es Sea, tonos azules. cuanto tardan»).
+        foreach ((array)preg_split('/(?<=[.!;])\s+/u', $linea) as $oracion) {
+            $t = wabot_datos_demo_norm($oracion);
+            if (preg_match('/^(y |pero |ah |che |una (consulta|pregunta|duda) )?((en|por|para|de|a|hasta|mas o menos en) )?(cuanto|cuanta|cuantos|cuantas)\b/u', $t)
+                || preg_match('/^(y |pero |ah |che |una (consulta|pregunta|duda) )?(para |hasta )?cuando (la|lo|me|te|estaria|esta|estara|tendr\w*|podr\w*|empez\w*|arranc\w*|seria|queda\w*)\b/u', $t)) {
+                $out[] = trim((string)$oracion);
+            }
+        }
+    }
+    return $out;
 }
 
 /** ¿El bot no tiene que escribirle a este cliente? (Pablo tomó la charla, bot apagado en el chat o apagado del todo) */

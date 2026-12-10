@@ -161,4 +161,46 @@ foreach (['011 15 4444-5555' => '5491144445555', '+54 9 11 4444-5555' => '549114
     caso("$tel → $esperada", $c === $esperada, (string)$c . ' ' . (string)$m);
 }
 
+echo "\n=== Ficha sin nombre de negocio (10-dic, Servitech: «la web de tu web») ===\n";
+caso('sin negocio, el aviso dice «la web de tu negocio»', wabot_pagos_nombre_negocio(['negocio' => '', 'persona' => 'Javo'])['negocio'] === 'tu negocio');
+caso('con negocio, va el negocio', wabot_pagos_nombre_negocio(['negocio' => 'Servitech', 'persona' => 'Javo'])['negocio'] === 'Servitech');
+
+echo "\n— «Recibimos tu pago» no sale si Pablo ya se lo confirmó a mano hace más de un día (10-dic, Marmolería LG) —\n";
+$t0 = $ar('2026-11-19 10:00:00');
+$charlaPago = function (array $despues) use ($t0) {
+    $c = ['transcript' => [['q' => 'bot', 't' => 'Hola Juan, hoy se renueva el plan mensual', 'ts' => $t0, 'plantilla' => 'renovacion_por_fuera']]];
+    foreach ($despues as [$q, $t, $min]) $c['transcript'][] = ['q' => $q, 't' => $t, 'ts' => $t0 + $min * 60];
+    return $c;
+};
+$ya = $charlaPago([['cliente', '[foto] Mandó un comprobante de transferencia por $20.000', 3], ['humano', 'buenísimo, recibido', 150]]);
+caso('pagó, Pablo le contestó «recibido» y pasaron 5 días: ya está confirmado', wabot_pagos_confirmado_a_mano($ya, $t0 + 5 * 86400));
+caso('si Pablo le contestó hace un rato, la plantilla sale igual', !wabot_pagos_confirmado_a_mano($ya, $t0 + 4 * 3600));
+caso('si Pablo no le contestó (el botón «Pagó» es la confirmación), sale', !wabot_pagos_confirmado_a_mano($charlaPago([['cliente', 'Listo, ya transferí', 3]]), $t0 + 5 * 86400));
+caso('un mensaje de Pablo sin respuesta del cliente al aviso no cuenta', !wabot_pagos_confirmado_a_mano($charlaPago([['humano', 'cualquier cosa avisame', 30]]), $t0 + 5 * 86400));
+caso('sin aviso de pago en la charla, sale', !wabot_pagos_confirmado_a_mano(['transcript' => [['q' => 'cliente', 't' => 'hola', 'ts' => $t0], ['q' => 'humano', 't' => 'hola!', 'ts' => $t0 + 60]]], $t0 + 5 * 86400));
+// De punta a punta: la charla en disco y el cron con el pago en la cola.
+$clavePago = '5491144445555';
+$convPago = wabot_conv_load($clavePago);
+$convPago['transcript'] = $ya['transcript'];
+wabot_conv_save($convPago);
+$plantCli = []; $avisos = [];
+$tarde = $t0 + 5 * 86400 + 1800;
+$rt = wabot_renovacion_correr($cfg, $tarde, array_merge($cola, ['sync_ts' => $tarde - 600, 'pagos_cola' => ['clientes:AAA' => ['pagado' => '2026-11-19', 'ts' => $tarde - 600]]]), $enviarR, $avisar);
+caso('el cron no la manda y la saca de la cola', !array_filter($plantCli, function ($p) { return $p[0] === 'pago_recibido'; }) && !$rt['estado']['pagos_cola'],
+    json_encode([$plantCli, $rt['estado']['pagos_cola']], JSON_UNESCAPED_UNICODE));
+@unlink(WABOT_DATA . '/conv/' . $clavePago . '.json');
+
+echo "\n— Revisión del diff (10-dic): la confirmación a mano, atada al cobro —\n";
+$charla2 = ['transcript' => [['q' => 'bot', 't' => 'Hola Juan, hoy se renueva', 'ts' => $ar('2026-11-01 10:00:00'), 'plantilla' => 'renovacion_por_fuera'],
+    ['q' => 'cliente', 't' => '[foto] Mandó un comprobante', 'ts' => $ar('2026-11-01 10:10:00')], ['q' => 'humano', 't' => 'recibido!', 'ts' => $ar('2026-11-01 11:00:00')],
+    ['q' => 'cliente', 't' => 'Listo, ya transferí lo de diciembre', 'ts' => $ar('2026-12-01 09:00:00')]]];
+caso('el «recibido» del mes pasado no confirma el pago de este mes', !wabot_pagos_confirmado_a_mano($charla2, $ar('2026-12-03 10:00:00'), '2026-12-01'));
+$charla3 = ['transcript' => [['q' => 'bot', 't' => 'Hola Juan, hoy se renueva', 'ts' => $ar('2026-12-01 10:00:00'), 'plantilla' => 'renovacion_por_fuera'],
+    ['q' => 'cliente', 't' => 'me cambiás el horario de la web?', 'ts' => $ar('2026-12-02 10:00:00')], ['q' => 'humano', 't' => 'listo', 'ts' => $ar('2026-12-02 11:00:00')],
+    ['q' => 'cliente', 't' => '[documento: comprobante.pdf]', 'ts' => $ar('2026-12-08 10:00:00')]]];
+caso('una consulta de otro tema contestada no cuenta como confirmación', !wabot_pagos_confirmado_a_mano($charla3, $ar('2026-12-08 12:00:00'), '2026-12-01'));
+$charla4 = ['transcript' => [['q' => 'cliente', 't' => 'Te transferí la cuota', 'ts' => $ar('2026-12-04 13:00:00')], ['q' => 'humano', 't' => 'buenísimo, recibido', 'ts' => $ar('2026-12-04 15:36:00')],
+    ['q' => 'bot', 't' => 'Hola, en 48 hs…', 'ts' => $ar('2026-12-07 10:00:00'), 'plantilla' => 'aviso_pago_48h']]];
+caso('sin aviso nuestro antes y con otra plantilla después, sigue confirmado a mano', wabot_pagos_confirmado_a_mano($charla4, $ar('2026-12-09 15:30:00'), '2026-12-04'));
+
 todo_ok();

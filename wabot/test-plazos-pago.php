@@ -390,4 +390,14 @@ $r = wabot_cobro_rech_correr($cfgB, $ar('2026-11-28 12:30:00'), $s, $mp(true), $
 caso('suscripción: si MP lo terminó cobrando, ni aviso', !$de('aviso_baja_manana') && !empty($r['estado']['clientes']['ultimo:7033861876']['cerrado']));
 $GLOBALS['WABOT_TEST_VENCIDOS'] = [];
 
+echo "\n— El nombre de pila no identifica un pago (10-dic) —\n";
+$pal10 = wabot_chequeo_palabras_nombre(['Camila Fernández', 'Dulce Camila Pastelería', 'Matías Ezequiel Rodríguez']);
+caso('de la persona y del titular, los apellidos; del negocio, todo', !in_array('matias', $pal10, true) && in_array('fernandez', $pal10, true) && in_array('rodriguez', $pal10, true)
+    && in_array('ezequiel', $pal10, true) && in_array('camila', $pal10, true) && in_array('pasteleria', $pal10, true), json_encode($pal10));
+caso('sin negocio que lo nombre, «camila» sola no alcanza', !in_array('camila', wabot_chequeo_palabras_nombre(['Camila Fernández', 'Pastelería Dulzura']), true));
+caso('una persona cargada con una sola palabra se conserva (puede ser el apellido)', in_array('chavarria', wabot_chequeo_palabras_nombre(['Chavarria', '']), true));
+$ident10 = ['clientes:CAM' => ['emails' => [], 'cuits' => [], 'palabras' => wabot_chequeo_palabras_nombre(['Camila Fernández', 'Pastelería Dulzura']), 'tel8' => '']];
+caso('la transferencia de otra Camila no es de ella', wabot_chequeo_dueno(['email' => 'camila.gomez88@gmail.com', 'cuit' => '', 'referencia' => ''], $ident10) === '');
+caso('la de su apellido sí', wabot_chequeo_dueno(['email' => 'cami.fernandez@gmail.com', 'cuit' => '', 'referencia' => ''], $ident10) === 'clientes:CAM');
+
 todo_ok();

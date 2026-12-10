@@ -136,6 +136,10 @@ function wabot_chequeo_palabras_nombre(array $nombres) {
         $palabras = preg_split('/[^a-z]+/', strtr(mb_strtolower((string)$n, 'UTF-8'), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n'])) ?: [];
         $palabras = array_values(array_filter($palabras, 'strlen'));
         foreach ($palabras as $k => $w) {
+            /* 10-dic: el primer nombre de la persona (0) y de cada titular de MP (2 en adelante) no identifica
+             * a nadie, como dice arriba y nunca se había aplicado: la transferencia de otra «camila» o de otro
+             * «matias» por el mismo monto daba por pago el cobro del cliente homónimo. Del negocio (1), todo. */
+            if ($i !== 1 && $k === 0 && count($palabras) > 1) continue;
             if (strlen($w) < 5 || in_array($w, $comunes, true)) continue;
             $out[$w] = true;
         }

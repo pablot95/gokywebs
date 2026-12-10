@@ -1837,4 +1837,109 @@ caso('un envío que sale bien limpia la cuenta', (int)($estadoEnvio['whatsapp'][
 @unlink($GLOBALS['WABOT_TEST_ENVIO_FALLOS_ARCHIVO']);
 unset($GLOBALS['WABOT_TEST_ENVIO_FALLOS_ARCHIVO']);
 
+echo "\n— La descripción de una foto no cierra a un cliente como proveedor (10-dic) —\n";
+$desc10 = 'Mandó una captura de una página web de una agencia de marketing digital, con servicios de redes sociales y diseño web y un botón "Contactanos" para pedir presupuesto.';
+caso('lo escrito: sin la descripción de la foto, con o sin epígrafe', wabot_comercial_texto_escrito('[foto] ' . $desc10) === ''
+    && wabot_comercial_texto_escrito($desc10) === ''
+    && wabot_comercial_texto_escrito("[foto] Algo así me gustaría\n(" . $desc10 . ")") === 'Algo así me gustaría'
+    && wabot_comercial_texto_escrito("Hola\n[audio] quiero una web para mi local") === "Hola\n[audio] quiero una web para mi local",
+    wabot_comercial_texto_escrito("[foto] Algo así me gustaría\n(" . $desc10 . ")"));
+caso('la descripción sola sí parece de proveedor (por eso se saca)', wabot_texto_es_proveedor($desc10));
+$GLOBALS['TC_DICE_RUBRO'] = true;
+$c = cv();
+wabot_conv_transcript($c, 'cliente', 'Hola, tengo una peluquería');
+wabot_conv_transcript($c, 'bot', 'Genial! Querés una web para mostrar tus servicios?');
+oa([dc(['accion' => 'responder', 'mensajes' => ['Buenísimo, la tomamos de referencia']])]);
+$r = turno($desc10, $c, $cfg);
+caso('una foto de referencia sin epígrafe: no queda cerrado como proveedor', ($c['cierre'] ?? '') !== 'proveedor', (string)($c['cierre'] ?? ''));
+$c = cv();
+turno('Somos una agencia de marketing digital, hacemos paginas web y redes sociales. Consultanos por nuestros planes: 15000 por mes.', $c, $cfg);
+caso('el proveedor de verdad se sigue cerrando', ($c['cierre'] ?? '') === 'proveedor');
+oa([dc(['accion' => 'responder', 'mensajes' => ['Dale! Contame a qué se dedica tu negocio']])]);
+$r = turno('Perdón, me expresé mal: quiero una página web para mi negocio', $c, $cfg);
+caso('y si después pide una web, se reabre y se lo atiende', ($c['cierre'] ?? '') !== 'proveedor' && $r !== [], json_encode($r, JSON_UNESCAPED_UNICODE));
+
+echo "\n— La tanda con audio o foto no se duplica; sin nada escrito no se consulta al modelo (10-dic) —\n";
+$c = cv();
+wabot_conv_transcript($c, 'bot', trim((string)$cfg['bienvenida']));
+wabot_conv_transcript($c, 'cliente', 'hola');
+wabot_conv_transcript($c, 'cliente', '[audio] quiero una web para mi peluquería');
+caso('«hola» + un audio: una sola vez cada uno', wabot_comercial_tanda_pendiente("hola\nquiero una web para mi peluquería", $c) === "hola\n[audio] quiero una web para mi peluquería",
+    wabot_comercial_tanda_pendiente("hola\nquiero una web para mi peluquería", $c));
+caso('el audio que llegó después del texto ya contestado a medias, tampoco', wabot_comercial_tanda_pendiente('quiero una web para mi peluquería', $c) === "hola\n[audio] quiero una web para mi peluquería");
+$c = cv();
+wabot_conv_transcript($c, 'cliente', 'Tengo una peluquería');
+wabot_conv_transcript($c, 'bot', 'Genial! Querés una web para mostrar tus servicios?');
+wabot_conv_transcript($c, 'cliente', '[sticker]');
+oa([dc(['accion' => 'responder', 'mensajes' => ['No debería salir']])]);
+$r = turno('', $c, $cfg);
+caso('un sticker solo a mitad de charla: no se consulta al modelo, lo ve Pablo', $r === [] && count(pedidos()) === 0 && !empty($c['handoff_pendiente']), json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = cv();
+wabot_conv_transcript($c, 'cliente', 'Tengo una peluquería');
+wabot_conv_transcript($c, 'bot', 'Genial! Querés una web para mostrar tus servicios?');
+wabot_conv_transcript($c, 'cliente', 'Sí, cuánto sale?');
+wabot_conv_transcript($c, 'cliente', '[sticker]');
+oa([dc(['accion' => 'responder', 'mensajes' => ['Te cuento']])]);
+$r = turno('', $c, $cfg);
+caso('pero si antes escribió algo sin contestar, eso sí se contesta', count(pedidos()) === 1, json_encode($r, JSON_UNESCAPED_UNICODE));
+
+echo "\n— El descuento de SU tienda no es pedirnos uno; una duda no elige plan (10-dic) —\n";
+$c = cv_cotizada();
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'mensajes' => ['Sí, lo podés cargar desde el panel']])]);
+$r = turno('Quiero cargar un descuento por cantidad en mis productos, se puede?', $c, $cfg);
+caso('«quiero cargar un descuento por cantidad en mis productos» no recibe «No manejamos descuentos»', !in_array($cfg['descuento'], $r, true), json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = cv_cotizada();
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'mensajes' => []])]);
+$r = turno('Hay algún descuento si pago por transferencia?', $c, $cfg);
+caso('«hay algún descuento si pago por transferencia?» sí', in_array($cfg['descuento'], $r, true), json_encode($r, JSON_UNESCAPED_UNICODE));
+$cPlan = ['comercial_cotizacion' => ['modelo' => '']];
+caso('«mensual tiene algun contrato» y «voy a ver si puedo con el mensual» no eligen plan', wabot_comercial_elige_plan('mensual tiene algun contrato', $cPlan) === null && wabot_comercial_elige_plan('voy a ver si puedo con el mensual', $cPlan) === null);
+caso('«el mensual» y «me quedo con el mensual» sí', wabot_comercial_elige_plan('el mensual', $cPlan) === 'mensual' && wabot_comercial_elige_plan('me quedo con el mensual', $cPlan) === 'mensual');
+
+echo "\n— El precio de referencia no es la cotización del cliente (10-dic) —\n";
+$ref10 = strtr(trim((string)($cfg['comercial']['precio_referencia'] ?? '')), ['{mensual_sin_panel}' => (string)$cfg['tipos']['landing']['mensualidad'], '{mensual_con_panel}' => (string)$cfg['tipos']['ecommerce']['mensualidad']]);
+$c = cv();
+wabot_conv_transcript($c, 'cliente', 'Hola, cuánto sale una web?');
+wabot_conv_transcript($c, 'bot', $ref10);
+caso('el texto de referencia del bot no queda como cotización ni como presupuesto especial', wabot_comercial_cotizacion($c, $cfg) === null && wabot_estado_comercial($c, $cfg) !== 'presupuesto_especial',
+    json_encode(wabot_comercial_cotizacion($c, $cfg), JSON_UNESCAPED_UNICODE));
+$c = cv();
+wabot_conv_transcript($c, 'cliente', 'Hola, cuánto sale una web?');
+wabot_conv_transcript($c, 'humano', 'Para vos te la dejo en $25.000 por mes');
+caso('el precio que pasa Pablo a mano sí', (wabot_comercial_cotizacion($c, $cfg)['mensual'] ?? '') === '$25.000');
+
+echo "\n— Después de los dos precios, un «no gracias» no dispara la oferta; «también turnos» contesta la pregunta (10-dic) —\n";
+$dosPrecios = function () use ($cfg) {
+    $c = cv_masajista();
+    oa([dc(['accion' => 'cotizar', 'solucion' => 'informativa', 'mensajes' => ['Perfecto, entonces'], 'ficha' => ['rubro' => 'tu actividad como masajista']])]);
+    turno('Ambas opciones son buenas', $c, $cfg);
+    return $c;
+};
+$c = $dosPrecios();
+oa([dc(['accion' => 'esperar', 'intencion' => 'rechaza'])]);
+$r = turno('No gracias', $c, $cfg);
+caso('«No gracias» después de los dos precios: ni precio ni oferta de la demo', !preg_match('/\$/', implode(' ', $r)) && empty($c['comercial_oferta_ts']) && !in_array('dos_planes_eligio', (array)($c['comercial_ultimo']['ajustes'] ?? []), true), json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = $dosPrecios();
+oa([dc(['accion' => 'esperar', 'intencion' => 'posterga'])]);
+$r = turno('Lo veo con mi marido y te escribo', $c, $cfg);
+caso('«lo veo con mi marido y te escribo» tampoco', !preg_match('/\$/', implode(' ', $r)) && empty($c['comercial_oferta_ts']), json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = $dosPrecios();
+oa([dc(['accion' => 'responder', 'solucion' => 'reservas', 'mensajes' => ['Perfecto, entonces']])]);
+$r = turno('Con reservas', $c, $cfg);
+caso('el que elige («Con reservas») sí recibe su precio con la oferta', in_array('dos_planes_eligio', (array)($c['comercial_ultimo']['ajustes'] ?? []), true), json_encode([$r, $c['comercial_ultimo']['ajustes'] ?? null], JSON_UNESCAPED_UNICODE));
+caso('«También turnos» / «sí, con turnos» / «sin turnos» contestan la pregunta de los turnos', wabot_comercial_contesta_turnos('También turnos') && wabot_comercial_contesta_turnos('quiero con turnos') && wabot_comercial_contesta_turnos('sin turnos por ahora'));
+caso('«Cuánto sale?» no la contesta', !wabot_comercial_contesta_turnos('Cuánto sale?'));
+
+echo "\n— Revisión del diff (10-dic): descuento pedido a nosotros, plan con verbo fuerte, turnos con pregunta —\n";
+foreach (['Me pueden aplicar algún descuento?', 'Hay descuento en la primera cuota?', 'Los precios tienen algún descuento por pago en efectivo?', 'Hay algún descuento si les recomiendo a mis clientes?'] as $m) {
+    $c = cv_cotizada();
+    oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'mensajes' => []])]);
+    $r = turno($m, $c, $cfg);
+    caso("«{$m}» → el texto aprobado del descuento", in_array($cfg['descuento'], $r, true), json_encode($r, JSON_UNESCAPED_UNICODE));
+}
+$cPlan2 = ['comercial_cotizacion' => ['modelo' => '']];
+caso('«Contrato el mensual» y «Me quedo con el anual que tiene los 2 meses de regalo» eligen', wabot_comercial_elige_plan('Contrato el mensual', $cPlan2) === 'mensual'
+    && wabot_comercial_elige_plan('Me quedo con el anual que tiene los 2 meses de regalo', $cPlan2) !== null && wabot_comercial_elige_plan('mensual tiene algun contrato', $cPlan2) === null);
+caso('«Los turnos tienen costo extra?» / «Y los turnos cómo funcionan?» no contestan la pregunta', !wabot_comercial_contesta_turnos('Los turnos tienen costo extra?') && !wabot_comercial_contesta_turnos('Y los turnos cómo funcionan?'));
+
 todo_ok();

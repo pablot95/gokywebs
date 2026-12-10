@@ -342,6 +342,16 @@ function wabot_cobro_rech_pf_pagado($id) {
     return '';
 }
 
+/** ¿El mismo cliente tiene otra suscripción activa en la lista del admin? */
+function wabot_cobro_rech_otra_activa(array $estado, $id, $pre, array $estadosSub) {
+    if ((string)$id === '') return false;
+    foreach ((array)($estado['lista'] ?? []) as $fila) {
+        $otra = (string)($fila['pre'] ?? '');
+        if ((string)($fila['id'] ?? '') === (string)$id && $otra !== '' && $otra !== (string)$pre && ($estadosSub[$otra] ?? '') === 'authorized') return true;
+    }
+    return false;
+}
+
 /**
  * ¿Pagó desde $desde (Y-m-d)? MP cobró esa suscripción, se volvió a suscribir (otra suscripción
  * activa del mismo cliente en la lista del admin) o pasó a pagar por afuera y Pablo le marcó el pago.
@@ -686,7 +696,9 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
         $bajaMarca = 'baja:' . $c['pre'];
         $yaBaja = is_array($estado['clientes'][$bajaMarca] ?? null) && wabot_pagos_resultado_final((string)($estado['clientes'][$bajaMarca]['res'] ?? ''));
         if ($c['estado'] === 'cancelled' && !$yaBaja && !isset($ultimosAvisados[$c['pre']]) && !wabot_cobro_rech_ultimo_reciente($estado, $c['pre'], $ahora)
-            && is_array($f) && !empty($f['seguro']) && !isset($porFuera[(string)($f['id'] ?? '')])) {
+            && is_array($f) && !empty($f['seguro']) && !isset($porFuera[(string)($f['id'] ?? '')])
+            // 10-dic: canceló la vieja porque abrió una nueva (cambio de tarjeta): no se le pregunta si sigue.
+            && !wabot_cobro_rech_otra_activa($estado, (string)($f['id'] ?? ''), $c['pre'], $estadosSub)) {
             try {
                 $hasta = wabot_cobro_rech_pagado_hasta($mp, $c['pre']);
             } catch (\Throwable $e) {
