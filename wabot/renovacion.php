@@ -350,7 +350,7 @@ function wabot_pagos_aviso_baja_manana_pago(array $f, $motivo) {
 function wabot_pagos_nombre_negocio(array $f) {
     $negocio = (string)($f['negocio'] ?? '');
     $persona = (string)($f['persona'] ?? '');
-    return ['nombre' => wabot_saludo_nombre($persona, $negocio), 'negocio' => $negocio !== '' ? $negocio : 'tu web'];
+    return ['nombre' => wabot_saludo_nombre($persona, $negocio), 'negocio' => $negocio !== '' ? $negocio : 'tu negocio'];
 }
 
 /** Un resultado final (no se reintenta) de una plantilla al cliente. 'cruzado' (el vínculo con MP contradice la charla, 23-nov) no lo es: corregido el vínculo, sale. */
@@ -465,7 +465,7 @@ function wabot_saludo_nombre($persona, $negocio = '') {
  * en los tests. Devuelve 'ok', 'ya' (el chat ya lo tuvo este mes), 'sin_chat', 'telefono', 'ambiguo', 'ocupado' o 'error'.
  */
 function wabot_renovacion_enviar_fila(array $f, $cfg, $enviar = null) {
-    $negocio = $f['negocio'] !== '' ? $f['negocio'] : 'tu web';
+    $negocio = $f['negocio'] !== '' ? $f['negocio'] : 'tu negocio';
     $valores = ['nombre' => wabot_saludo_nombre($f['persona'], $f['negocio']), 'negocio' => $negocio, 'monto' => wabot_moneda($f['monto']) . ' por mes'];
 
     if ($f['tel'] === '') return 'sin_chat';

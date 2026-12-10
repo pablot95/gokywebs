@@ -161,4 +161,8 @@ foreach (['011 15 4444-5555' => '5491144445555', '+54 9 11 4444-5555' => '549114
     caso("$tel → $esperada", $c === $esperada, (string)$c . ' ' . (string)$m);
 }
 
+// Revisión 9-dic (Servitech 17:30): sin negocio cargado, el «pago_recibido» decía «la web de tu web».
+$nn = wabot_pagos_nombre_negocio(['persona' => 'Ana', 'negocio' => '']);
+caso('sin negocio, el texto dice «tu negocio» y no «tu web»', $nn['negocio'] === 'tu negocio', json_encode($nn, JSON_UNESCAPED_UNICODE));
+
 todo_ok();
