@@ -11624,12 +11624,17 @@ function _mantItems(filas, sinSusc, anual) {
         it.urgente = it.fallidoFiltro || (!!it.anualR && !it.anualR.legado && it.anualR.estado === "vencido");
         const tel = _telefonoMantenimiento(c, m) || r?.telefono || "";
         it.tel = cleanArgPhone(tel);
-        it.texto = [it.nombre, it.persona, c?.nombre, c?.proyecto, c?.email, m?.nombre, m?.email, r?.nombreMp, tel,
-            _dominioMantenimiento(c, m)].join(" ").toLowerCase();
+        // 10-dic: también por el nombre con el que figura en Mercado Pago (el de la suscripción vinculada,
+        // el que quedó guardado en la ficha y el del cobro fallido), sin importar tildes ni mayúsculas.
+        const subMp = [m, c].map(x => x && mantCruce?.get(x)?.sub?.nombre).filter(Boolean);
+        it.texto = _mantNorm([it.nombre, it.persona, c?.nombre, c?.proyecto, c?.email, m?.nombre, m?.email, r?.nombreMp,
+            c?.nombreMp, m?.nombreMp, ...subMp, tel, _dominioMantenimiento(c, m)].join(" "));
     }
     // 30-nov: las webs dadas de baja no figuran (ni en Cobros fallidos ni como «sin pagar»): están en Bajas.
     return { items: out.filter(it => !_esWebDeBaja(it.c, it.m, [it.nombre, it.c?.proyecto], true)), fallidosListos };
 }
+
+const _mantNorm = s => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 function _mantPasaFiltro(it, filtro) {
     if (filtro === "fallidos") return it.fallidoFiltro;
@@ -11980,7 +11985,8 @@ function _renderMantLista(tbody, items, fallidosListos, term) {
     let lista = items.filter(it => _mantPasaFiltro(it, mantFiltro));
     if (term) {
         const tp = cleanArgPhone(term);
-        lista = lista.filter(it => it.texto.includes(term) || (tp.length >= 4 && it.tel.includes(tp)));
+        const tn = _mantNorm(term);
+        lista = lista.filter(it => it.texto.includes(tn) || (tp.length >= 4 && it.tel.includes(tp)));
     }
     lista.sort((a, b) => (b.urgente - a.urgente) || a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }));
 
