@@ -280,6 +280,55 @@ $apagada = $cfg; $apagada['plantillas']['reporte_mensual_web']['activa'] = false
 $r7 = wabot_webs_reporte_correr($apagada, $h, $estadoBase($h), $monitor, $err, $enviar, $avisar);
 caso('con la plantilla apagada no hace nada', !$mandados && !empty($r7['apagado']));
 
+echo "\n=== El aviso mensual de cambios ===\n";
+$cfgCam = $cfg;
+$cfgCam['plantillas']['aviso_cambios_mes'] = array_merge((array)$cfg['plantillas']['aviso_cambios_mes'], ['activa' => true, 'automatico' => true]);
+$filaCam = function ($id, $ini, $fin, $cambio, $plan = 'mensual') { return wabot_webs_fila(['id' => $id, 'tel' => '1144445555', 'persona' => 'Juan', 'negocio' => 'Panadería Sol', 'dominio' => 'panaderiasol.com.ar', 'plan' => $plan, 'ciclo' => $ini, 'ciclo_fin' => $fin, 'cambio' => $cambio]); };
+$estCam = function ($ahora, array $filas) { return ['lista' => $filas, 'sync_ts' => $ahora - 3600, 'reportes' => [], 'cambios' => [], 'aviso_vieja_ts' => 0]; };
+$dia20 = $ar('2026-12-10 11:00:00');   // el ciclo arrancó el 20-nov: van 20 días
+$filasCam = [
+    $filaCam('mantenimiento:A', '2026-11-20', '2026-12-20', false),
+    $filaCam('mantenimiento:B', '2026-11-20', '2026-12-20', true),             // ya pidió su cambio
+    $filaCam('clientes:C', '2026-11-25', '2026-12-25', false),                 // van 15 días: todavía no
+    $filaCam('clientes:D', '2026-11-20', '2026-12-20', false, 'anual'),        // el anual no tiene cambio del mes
+    $filaCam('clientes:E', '', '', false),                                    // sin ciclo
+];
+caso('la fila lleva su ciclo y si usó el cambio', $filasCam[0]['ciclo'] === '2026-11-20' && $filasCam[0]['ciclo_fin'] === '2026-12-20' && $filasCam[1]['cambio'] === true && $filasCam[0]['cambio'] === false);
+caso('el plan anual no guarda ciclo', $filasCam[3]['ciclo'] === '' && $filasCam[3]['plan'] === 'anual');
+$mandados = []; $avisos = [];
+$c1 = wabot_webs_cambios_correr($cfgCam, $dia20, $estCam($dia20, $filasCam), $enviar, $avisar);
+caso('a los 20 días sale solo al que no usó el cambio', $c1['enviados'] === 1 && count($mandados) === 1 && $mandados[0][1] === 'mantenimiento:A', json_encode($c1['detalle']));
+caso('con la plantilla aviso_cambios_mes y solo nombre y negocio', $mandados[0][2] === 'aviso_cambios_mes' && $mandados[0][3] === ['nombre' => 'Juan', 'negocio' => 'Panadería Sol'], json_encode($mandados[0][3], JSON_UNESCAPED_UNICODE));
+caso('queda anotado el ciclo', ($c1['estado']['cambios']['mantenimiento:A']['ciclo'] ?? '') === '2026-11-20');
+$mandados = [];
+$c2 = wabot_webs_cambios_correr($cfgCam, $dia20 + 1800, $c1['estado'], $enviar, $avisar);
+caso('una segunda pasada no lo repite', $c2['enviados'] === 0 && !$mandados);
+$mandados = [];
+$sigCiclo = [$filaCam('mantenimiento:A', '2026-12-20', '2027-01-20', false)];
+$estSig = $c1['estado']; $estSig['lista'] = $sigCiclo; $estSig['sync_ts'] = $ar('2027-01-09 10:00:00');
+wabot_webs_cambios_correr($cfgCam, $ar('2027-01-09 12:00:00'), $estSig, $enviar, $avisar);
+caso('al mes siguiente (ciclo nuevo) vuelve a salir', count($mandados) === 1);
+$mandados = [];
+wabot_webs_cambios_correr($cfgCam, $ar('2026-12-10 09:00:00'), $estCam($dia20, $filasCam), $enviar, $avisar);
+wabot_webs_cambios_correr($cfgCam, $ar('2026-12-10 21:00:00'), $estCam($dia20, $filasCam), $enviar, $avisar);
+caso('solo de 10 a 20 h', !$mandados);
+caso('si la lista del admin tiene más de 3 días no sale (puede haber pedido el cambio)', !empty(wabot_webs_cambios_correr($cfgCam, $dia20, ['sync_ts' => $dia20 - 4 * 86400] + $estCam($dia20, $filasCam), $enviar, $avisar)['lista_vieja']) && !$mandados);
+$venc = $filaCam('mantenimiento:A', '2026-11-10', '2026-12-10', false);   // la lista quedó con el ciclo anterior
+wabot_webs_cambios_correr($cfgCam, $dia20, $estCam($dia20, [$venc]), $enviar, $avisar);
+caso('un ciclo que ya venció en la lista no sale', !$mandados);
+$cfgOff = $cfg; $cfgOff['plantillas']['aviso_cambios_mes'] = array_merge((array)$cfg['plantillas']['aviso_cambios_mes'], ['activa' => false]);
+caso('apagada (como viene de fábrica) no manda nada', !empty(wabot_webs_cambios_correr($cfgOff, $dia20, $estCam($dia20, $filasCam), $enviar, $avisar)['apagado']) && !$mandados);
+caso('la plantilla viene apagada de fábrica', empty(wabot_textos_default()['plantillas']['aviso_cambios_mes']['activa']));
+$sinTel = $filaCam('clientes:F', '2026-11-20', '2026-12-20', false); $sinTel['tel'] = '';
+$avisos = [];
+$c3 = wabot_webs_cambios_correr($cfgCam, $dia20, $estCam($dia20, [$sinTel]), $enviar, $avisar);
+caso('sin teléfono: no sale y a Pablo le llega un solo aviso', $c3['fallidos'] === 1 && count($avisos) === 1 && strpos($avisos[0][1], 'sin teléfono') !== false, json_encode($avisos, JSON_UNESCAPED_UNICODE));
+$GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
+$cvC = conv_nueva();
+wabot_enviar_plantilla($cvC, 'aviso_cambios_mes', $cfgCam, ['nombre' => 'Juan', 'negocio' => 'Panadería Sol']);
+caso('en el chat queda el texto con los datos', strpos((string)(end($cvC['transcript'])['t'] ?? ''), 'Hola Juan, este mes todavía no pediste ningún cambio en la web de Panadería Sol.') === 0, (string)(end($cvC['transcript'])['t'] ?? ''));
+caso('y sin signo de apertura de pregunta', mb_strpos((string)($cfgCam['plantillas']['aviso_cambios_mes']['texto'] ?? ''), '¿') === false);
+
 echo "\n=== La pasada completa del cron ===\n";
 $mandados = []; $avisos = []; $respuestas = [];
 $todo = wabot_webs_correr($cfg, $h, ['estado' => $estadoBase($h), 'monitor' => $monitor, 'pedir' => $pedir, 'enviar' => $enviar, 'avisar' => $avisar, 'err' => $err]);

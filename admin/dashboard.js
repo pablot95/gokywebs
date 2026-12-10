@@ -10814,6 +10814,17 @@ setInterval(() => sincronizarCobrosRechazados(true), 30 * 60 * 1000);
 let websBot = null;   // { plantillas: {reporte, caida}, mes, webs: {dominio: {...}}, reportes: {"coleccion:id": {mes, ts, ok, resultado}} }
 let websBotFirma = "";
 let websBotTimer = null;
+// El ciclo vigente del cambio incluido (el mismo que muestra _mantCambiosHTML) y si ya se usó; {} si no hay ciclo.
+function _websCicloCambio(c, m) {
+    let period;
+    if (m) period = mantCurrentPeriod(m);
+    else if (c) {
+        const s = suscripcionDe(c);
+        if (!s.desde || s.desde > new Date()) return {};
+        period = mantCurrentPeriod(null, new Date(), s.desde);
+    } else return {};
+    return { ciclo: _diaAlta(period.start), ciclo_fin: _diaAlta(period.next), cambio: !!mantUsedCurrentPeriod(m || c, period) };
+}
 function _websFilas() {
     if (!clientesCargados || !mantenimientoCargado) return null;
     const clientePorMant = _clientePorSuscripcion();
@@ -10829,7 +10840,10 @@ function _websFilas() {
             negocio: String(c?.proyecto || "").trim(),
             dominio: _dominioMantenimiento(c, m) || _dominioDeErrores(c, m) || "",
             plan,
-            desde: _diaAlta(desde)
+            desde: _diaAlta(desde),
+            // 10-dic: el ciclo del «Cambio del mes» y si ya lo usó: el bot avisa «¿necesitás algún cambio?» a los
+            // 20 días del ciclo si no lo usó (wabot/webs.php, wabot_webs_cambios_correr). Solo el plan mensual.
+            ...(plan === "mensual" ? _websCicloCambio(c, m) : {})
         });
     };
     _mantFilas().filter(f => f.m && f.clave === "activo")

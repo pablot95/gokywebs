@@ -912,6 +912,18 @@ Cualquier cosa, escribinos por acá. ¡Gracias!",
             'params' => ['nombre', 'mes', 'negocio', 'disponibilidad', 'visitas'],
             'texto' => "Hola {nombre}, te paso el resumen de {mes} de la web de {negocio}:\n✅ Disponibilidad: {disponibilidad}\n👥 Visitas: {visitas}\n\nSi necesitas algo, escribime, saludos!",
         ],
+        // Utilidad (10-dic): una vez por ciclo del plan mensual, a los que todavía no usaron el cambio incluido
+        // (webs.php, wabot_webs_cambios_correr). Nace APAGADA: se crea en Meta con
+        // `php wabot/plantillas-cambios-mes.php crear` y se prende en Ajustes → Plantillas cuando Meta la aprueba.
+        'aviso_cambios_mes' => [
+            'nombre' => 'aviso_cambios_mes',
+            'idioma' => 'es_AR',
+            'categoria' => 'UTILITY',
+            'activa' => false,
+            'automatico' => true,
+            'params' => ['nombre', 'negocio'],
+            'texto' => "Hola {nombre}, este mes todavía no pediste ningún cambio en la web de {negocio}. Tu plan incluye uno por mes: textos, fotos, precios, horarios, lo que necesites. Si querés hacer alguna modificación, escribime por acá y lo vemos, saludos!",
+        ],
         // Utilidad (29-oct): cuando una web que estuvo caída vuelve a responder (webs.php).
         'web_caida_resuelta' => [
             'nombre' => 'web_caida_resuelta',

@@ -65,6 +65,14 @@ const WABOT_WEBS_A_LA_VEZ = 6;
 // al cliente (salió a Viajar Sostenible / Periodismo Turístico). Candado aparte de Ajustes: aunque
 // la plantilla quede prendida en bot-config.json, en producción no sale. Los tests pasan $enviar.
 const WABOT_WEBS_AVISO_CAIDA_CLIENTE = false;
+// 10-dic (Pablo: «que el bot mande mensaje a clientes una vez al mes, si no pidieron cambios ese mes, por si
+// necesitan hacer alguna modificación»): a los WABOT_WEBS_CAMBIOS_DIAS días de arrancar el ciclo del plan
+// mensual (el mismo ciclo de «Cambio del mes» del admin), si el cambio incluido sigue sin usarse, sale
+// `aviso_cambios_mes`. Con 20 todavía le quedan unos 10 días para pedirlo. Una vez por ciclo y por cliente.
+const WABOT_WEBS_CAMBIOS_DIAS = 20;
+// Esa marca («ya pidió su cambio») la pone Pablo en el admin: si la lista tiene más de esto, no se arriesga
+// a avisarle a quien ya pidió y la marca no llegó. Se espera a la próxima sincronización.
+const WABOT_WEBS_CAMBIOS_LISTA_MAX = 3 * 86400;
 // Entre un aviso de caída y otro a la misma web, por lo menos un día.
 const WABOT_WEBS_AVISO_CADA = 86400;
 // Y a un mismo cliente, como mucho uno por mes (Pablo, 9-nov: el 8-nov un 508 de media hora
@@ -83,6 +91,7 @@ function wabot_webs_estado() {
         'lista'    => array_values(array_filter((array)($j['lista'] ?? []), 'is_array')),
         'sync_ts'  => (int)($j['sync_ts'] ?? 0),
         'reportes' => (array)($j['reportes'] ?? []),
+        'cambios'  => (array)($j['cambios'] ?? []),   // {id: {ciclo: "YYYY-MM-DD", ts, ok, resultado}}: el aviso de cambios de cada ciclo
         'aviso_vieja_ts' => (int)($j['aviso_vieja_ts'] ?? 0),
     ];
 }
@@ -118,6 +127,7 @@ function wabot_webs_fila($f) {
     if (!preg_match('/^(mantenimiento|clientes):[A-Za-z0-9_-]{1,64}$/', $id)) return null;
     $limpio = function ($s, $max) { return mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$s)), 0, $max); };
     $desde = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($f['desde'] ?? '')) ? (string)$f['desde'] : '';
+    $dia = function ($k) use ($f) { return preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($f[$k] ?? '')) ? (string)$f[$k] : ''; };
     return [
         'id'      => $id,
         'tel'     => preg_replace('/\D+/', '', (string)($f['tel'] ?? '')),
@@ -126,6 +136,10 @@ function wabot_webs_fila($f) {
         'dominio' => wabot_webs_dominio($f['dominio'] ?? ''),
         'plan'    => ($f['plan'] ?? '') === 'anual' ? 'anual' : 'mensual',
         'desde'   => $desde,
+        // El ciclo del «Cambio del mes» (admin: mantCurrentPeriod) y si ya lo usó; solo el plan mensual lo tiene.
+        'ciclo'     => ($f['plan'] ?? '') === 'anual' ? '' : $dia('ciclo'),
+        'ciclo_fin' => ($f['plan'] ?? '') === 'anual' ? '' : $dia('ciclo_fin'),
+        'cambio'    => !empty($f['cambio']),
     ];
 }
 
@@ -138,6 +152,7 @@ function wabot_webs_sync(array $lista, $ahora = null) {
     // Los reportes de los que ya no están en la lista no hacen falta.
     $ids = array_column($estado['lista'], 'id');
     $estado['reportes'] = array_intersect_key($estado['reportes'], array_flip($ids));
+    $estado['cambios'] = array_intersect_key((array)($estado['cambios'] ?? []), array_flip($ids));
     wabot_webs_guardar($estado);
     return $estado;
 }
@@ -686,6 +701,55 @@ function wabot_webs_reporte_correr($cfg, $ahora, array $estado, array $monitor, 
     return $res + ['estado' => $estado];
 }
 
+/**
+ * El aviso mensual de cambios: a cada cliente del plan mensual que a los WABOT_WEBS_CAMBIOS_DIAS días de
+ * arrancar su ciclo todavía no usó el cambio incluido, `aviso_cambios_mes` («si necesitás algún cambio en
+ * la web, escribime»). Una vez por ciclo. Lo usa el que Pablo marca en «Cambio del mes» (admin), así que
+ * con la lista vieja no sale. Devuelve qué hizo y el estado nuevo.
+ */
+function wabot_webs_cambios_correr($cfg, $ahora, array $estado, $enviar = null, $avisar = null) {
+    $res = ['revisados' => 0, 'enviados' => 0, 'fallidos' => 0, 'detalle' => []];
+    $p = wabot_plantilla_config('aviso_cambios_mes', $cfg);
+    if ($p === null || (array_key_exists('automatico', $p) && empty($p['automatico']))) return $res + ['apagado' => true, 'estado' => $estado];
+    if (!wabot_webs_en_horario($ahora) || !$estado['lista']) return $res + ['estado' => $estado];
+    if ($ahora - (int)$estado['sync_ts'] > WABOT_WEBS_CAMBIOS_LISTA_MAX) return $res + ['lista_vieja' => true, 'estado' => $estado];
+    $avisar = $avisar ?? function ($t, $c) { return wabot_push_enviar($t, $c, ['link' => 'https://www.gokywebs.com/admin/dashboard.html']); };
+    if (!isset($estado['cambios']) || !is_array($estado['cambios'])) $estado['cambios'] = [];
+
+    $hoy = wabot_webs_dia($ahora);
+    $hoyTs = strtotime($hoy . ' 00:00:00 UTC');
+    $fallas = [];
+    foreach ($estado['lista'] as $f) {
+        if ($f['plan'] === 'anual' || $f['ciclo'] === '' || $f['ciclo_fin'] === '') continue;
+        // El ciclo de la lista tiene que ser el de hoy (si no, se sincronizó antes de que cambiara).
+        if ($hoy < $f['ciclo'] || $hoy >= $f['ciclo_fin']) continue;
+        if (($hoyTs - strtotime($f['ciclo'] . ' 00:00:00 UTC')) / 86400 < WABOT_WEBS_CAMBIOS_DIAS) continue;
+        if ($f['cambio']) continue;                                             // ya pidió su cambio de este ciclo
+        if ((string)($estado['cambios'][$f['id']]['ciclo'] ?? '') === $f['ciclo']) continue;   // ya se le avisó
+        $res['revisados']++;
+        $valores = [
+            'nombre'  => wabot_webs_nombre($f),
+            'negocio' => $f['negocio'] !== '' ? $f['negocio'] : 'tu negocio',
+        ];
+        $r = wabot_webs_enviar($f, 'aviso_cambios_mes', $valores, $cfg, $enviar);
+        if ($r === 'ocupado') continue;   // otro proceso tiene el chat: la próxima pasada
+        $estado['cambios'][$f['id']] = ['ciclo' => $f['ciclo'], 'ts' => $ahora, 'ok' => $r === 'ok', 'resultado' => $r];
+        $res['detalle'][] = ['id' => $f['id'], 'resultado' => $r];
+        wabot_log('web_cambios_aviso', ['id' => $f['id'], 'resultado' => $r, 'ciclo' => $f['ciclo']]);
+        if ($r === 'ok') {
+            $res['enviados']++;
+        } else {
+            $res['fallidos']++;
+            $motivos = ['sin_chat' => 'sin teléfono', 'telefono' => 'teléfono raro', 'ambiguo' => 'dos chats con ese número', 'error' => 'WhatsApp no lo aceptó'];
+            $fallas[] = ($f['negocio'] !== '' ? $f['negocio'] : ($f['persona'] !== '' ? $f['persona'] : $f['id'])) . ' (' . ($motivos[$r] ?? $r) . ')';
+        }
+    }
+    if ($fallas) {
+        $avisar('Aviso de cambios sin enviar', 'No salió el aviso mensual de cambios a: ' . implode(', ', $fallas) . '. Escribiles a mano si querés.');
+    }
+    return $res + ['estado' => $estado];
+}
+
 /* ─────────────────── La pasada del cron y lo que ve el admin ─────────────────── */
 
 /**
@@ -727,9 +791,12 @@ function wabot_webs_correr($cfg, $ahora = null, array $deps = []) {
     $reporte = wabot_webs_reporte_correr($cfg, $ahora, $estado, $monitor, $deps['err'] ?? null, $deps['enviar'] ?? null, $avisar);
     $estado = $reporte['estado'];
     unset($reporte['estado']);
+    $cambios = wabot_webs_cambios_correr($cfg, $ahora, $estado, $deps['enviar'] ?? null, $avisar);
+    $estado = $cambios['estado'];
+    unset($cambios['estado']);
     if ($enDisco) wabot_webs_guardar($estado);
 
-    $res += ['chequeo' => $chequeo, 'avisos' => $avisos, 'reporte' => $reporte];
+    $res += ['chequeo' => $chequeo, 'avisos' => $avisos, 'reporte' => $reporte, 'cambios' => $cambios];
     if (!$enDisco) $res += ['estado' => $estado, 'monitor' => $monitor];
     return $res;
 }
@@ -758,11 +825,13 @@ function wabot_webs_resumen_admin(array $estado, $cfg, $ahora = null) {
     }
     $pr = wabot_plantilla_config('reporte_mensual_web', $cfg);
     $pc = wabot_plantilla_config('web_caida_resuelta', $cfg);
+    $pm = wabot_plantilla_config('aviso_cambios_mes', $cfg);
     return [
         'cantidad'   => count($estado['lista']),
         'plantillas' => [
             'reporte' => $pr !== null && (!array_key_exists('automatico', $pr) || !empty($pr['automatico'])),
             'caida'   => $pc !== null && (!array_key_exists('automatico', $pc) || !empty($pc['automatico'])),
+            'cambios' => $pm !== null && (!array_key_exists('automatico', $pm) || !empty($pm['automatico'])),
         ],
         'mes'      => $mes,
         'webs'     => $webs,
