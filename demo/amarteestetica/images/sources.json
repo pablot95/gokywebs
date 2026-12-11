@@ -1,0 +1,113 @@
+[
+  {
+    "file": "logo.webp",
+    "source": "Material enviado por la clienta por WhatsApp",
+    "original": "03-imagen.jpg",
+    "dimensions": [
+      1461,
+      1461
+    ],
+    "role": "logo",
+    "reviewed": true
+  },
+  {
+    "file": "cuidado-real.webp",
+    "source": "Material enviado por la clienta por WhatsApp",
+    "original": "04-imagen.jpg",
+    "dimensions": [
+      908,
+      952
+    ],
+    "role": "galeria real",
+    "reviewed": true
+  },
+  {
+    "file": "sesion-real.webp",
+    "source": "Material enviado por la clienta por WhatsApp",
+    "original": "12-imagen.jpg",
+    "dimensions": [
+      1200,
+      1600
+    ],
+    "role": "galeria real",
+    "reviewed": true
+  },
+  {
+    "file": "detalle-real.webp",
+    "source": "Material enviado por la clienta por WhatsApp",
+    "original": "13-imagen.jpg",
+    "dimensions": [
+      1200,
+      1600
+    ],
+    "role": "galeria real",
+    "reviewed": true
+  },
+  {
+    "file": "facial.webp",
+    "source": "Pexels",
+    "url": "https://www.pexels.com/photo/woman-getting-a-facial-treatment-3985332/",
+    "photographer": "Gustavo Fring",
+    "license": "https://www.pexels.com/license/",
+    "downloaded": "2026-12-11",
+    "role": "Fotografia ilustrativa",
+    "reviewed": true,
+    "crop": null,
+    "dimensions": [
+      1920,
+      1280
+    ],
+    "note": "Sin marcas legibles ni texto promocional."
+  },
+  {
+    "file": "cuidado-facial.webp",
+    "source": "Pexels",
+    "url": "https://www.pexels.com/photo/woman-getting-a-facial-treatment-by-a-beautician-16131214/",
+    "photographer": "Omar Medina",
+    "license": "https://www.pexels.com/license/",
+    "downloaded": "2026-12-11",
+    "role": "Fotografia ilustrativa",
+    "reviewed": true,
+    "crop": [
+      500,
+      0,
+      1700,
+      1200
+    ],
+    "dimensions": [
+      1200,
+      1200
+    ],
+    "note": "Sin marcas legibles ni texto promocional."
+  },
+  {
+    "file": "depilacion.webp",
+    "source": "Pexels",
+    "url": "https://www.pexels.com/photo/professional-laser-hair-removal-treatment-session-35103881/",
+    "photographer": "Larysa Stratiichuk",
+    "license": "https://www.pexels.com/license/",
+    "downloaded": "2026-12-11",
+    "role": "Fotografia ilustrativa",
+    "reviewed": true,
+    "crop": [
+      400,
+      1000,
+      1500,
+      2100
+    ],
+    "dimensions": [
+      1100,
+      1100
+    ],
+    "note": "Recorte de depilacion excluye pantalla y texto; no es evidencia del equipo de Amarte."
+  },
+  {
+    "file": "og.webp",
+    "derived_from": "facial.webp",
+    "role": "Open Graph",
+    "dimensions": [
+      1200,
+      630
+    ]
+  }
+]
