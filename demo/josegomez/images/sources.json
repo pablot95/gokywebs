@@ -1,0 +1,65 @@
+[
+  {
+    "file": "aprender.webp",
+    "author": "Sarah Dietz",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/4011264/",
+    "downloadUrl": "https://images.pexels.com/photos/4011264/pexels-photo-4011264.jpeg?auto=compress&cs=tinysrgb&w=1920",
+    "usage": "Hero de ambos modelos",
+    "license": "https://www.pexels.com/license/",
+    "reviewed": "2026-12-11; contact sheet y apertura individual; sin marcas ni texto superpuesto; fotografía ilustrativa, no corresponde al profesional ni a sus pacientes",
+    "dimensions": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "file": "explorar.webp",
+    "author": "Kaboompics",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/7296766/",
+    "downloadUrl": "https://images.pexels.com/photos/7296766/pexels-photo-7296766.jpeg?auto=compress&cs=tinysrgb&w=1920",
+    "usage": "Servicios",
+    "license": "https://www.pexels.com/license/",
+    "reviewed": "2026-12-11; contact sheet y apertura individual; sin marcas ni texto superpuesto; fotografía ilustrativa, no corresponde al profesional ni a sus pacientes",
+    "dimensions": [
+      1600,
+      1067
+    ]
+  },
+  {
+    "file": "construir.webp",
+    "author": "Ksenia Chernaya",
+    "source": "Pexels",
+    "sourceUrl": "https://www.pexels.com/photo/7301356/",
+    "downloadUrl": "https://images.pexels.com/photos/7301356/pexels-photo-7301356.jpeg?auto=compress&cs=tinysrgb&w=1920",
+    "usage": "Enfoque",
+    "license": "https://www.pexels.com/license/",
+    "reviewed": "2026-12-11; contact sheet y apertura individual; sin marcas ni texto superpuesto; fotografía ilustrativa, no corresponde al profesional ni a sus pacientes",
+    "dimensions": [
+      1600,
+      1068
+    ]
+  },
+  {
+    "file": "planificador.webp",
+    "source": "Documento propio de demostración",
+    "sourceFile": "planificador-semanal.pdf",
+    "usage": "Vista previa fiel del PDF descargable",
+    "reviewed": "Render de la única página; plantilla sin recomendaciones clínicas ni atribución de autoría profesional"
+  },
+  {
+    "file": "lectura.webp",
+    "source": "Documento propio de demostración",
+    "sourceFile": "registro-de-lectura.pdf",
+    "usage": "Vista previa fiel del PDF descargable",
+    "reviewed": "Render de la única página; plantilla sin recomendaciones clínicas ni atribución de autoría profesional"
+  },
+  {
+    "file": "notas.webp",
+    "source": "Documento propio de demostración",
+    "sourceFile": "notas-para-la-consulta.pdf",
+    "usage": "Vista previa fiel del PDF descargable",
+    "reviewed": "Render de la única página; plantilla sin recomendaciones clínicas ni atribución de autoría profesional"
+  }
+]
