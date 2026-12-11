@@ -34,6 +34,11 @@
   "fecha": "2026-10-27",
   "por": "claude"
  },
+ "acpu": {
+  "commit": "f6789c4",
+  "fecha": "2026-11-25",
+  "por": "claude"
+ },
  "adara": {
   "commit": "a79d901",
   "fecha": "2026-10-09",
@@ -64,6 +69,21 @@
   "fecha": "2026-10-13",
   "por": "chatgpt"
  },
+ "agenciagutierrezn416": {
+  "commit": "676bd3a",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
+ "ageventosorganizacionintegral": {
+  "commit": "e514ece",
+  "fecha": "2026-11-12",
+  "por": "claude"
+ },
+ "alemaro": {
+  "commit": "47b16d8",
+  "fecha": "2026-12-05",
+  "por": "claude"
+ },
  "almacuyanaargentina": {
   "commit": "67e6d6f",
   "fecha": "2026-10-14",
@@ -72,6 +92,16 @@
  "alonturismoyviajes": {
   "commit": "12849c2",
   "fecha": "2026-10-26",
+  "por": "claude"
+ },
+ "alquilerturisticolomasdelcauquen": {
+  "commit": "9b9f5f9",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
+ "alsebas": {
+  "commit": "928646a",
+  "fecha": "2026-12-04",
   "por": "claude"
  },
  "altagamastore": {
@@ -94,14 +124,29 @@
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "amarteestetica": {
+  "commit": "2f9224d",
+  "fecha": "2026-12-11",
+  "por": "chatgpt"
+ },
  "ambosjos": {
   "commit": "e856fc5",
   "fecha": "2026-10-14",
   "por": "claude"
  },
+ "amigosdelanaturaleza": {
+  "commit": "71755b4",
+  "fecha": "2026-12-04",
+  "por": "claude"
+ },
  "amilu": {
   "commit": "e92ae29",
   "fecha": "2026-10-09",
+  "por": "claude"
+ },
+ "amoblamientosdavid": {
+  "commit": "cea0b1d",
+  "fecha": "2026-12-05",
   "por": "claude"
  },
  "amore": {
@@ -114,9 +159,34 @@
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "analuz": {
+  "commit": "cb145b9",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
+ "ancalakichy": {
+  "commit": "f48b70d",
+  "fecha": "2026-12-05",
+  "por": "claude"
+ },
  "andreaalvarez": {
   "commit": "033f7ea",
   "fecha": "2026-10-21",
+  "por": "claude"
+ },
+ "animalia": {
+  "commit": "a8b73db",
+  "fecha": "2026-12-11",
+  "por": "claude"
+ },
+ "anitaraices": {
+  "commit": "55e08ab",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
+ "antomodestiaestilo": {
+  "commit": "c2c7692",
+  "fecha": "2026-12-04",
   "por": "claude"
  },
  "aperturabuenosaires": {
@@ -124,25 +194,65 @@
   "fecha": "2026-11-02",
   "por": "claude"
  },
+ "aramipetitatelier": {
+  "commit": "c5e350c",
+  "fecha": "2026-11-06",
+  "por": "chatgpt"
+ },
+ "arandu": {
+  "commit": "d4aebf3",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
+ "ariifloral": {
+  "commit": "79e797b",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
  "armonia": {
   "commit": "94b1706",
   "fecha": "2026-10-21",
   "por": "claude"
+ },
+ "armonianatural": {
+  "commit": "c279b48",
+  "fecha": "2026-12-03",
+  "por": "chatgpt"
  },
  "aromabouquet": {
   "commit": "cdc7120",
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "aromas": {
+  "commit": "c5aa849",
+  "fecha": "2026-11-14",
+  "por": "claude"
+ },
+ "artemar": {
+  "commit": "3fe15a4",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
+ },
  "artemisaalmacenholistica": {
   "commit": "5eac534",
   "fecha": "2026-10-14",
   "por": "chatgpt"
  },
+ "artesaniassolyluna": {
+  "commit": "731808b",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
  "asesorapoliticaspublicas": {
   "commit": "9dc069a",
   "fecha": "2026-10-22",
   "por": "claude"
+ },
+ "atodopulmon": {
+  "commit": "4cd048e",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
  },
  "atsanjosedemetan": {
   "commit": "f292a71",
@@ -154,6 +264,16 @@
   "fecha": "2026-10-07",
   "por": "chatgpt"
  },
+ "aurora": {
+  "commit": "c434db1",
+  "fecha": "2026-11-06",
+  "por": "claude"
+ },
+ "autoesteticadr": {
+  "commit": "9b73b28",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "avanti": {
   "commit": "b7280cf",
   "fecha": "2026-11-03",
@@ -162,6 +282,11 @@
  "avanza": {
   "commit": "df3f217",
   "fecha": "2026-10-07",
+  "por": "chatgpt"
+ },
+ "avascensores": {
+  "commit": "0f39636",
+  "fecha": "2026-12-02",
   "por": "chatgpt"
  },
  "avjuegos": {
@@ -179,14 +304,34 @@
   "fecha": "2026-10-08",
   "por": "chatgpt"
  },
+ "bara": {
+  "commit": "ca4465a",
+  "fecha": "2026-12-03",
+  "por": "chatgpt"
+ },
  "bazarmech": {
   "commit": "040b6af",
   "fecha": "2026-10-13",
   "por": "chatgpt"
  },
+ "beamls": {
+  "commit": "158184e",
+  "fecha": "2026-12-05",
+  "por": "claude"
+ },
  "beckmanvaleriapropiedades": {
   "commit": "7771802",
   "fecha": "2026-10-28",
+  "por": "claude"
+ },
+ "bellaboutique": {
+  "commit": "73f82c6",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
+ "bellasyradiantes": {
+  "commit": "95864f0",
+  "fecha": "2026-12-05",
   "por": "claude"
  },
  "bellesoap": {
@@ -219,6 +364,11 @@
   "fecha": "2026-10-06",
   "por": "claude"
  },
+ "blittz": {
+  "commit": "3d9a67d",
+  "fecha": "2026-12-06",
+  "por": "claude"
+ },
  "blizzbsas": {
   "commit": "1a88a19",
   "fecha": "2026-11-01",
@@ -234,10 +384,20 @@
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "bordaneumaticos": {
+  "commit": "f39f7ac",
+  "fecha": "2026-12-03",
+  "por": "claude"
+ },
  "brasal": {
   "commit": "0cf9f84",
   "fecha": "2026-10-19",
   "por": "claude"
+ },
+ "brasapizzaburgers": {
+  "commit": "9e28ea2",
+  "fecha": "2026-11-14",
+  "por": "chatgpt"
  },
  "broker": {
   "commit": "9d0be2c",
@@ -254,10 +414,20 @@
   "fecha": "2026-10-21",
   "por": "chatgpt"
  },
+ "byfridacase": {
+  "commit": "5e60a5b",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
  "caballocrew": {
   "commit": "67b6e05",
   "fecha": "2026-11-02",
   "por": "claude"
+ },
+ "camposenergeticos": {
+  "commit": "d2afec2",
+  "fecha": "2026-11-06",
+  "por": "chatgpt"
  },
  "canelaclub": {
   "commit": "aeda3f5",
@@ -269,15 +439,55 @@
   "fecha": "2026-10-18",
   "por": "chatgpt"
  },
+ "carpinteriaian": {
+  "commit": "5bc0e7d",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
+ },
+ "carrascobienesraices": {
+  "commit": "1893830",
+  "fecha": "2026-11-30",
+  "por": "claude"
+ },
+ "casarucci": {
+  "commit": "59bd566",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
+ "castillo": {
+  "commit": "3afea36",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
+ "catans": {
+  "commit": "3143ef5",
+  "fecha": "2026-11-12",
+  "por": "claude"
+ },
+ "cbcortantes3d": {
+  "commit": "f9692ae",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
  "ceapi": {
   "commit": "3096c67",
   "fecha": "2026-10-25",
+  "por": "claude"
+ },
+ "ceballesconstrucciones": {
+  "commit": "309fec3",
+  "fecha": "2026-12-04",
   "por": "claude"
  },
  "ceeafb": {
   "commit": "6c5554b",
   "fecha": "2026-10-13",
   "por": "claude"
+ },
+ "cemotos": {
+  "commit": "3b7facb",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
  },
  "centrodecajaslanus": {
   "commit": "ff3ea89",
@@ -289,6 +499,11 @@
   "fecha": "2026-10-08",
   "por": "chatgpt"
  },
+ "centroholisticoequilibriozen": {
+  "commit": "5849f79",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
  "centroholisticonudogordiano": {
   "commit": "8ad3e2f",
   "fecha": "2026-10-22",
@@ -299,10 +514,20 @@
   "fecha": "2026-10-06",
   "por": "claude"
  },
+ "chacoporaagropecuariayforestal": {
+  "commit": "2cdb97b",
+  "fecha": "2026-11-05",
+  "por": "claude"
+ },
  "chacraelrocio": {
   "commit": "19490e4",
   "fecha": "2026-10-22",
   "por": "claude"
+ },
+ "chavaturismo": {
+  "commit": "a3946c2",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
  },
  "cheftincho": {
   "commit": "b8ed79a",
@@ -319,9 +544,24 @@
   "fecha": "2026-10-14",
   "por": "claude"
  },
+ "chjeans": {
+  "commit": "fe22173",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
  "chuckybarbershop": {
   "commit": "b51140b",
   "fecha": "2026-10-26",
+  "por": "claude"
+ },
+ "chuleriasaccesories": {
+  "commit": "751d139",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "chunanails": {
+  "commit": "1c92978",
+  "fecha": "2026-12-04",
   "por": "claude"
  },
  "chuniarte": {
@@ -334,6 +574,11 @@
   "fecha": "2026-10-15",
   "por": "claude"
  },
+ "claudiolucero": {
+  "commit": "f5f5ff1",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
  "climatizacionerick": {
   "commit": "1533ee4",
   "fecha": "2026-10-09",
@@ -344,9 +589,19 @@
   "fecha": "2026-10-16",
   "por": "claude"
  },
+ "cmserviciosintegrales": {
+  "commit": "f80de29",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
  "cocinaplena": {
   "commit": "4732f4e",
   "fecha": "2026-10-04",
+  "por": "claude"
+ },
+ "coketas": {
+  "commit": "8372496",
+  "fecha": "2026-12-11",
   "por": "claude"
  },
  "concienciavital": {
@@ -394,9 +649,39 @@
   "fecha": "2026-10-20",
   "por": "claude"
  },
+ "cristal2": {
+  "commit": "4558ee4",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "cuidar": {
   "commit": "e0c75eb",
   "fecha": "2026-10-16",
+  "por": "claude"
+ },
+ "curetaller": {
+  "commit": "f175feb",
+  "fecha": "2026-12-03",
+  "por": "claude"
+ },
+ "cursosalbricia": {
+  "commit": "e389f14",
+  "fecha": "2026-11-05",
+  "por": "claude"
+ },
+ "dacasoluciones": {
+  "commit": "11522e2",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "danielajosefinalavaselli": {
+  "commit": "3355e71",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "danielares": {
+  "commit": "e60eea7",
+  "fecha": "2026-11-04",
   "por": "claude"
  },
  "darioandreoli": {
@@ -407,6 +692,36 @@
  "dcreparaciones": {
   "commit": "69df552",
   "fecha": "2026-10-08",
+  "por": "chatgpt"
+ },
+ "decomar": {
+  "commit": "7168840",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "dedicaensenanzaidiomas": {
+  "commit": "9736b32",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
+ "dedicarubroconstruccion": {
+  "commit": "87b215f",
+  "fecha": "2026-12-03",
+  "por": "claude"
+ },
+ "dedicaventalibros": {
+  "commit": "d8e50cf",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "dedicaventalibros2": {
+  "commit": "ab20b0f",
+  "fecha": "2026-12-04",
+  "por": "claude"
+ },
+ "delacabezaalospies": {
+  "commit": "08f852c",
+  "fecha": "2026-11-13",
   "por": "chatgpt"
  },
  "delgadolaura": {
@@ -424,14 +739,39 @@
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "deportesyamigos": {
+  "commit": "f02b26b",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
  "dermocapilo": {
   "commit": "f5d77a3",
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "detallescompania": {
+  "commit": "5097c9a",
+  "fecha": "2026-12-03",
+  "por": "claude"
+ },
+ "diblaatextil": {
+  "commit": "e7f4fd8",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "diegoservi": {
+  "commit": "f0a9e57",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "diegovandermortel": {
   "commit": "9753ba3",
   "fecha": "2026-10-08",
+  "por": "chatgpt"
+ },
+ "disegraficosublimaciones": {
+  "commit": "93bd539",
+  "fecha": "2026-11-05",
   "por": "chatgpt"
  },
  "disenadoragraficatiene": {
@@ -479,6 +819,11 @@
   "fecha": "2026-10-14",
   "por": "chatgpt"
  },
+ "dozzo": {
+  "commit": "66b2f39",
+  "fecha": "2026-11-17",
+  "por": "claude"
+ },
  "drdermatocosmiatra": {
   "commit": "2d53e58",
   "fecha": "2026-10-23",
@@ -489,10 +834,30 @@
   "fecha": "2026-10-28",
   "por": "claude"
  },
+ "dulcetentacion": {
+  "commit": "5499495",
+  "fecha": "2026-12-03",
+  "por": "chatgpt"
+ },
+ "ecenciapatagonia": {
+  "commit": "f7f6b50",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
+ "eclipse": {
+  "commit": "0375add",
+  "fecha": "2026-11-06",
+  "por": "claude"
+ },
  "ecosol": {
   "commit": "f5338bb",
   "fecha": "2026-10-09",
   "por": "claude"
+ },
+ "ecosuelto": {
+  "commit": "ee18426",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
  },
  "editorialvocessuburbanas": {
   "commit": "37932f3",
@@ -503,6 +868,11 @@
   "commit": "f7f4c28",
   "fecha": "2026-10-20",
   "por": "claude"
+ },
+ "elarquillanoferreteria": {
+  "commit": "d848447",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
  },
  "eldanny": {
   "commit": "e6aa799",
@@ -517,6 +887,16 @@
  "electrolift": {
   "commit": "541d6db",
   "fecha": "2026-10-13",
+  "por": "chatgpt"
+ },
+ "elevarconsultoradetalento": {
+  "commit": "07d7ccf",
+  "fecha": "2026-11-10",
+  "por": "chatgpt"
+ },
+ "elfogondedonpancracioesunacabanaconpiletaenrioblancoa90metrosderuta1antesdeingresaralfastasanalbertomagno": {
+  "commit": "8540659",
+  "fecha": "2026-11-11",
   "por": "chatgpt"
  },
  "elgazebodetana": {
@@ -534,10 +914,35 @@
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "elhornodeines": {
+  "commit": "06ad8c7",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
+ },
+ "elidisenoypapeleria": {
+  "commit": "4dd4b0a",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
  "elnegroferreyra": {
   "commit": "45d69cf",
   "fecha": "2026-10-28",
   "por": "claude"
+ },
+ "elodie": {
+  "commit": "caf0042",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
+ "elorfebrejoyas": {
+  "commit": "78722b8",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
+ },
+ "elrincondesilvia": {
+  "commit": "85f0a65",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
  },
  "elrincondulce": {
   "commit": "f54fefc",
@@ -549,15 +954,35 @@
   "fecha": "2026-11-02",
   "por": "claude"
  },
+ "eltuneldeltiempo": {
+  "commit": "b8d7167",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
  "elysoloviajes": {
   "commit": "f4a8451",
   "fecha": "2026-10-15",
   "por": "claude"
  },
+ "emertraslados": {
+  "commit": "cc34f5f",
+  "fecha": "2026-11-10",
+  "por": "chatgpt"
+ },
  "emitienda": {
   "commit": "b848c43",
   "fecha": "2026-11-01",
   "por": "claude"
+ },
+ "emprendeconbudines": {
+  "commit": "2997b8c",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "emunah": {
+  "commit": "e177698",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
  },
  "emunahindumentary": {
   "commit": "31b4acd",
@@ -594,6 +1019,21 @@
   "fecha": "2026-10-28",
   "por": "claude"
  },
+ "esteiglesiaevangelicavisioncelestialargentina": {
+  "commit": "9deee41",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
+ "esteticalasestrellas": {
+  "commit": "ab7f8a6",
+  "fecha": "2026-11-04",
+  "por": "claude"
+ },
+ "estiloargentino": {
+  "commit": "b607372",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
  "estilopolo": {
   "commit": "944e20e",
   "fecha": "2026-10-22",
@@ -602,6 +1042,11 @@
  "estudioayalayasociados": {
   "commit": "684c853",
   "fecha": "2026-10-23",
+  "por": "claude"
+ },
+ "estudiocssegurossebastiancharra": {
+  "commit": "7192150",
+  "fecha": "2026-11-11",
   "por": "claude"
  },
  "estudiogalzeranoasociados": {
@@ -614,10 +1059,20 @@
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "estudiozalazar": {
+  "commit": "7eab6ac",
+  "fecha": "2026-11-24",
+  "por": "chatgpt"
+ },
  "eternoresplandor": {
   "commit": "232f63c",
   "fecha": "2026-10-29",
   "por": "claude"
+ },
+ "eventosestilomb": {
+  "commit": "b607372",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
  },
  "evolucion360": {
   "commit": "221fb44",
@@ -634,14 +1089,44 @@
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "facuucoach": {
+  "commit": "06d13f9",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
  "farmaciamarkonich": {
   "commit": "f7f4c28",
   "fecha": "2026-10-20",
   "por": "claude"
  },
+ "farmaciayopticanuevamontesdeoca": {
+  "commit": "3bb0e5a",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
+ "fashionstyle": {
+  "commit": "9cef714",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
+ "fatimapanificadora": {
+  "commit": "6f09d44",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
+ "fecopach": {
+  "commit": "f6789c4",
+  "fecha": "2026-11-25",
+  "por": "claude"
+ },
  "felinaindumentaria": {
   "commit": "dfe39e3",
   "fecha": "2026-10-15",
+  "por": "claude"
+ },
+ "fenix": {
+  "commit": "f80bd08",
+  "fecha": "2026-12-05",
   "por": "claude"
  },
  "fernyrefrigeracion": {
@@ -654,10 +1139,25 @@
   "fecha": "2026-10-20",
   "por": "claude"
  },
+ "fletespavon": {
+  "commit": "eba074f",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
+ "floreriaclaudio": {
+  "commit": "b12782c",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
  "floreriaromina": {
   "commit": "e43aab0",
   "fecha": "2026-10-07",
   "por": "chatgpt"
+ },
+ "floresdoryana": {
+  "commit": "3217375",
+  "fecha": "2026-12-03",
+  "por": "claude"
  },
  "fm23automotores": {
   "commit": "1434a1d",
@@ -709,9 +1209,19 @@
   "fecha": "2026-10-20",
   "por": "claude"
  },
+ "georgaibeautycenter": {
+  "commit": "1263c63",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
  "gestoriaautomotorzc": {
   "commit": "b1befcc",
   "fecha": "2026-10-20",
+  "por": "claude"
+ },
+ "gestoriabernardon": {
+  "commit": "d4c027e",
+  "fecha": "2026-11-05",
   "por": "claude"
  },
  "gestoriaimpulso": {
@@ -734,6 +1244,11 @@
   "fecha": "2026-11-01",
   "por": "claude"
  },
+ "giselariffel": {
+  "commit": "582bb0f",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
  "gitanabijou": {
   "commit": "ba5603e",
   "fecha": "2026-10-30",
@@ -754,10 +1269,25 @@
   "fecha": "2026-10-16",
   "por": "claude"
  },
+ "gp": {
+  "commit": "beb2aca",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
  "greennursing": {
   "commit": "63cbaad",
   "fecha": "2026-10-22",
   "por": "claude"
+ },
+ "greyinovacion": {
+  "commit": "fcfd4ed",
+  "fecha": "2026-11-10",
+  "por": "claude"
+ },
+ "grmayorista": {
+  "commit": "e414cba",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
  },
  "grosoalfajor": {
   "commit": "97dea85",
@@ -834,9 +1364,34 @@
   "fecha": "2026-10-28",
   "por": "claude"
  },
+ "icfd": {
+  "commit": "d1c3afc",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "ideasquetomanforma": {
+  "commit": "f8cd41e",
+  "fecha": "2026-11-04",
+  "por": "claude"
+ },
+ "iglesiadelnazareno": {
+  "commit": "4ce20aa",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
+ },
+ "il": {
+  "commit": "edfe169",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "impactoblanqueria": {
   "commit": "2c370fd",
   "fecha": "2026-10-14",
+  "por": "chatgpt"
+ },
+ "indianaindumentariafemenina": {
+  "commit": "ba16dd2",
+  "fecha": "2026-11-04",
   "por": "chatgpt"
  },
  "induale": {
@@ -844,9 +1399,24 @@
   "fecha": "2026-10-27",
   "por": "claude"
  },
+ "indujv": {
+  "commit": "5a20721",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
+ },
  "indumentariajubi": {
   "commit": "54703f4",
   "fecha": "2026-10-28",
+  "por": "claude"
+ },
+ "indusport": {
+  "commit": "2ef44c7",
+  "fecha": "2026-12-03",
+  "por": "chatgpt"
+ },
+ "inesahumerios": {
+  "commit": "12d1a38",
+  "fecha": "2026-11-03",
   "por": "claude"
  },
  "inhumans3dstudio": {
@@ -854,9 +1424,19 @@
   "fecha": "2026-10-06",
   "por": "claude"
  },
+ "institutointegralsangeronimo": {
+  "commit": "892bd41",
+  "fecha": "2026-11-03",
+  "por": "chatgpt"
+ },
  "institutorenacer": {
   "commit": "52cd6ac",
   "fecha": "2026-11-01",
+  "por": "claude"
+ },
+ "interfilesa": {
+  "commit": "e790363",
+  "fecha": "2026-11-11",
   "por": "claude"
  },
  "internationaltaekwondoschoolchanghon": {
@@ -879,15 +1459,50 @@
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "jesucristounestilodevida": {
+  "commit": "e58342d",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
  "jic": {
   "commit": "af11346",
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "jireh": {
+  "commit": "95cfaef",
+  "fecha": "2026-12-03",
+  "por": "claude"
+ },
+ "jmmantenimientoyplomeria": {
+  "commit": "1651579",
+  "fecha": "2026-11-06",
+  "por": "chatgpt"
+ },
  "joaw": {
   "commit": "dbccf8e",
   "fecha": "2026-10-19",
   "por": "claude"
+ },
+ "jorgemartinezcoachontologicoprofesional": {
+  "commit": "879af3f",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
+ "josegomez": {
+  "commit": "b289e35",
+  "fecha": "2026-12-11",
+  "por": "chatgpt"
+ },
+ "joseomarleon": {
+  "commit": "df0113c",
+  "fecha": "2026-11-12",
+  "por": "claude"
+ },
+ "joyeriavoller": {
+  "commit": "98a591c",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
  },
  "jsmueblesyproductos": {
   "commit": "18c3c65",
@@ -919,9 +1534,19 @@
   "fecha": "2026-10-30",
   "por": "claude"
  },
+ "jylmantenimientosgenerales": {
+  "commit": "b7da294",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
  "jym": {
   "commit": "ea9b1a3",
   "fecha": "2026-10-19",
+  "por": "claude"
+ },
+ "kahlosport": {
+  "commit": "3a322b8",
+  "fecha": "2026-11-05",
   "por": "claude"
  },
  "kalilimportado": {
@@ -929,24 +1554,84 @@
   "fecha": "2026-10-19",
   "por": "claude"
  },
+ "kariispa": {
+  "commit": "7dbcfb9",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
+ "karinahachim": {
+  "commit": "080dee0",
+  "fecha": "2026-11-06",
+  "por": "chatgpt"
+ },
+ "kekofishing": {
+  "commit": "5132547",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "kimu": {
+  "commit": "b5e4bf2",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
+ "kinedeportes": {
+  "commit": "c3299b1",
+  "fecha": "2026-12-05",
+  "por": "claude"
+ },
+ "kingservice": {
+  "commit": "f5d293f",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
+ },
  "kukinbaby": {
   "commit": "fc75895",
   "fecha": "2026-10-13",
   "por": "claude"
+ },
+ "kuskalla": {
+  "commit": "8e47b39",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
+ },
+ "kybalion": {
+  "commit": "b5584df",
+  "fecha": "2026-12-11",
+  "por": "claude"
+ },
+ "labusinessconsulting": {
+  "commit": "b4e053b",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
  },
  "laescondidabazarydeco": {
   "commit": "bcd9cdd",
   "fecha": "2026-10-21",
   "por": "claude"
  },
+ "lafe3dpersonalizadasmarcaj3d": {
+  "commit": "461c844",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
+ },
  "laguanaka": {
   "commit": "bd02a2c",
   "fecha": "2026-10-19",
   "por": "claude"
  },
+ "lakali": {
+  "commit": "656c17e",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
  "lamilagrosa": {
   "commit": "1dc36f3",
   "fecha": "2026-10-22",
+  "por": "claude"
+ },
+ "lanany": {
+  "commit": "48bfaec",
+  "fecha": "2026-11-05",
   "por": "claude"
  },
  "laugum10": {
@@ -959,10 +1644,25 @@
   "fecha": "2026-11-02",
   "por": "claude"
  },
+ "lavanderiaburbujitasexpress": {
+  "commit": "c68ab3d",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "lc": {
+  "commit": "b6b7611",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
  "lecxalyquality": {
   "commit": "344449c",
   "fecha": "2026-10-09",
   "por": "claude"
+ },
+ "lenceriaivana": {
+  "commit": "57153cd",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
  },
  "lenceriamallasindumentaria": {
   "commit": "aa78b5c",
@@ -984,6 +1684,11 @@
   "fecha": "2026-11-02",
   "por": "claude"
  },
+ "lgconstelacionesfamiliares": {
+  "commit": "8e3066d",
+  "fecha": "2026-11-05",
+  "por": "claude"
+ },
  "liamaura": {
   "commit": "f6def47",
   "fecha": "2026-10-19",
@@ -999,6 +1704,11 @@
   "fecha": "2026-10-21",
   "por": "claude"
  },
+ "lkakes": {
+  "commit": "da9f251",
+  "fecha": "2026-11-24",
+  "por": "claude"
+ },
  "lodebasim": {
   "commit": "8d9733c",
   "fecha": "2026-10-12",
@@ -1009,6 +1719,11 @@
   "fecha": "2026-10-29",
   "por": "claude"
  },
+ "logisticaolavarria": {
+  "commit": "d4d1afe",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "lolyindumentariafemenina": {
   "commit": "6edcb94",
   "fecha": "2026-10-13",
@@ -1018,6 +1733,16 @@
   "commit": "df3f217",
   "fecha": "2026-10-07",
   "por": "chatgpt"
+ },
+ "lovethebaby": {
+  "commit": "66828bc",
+  "fecha": "2026-12-05",
+  "por": "claude"
+ },
+ "lrsoluciones": {
+  "commit": "7942c01",
+  "fecha": "2026-12-05",
+  "por": "claude"
  },
  "lrtelectricidad": {
   "commit": "e3c5dd3",
@@ -1034,6 +1759,11 @@
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "lugardelbajon": {
+  "commit": "b33c631",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
  "lugoandres": {
   "commit": "c7f6484",
   "fecha": "2026-10-13",
@@ -1044,9 +1774,24 @@
   "fecha": "2026-10-16",
   "por": "claude"
  },
+ "lungopizzadiautore": {
+  "commit": "a213b32",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
  "lurielcienciacosmetica": {
   "commit": "cbcc870",
   "fecha": "2026-10-28",
+  "por": "claude"
+ },
+ "luxcar": {
+  "commit": "32adba6",
+  "fecha": "2026-11-12",
+  "por": "claude"
+ },
+ "luzdeluna": {
+  "commit": "6c5d303",
+  "fecha": "2026-12-04",
   "por": "claude"
  },
  "lxfparquet": {
@@ -1059,6 +1804,16 @@
   "fecha": "2026-11-02",
   "por": "claude"
  },
+ "majvelassahumeriosyfigurasdeyeso": {
+  "commit": "832969a",
+  "fecha": "2026-11-04",
+  "por": "claude"
+ },
+ "malhablados": {
+  "commit": "d05bde6",
+  "fecha": "2026-11-16",
+  "por": "chatgpt"
+ },
  "mamdiotur": {
   "commit": "46446f5",
   "fecha": "2026-11-01",
@@ -1067,6 +1822,16 @@
  "manademar": {
   "commit": "8982afa",
   "fecha": "2026-10-21",
+  "por": "claude"
+ },
+ "manejaencalma": {
+  "commit": "87660f4",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
+ "manjaresdelacasa": {
+  "commit": "d959bcf",
+  "fecha": "2026-11-04",
   "por": "claude"
  },
  "mantenadiseno": {
@@ -1078,6 +1843,21 @@
   "commit": "74c9ca7",
   "fecha": "2026-10-15",
   "por": "claude"
+ },
+ "marcelovillarroel": {
+  "commit": "f325860",
+  "fecha": "2026-12-03",
+  "por": "claude"
+ },
+ "marianaortegui": {
+  "commit": "6c767a2",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
+ "mariela": {
+  "commit": "f7be1a5",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
  },
  "marin": {
   "commit": "9289cad",
@@ -1094,6 +1874,31 @@
   "fecha": "2026-11-03",
   "por": "claude"
  },
+ "marisol": {
+  "commit": "a0ffb91",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
+ "maritotraslados": {
+  "commit": "9a6b3d1",
+  "fecha": "2026-11-12",
+  "por": "claude"
+ },
+ "marketpremium2025": {
+  "commit": "25aec39",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
+ "marmoleriaymueblerialg": {
+  "commit": "0c1e68e",
+  "fecha": "2026-11-04",
+  "por": "claude"
+ },
+ "martingas": {
+  "commit": "4b80f68",
+  "fecha": "2026-12-10",
+  "por": "chatgpt"
+ },
  "masajeszn": {
   "commit": "d61e9e9",
   "fecha": "2026-10-09",
@@ -1102,6 +1907,16 @@
  "masconstruir": {
   "commit": "8a441ab",
   "fecha": "2026-10-22",
+  "por": "claude"
+ },
+ "materosdeley": {
+  "commit": "03b781a",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
+ },
+ "maxfranindumentaria": {
+  "commit": "6fade6a",
+  "fecha": "2026-11-05",
   "por": "claude"
  },
  "mayteurban": {
@@ -1119,10 +1934,35 @@
   "fecha": "2026-11-02",
   "por": "claude"
  },
+ "mdzsport": {
+  "commit": "afac574",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
+ },
+ "medicy": {
+  "commit": "9f722c7",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
+ "megabazardistribuciones": {
+  "commit": "03b781a",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
+ },
  "melendez": {
   "commit": "dddfee3",
   "fecha": "2026-11-02",
   "por": "claude"
+ },
+ "melinaprivepeluqueria": {
+  "commit": "37a02d1",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "mensajeriaemes": {
+  "commit": "5b95cdc",
+  "fecha": "2026-11-11",
+  "por": "chatgpt"
  },
  "mercadofacil": {
   "commit": "baa5719",
@@ -1133,6 +1973,11 @@
   "commit": "51f5854",
   "fecha": "2026-10-16",
   "por": "claude"
+ },
+ "metalurgicafamiliafriesen": {
+  "commit": "e4b5ce8",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
  },
  "minifletesmario": {
   "commit": "6eb53a4",
@@ -1154,15 +1999,35 @@
   "fecha": "2026-10-14",
   "por": "chatgpt"
  },
+ "mirdor": {
+  "commit": "b815ebc",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
  "mismejoresrecuedos": {
   "commit": "6d199ae",
   "fecha": "2026-10-19",
+  "por": "claude"
+ },
+ "mismemorias": {
+  "commit": "4bea908",
+  "fecha": "2026-11-14",
   "por": "claude"
  },
  "missrubi": {
   "commit": "ecbe521",
   "fecha": "2026-10-28",
   "por": "claude"
+ },
+ "mitata": {
+  "commit": "101ee84",
+  "fecha": "2026-12-04",
+  "por": "claude"
+ },
+ "mixricoysano": {
+  "commit": "4ebb477",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
  },
  "mluxury": {
   "commit": "d30d259",
@@ -1174,6 +2039,16 @@
   "fecha": "2026-10-15",
   "por": "claude"
  },
+ "mnconstrucciones": {
+  "commit": "0f84ab7",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "molinagames": {
+  "commit": "3ce16b7",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
  "monarcaturismo": {
   "commit": "7c05991",
   "fecha": "2026-10-09",
@@ -1182,6 +2057,11 @@
  "montesca": {
   "commit": "5173aa0",
   "fecha": "2026-10-21",
+  "por": "claude"
+ },
+ "movimientosdesueloh": {
+  "commit": "721a742",
+  "fecha": "2026-11-05",
   "por": "claude"
  },
  "mrconstrucionesdetechosytinglados": {
@@ -1204,6 +2084,11 @@
   "fecha": "2026-10-27",
   "por": "claude"
  },
+ "muebleslugo": {
+  "commit": "677e6cd",
+  "fecha": "2026-11-05",
+  "por": "chatgpt"
+ },
  "multirubrorufi": {
   "commit": "4ff133e",
   "fecha": "2026-10-19",
@@ -1219,9 +2104,24 @@
   "fecha": "2026-10-13",
   "por": "claude"
  },
+ "mundoshopsg": {
+  "commit": "e0e35d2",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "mvservis": {
   "commit": "cd9ccfd",
   "fecha": "2026-11-03",
+  "por": "claude"
+ },
+ "nanyco": {
+  "commit": "199dff9",
+  "fecha": "2026-12-04",
+  "por": "chatgpt"
+ },
+ "nattrainingstudio": {
+  "commit": "86c8f92",
+  "fecha": "2026-11-23",
   "por": "claude"
  },
  "nazik": {
@@ -1229,10 +2129,25 @@
   "fecha": "2026-10-05",
   "por": "claude"
  },
+ "nellytarotnhconsultorioholistico": {
+  "commit": "0c5e83b",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
+ "nepyfpn28": {
+  "commit": "5a70ba9",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
+ },
  "neurotest": {
   "commit": "9b33ddd",
   "fecha": "2026-10-30",
   "por": "claude"
+ },
+ "neutralsports": {
+  "commit": "654ddd4",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
  },
  "nickyritmosargentina": {
   "commit": "0136311",
@@ -1242,6 +2157,11 @@
  "nile": {
   "commit": "4a9976d",
   "fecha": "2026-10-26",
+  "por": "claude"
+ },
+ "ninakerus": {
+  "commit": "421fed3",
+  "fecha": "2026-11-06",
   "por": "claude"
  },
  "norbex": {
@@ -1354,6 +2274,11 @@
   "fecha": "2026-10-08",
   "por": "chatgpt"
  },
+ "pequeletras": {
+  "commit": "4e77cb5",
+  "fecha": "2026-11-04",
+  "por": "claude"
+ },
  "pequenos": {
   "commit": "e89eeae",
   "fecha": "2026-10-19",
@@ -1389,9 +2314,19 @@
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "pimpoyo": {
+  "commit": "e4ee080",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
  "pinturadirectodefabrica": {
   "commit": "c1599d8",
   "fecha": "2026-10-28",
+  "por": "claude"
+ },
+ "pinturasgalfa": {
+  "commit": "03d90b0",
+  "fecha": "2026-11-05",
   "por": "claude"
  },
  "pintureriasmaurosa": {
@@ -1409,6 +2344,16 @@
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "plasticosalma": {
+  "commit": "10360a5",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
+ "portaldelaabundancia": {
+  "commit": "a8f38fd",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "portaldeluzconscienciadunidad": {
   "commit": "7f784f4",
   "fecha": "2026-10-25",
@@ -1422,6 +2367,11 @@
  "prettycosmetica": {
   "commit": "399dced",
   "fecha": "2026-10-27",
+  "por": "claude"
+ },
+ "primadonnaesteticabycintiagomez": {
+  "commit": "1de74a9",
+  "fecha": "2026-11-13",
   "por": "claude"
  },
  "prismatica": {
@@ -1459,6 +2409,11 @@
   "fecha": "2026-10-09",
   "por": "claude"
  },
+ "puntopan": {
+  "commit": "033aeec",
+  "fecha": "2026-11-05",
+  "por": "claude"
+ },
  "queentusreglastulook": {
   "commit": "5cce185",
   "fecha": "2026-10-20",
@@ -1474,6 +2429,16 @@
   "fecha": "2026-10-15",
   "por": "claude"
  },
+ "randyoutlet": {
+  "commit": "dfb165b",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "realprint3d": {
+  "commit": "2b88fd2",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
  "reclamosdesiniestros": {
   "commit": "2bf49cc",
   "fecha": "2026-10-16",
@@ -1482,6 +2447,16 @@
  "redconstruyendovinculos": {
   "commit": "7b5a91d",
   "fecha": "2026-10-22",
+  "por": "claude"
+ },
+ "redecoramos": {
+  "commit": "81e1a61",
+  "fecha": "2026-11-12",
+  "por": "chatgpt"
+ },
+ "redmundialdesaludmentalysuicidio": {
+  "commit": "cd17130",
+  "fecha": "2026-11-06",
   "por": "claude"
  },
  "refrigeracionlozano": {
@@ -1497,6 +2472,11 @@
  "regalarte": {
   "commit": "501a689",
   "fecha": "2026-10-07",
+  "por": "claude"
+ },
+ "regalosjuli": {
+  "commit": "7af29dc",
+  "fecha": "2026-12-04",
   "por": "claude"
  },
  "registroentregas": {
@@ -1523,6 +2503,11 @@
   "commit": "a862375",
   "fecha": "2026-10-15",
   "por": "claude"
+ },
+ "resur": {
+  "commit": "ce8f9dc",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
  },
  "revestimientosnick": {
   "commit": "c44b6c6",
@@ -1554,15 +2539,35 @@
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "rodrigoseaconsultoria": {
+  "commit": "dad1938",
+  "fecha": "2026-12-11",
+  "por": "chatgpt"
+ },
+ "rolleraura": {
+  "commit": "182abe4",
+  "fecha": "2026-12-11",
+  "por": "claude"
+ },
  "rollerluxdecoraciones": {
   "commit": "c8f7ffe",
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "ronilimpieza": {
+  "commit": "7710b8a",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
  "ronin3d": {
   "commit": "82fb3de",
   "fecha": "2026-10-09",
   "por": "claude"
+ },
+ "rousglow": {
+  "commit": "1b903fd",
+  "fecha": "2026-11-06",
+  "por": "chatgpt"
  },
  "saboresdeloalto": {
   "commit": "109e3c7",
@@ -1579,10 +2584,30 @@
   "fecha": "2026-10-27",
   "por": "claude"
  },
+ "sanacionconsciente": {
+  "commit": "6e5f3b6",
+  "fecha": "2026-12-05",
+  "por": "claude"
+ },
+ "sandar": {
+  "commit": "4a37f3d",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
+ "sandaysillones": {
+  "commit": "395d4ba",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
  "santerialasmafias": {
   "commit": "1f8ebfd",
   "fecha": "2026-10-14",
   "por": "chatgpt"
+ },
+ "saominailsstudio": {
+  "commit": "979d50c",
+  "fecha": "2026-11-06",
+  "por": "claude"
  },
  "sarmientowoman": {
   "commit": "09bc976",
@@ -1593,6 +2618,11 @@
   "commit": "7d16827",
   "fecha": "2026-10-08",
   "por": "chatgpt"
+ },
+ "serviceplus": {
+  "commit": "de28041",
+  "fecha": "2026-11-11",
+  "por": "claude"
  },
  "serviciotecnicodelviso": {
   "commit": "ebfc0cc",
@@ -1629,6 +2659,16 @@
   "fecha": "2026-10-22",
   "por": "claude"
  },
+ "sinchi": {
+  "commit": "6e268a9",
+  "fecha": "2026-11-05",
+  "por": "claude"
+ },
+ "sjgrup": {
+  "commit": "869e1d0",
+  "fecha": "2026-12-02",
+  "por": "chatgpt"
+ },
  "skayvision": {
   "commit": "be1cad7",
   "fecha": "2026-10-13",
@@ -1639,10 +2679,25 @@
   "fecha": "2026-10-19",
   "por": "claude"
  },
+ "smrmotos": {
+  "commit": "db3277c",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "soeli": {
+  "commit": "c1960a0",
+  "fecha": "2026-11-17",
+  "por": "chatgpt"
+ },
  "solana": {
   "commit": "b994bd0",
   "fecha": "2026-11-01",
   "por": "claude"
+ },
+ "soldracko": {
+  "commit": "98ee15a",
+  "fecha": "2026-11-14",
+  "por": "chatgpt"
  },
  "sosahnos": {
   "commit": "dd60cb8",
@@ -1653,6 +2708,31 @@
   "commit": "647a8ad",
   "fecha": "2026-10-14",
   "por": "chatgpt"
+ },
+ "strengthjoyas": {
+  "commit": "8eba8a1",
+  "fecha": "2026-11-11",
+  "por": "claude"
+ },
+ "studiolumina": {
+  "commit": "28966f3",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
+ "stylecan": {
+  "commit": "4e04b65",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
+ "sublimacionesdf": {
+  "commit": "3aec123",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
+ "superrifas": {
+  "commit": "5053694",
+  "fecha": "2026-11-04",
+  "por": "claude"
  },
  "svfragance": {
   "commit": "c0365a6",
@@ -1689,15 +2769,35 @@
   "fecha": "2026-10-21",
   "por": "claude"
  },
+ "terapiayarte": {
+  "commit": "811da69",
+  "fecha": "2026-12-03",
+  "por": "chatgpt"
+ },
+ "termofran": {
+  "commit": "2e7428a",
+  "fecha": "2026-12-03",
+  "por": "claude"
+ },
  "terraasesoramiento": {
   "commit": "7c80a1f",
   "fecha": "2026-10-13",
   "por": "chatgpt"
  },
+ "terrazasdeencalada": {
+  "commit": "46a4721",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
  "territoriosinvisiblesdeargentina": {
   "commit": "18da75f",
   "fecha": "2026-10-09",
   "por": "claude"
+ },
+ "thetraveledit": {
+  "commit": "6a5b7fc",
+  "fecha": "2026-11-24",
+  "por": "chatgpt"
  },
  "tiendadebotinesarg": {
   "commit": "491e0d7",
@@ -1708,6 +2808,26 @@
   "commit": "a695e21",
   "fecha": "2026-10-19",
   "por": "claude"
+ },
+ "tieneemprendimientomacrame": {
+  "commit": "a533712",
+  "fecha": "2026-11-12",
+  "por": "claude"
+ },
+ "tieneemprendimientoventanas": {
+  "commit": "c49deb0",
+  "fecha": "2026-11-13",
+  "por": "chatgpt"
+ },
+ "tieneunconsultorioodontologicoenalmagro": {
+  "commit": "7608bcb",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "tieneungabinetedemasajesensucasaencomodororivadaviachubut": {
+  "commit": "c134e25",
+  "fecha": "2026-11-14",
+  "por": "chatgpt"
  },
  "tijaxaromasymas": {
   "commit": "998d4d9",
@@ -1729,6 +2849,16 @@
   "fecha": "2026-10-20",
   "por": "claude"
  },
+ "todolimpito": {
+  "commit": "a6934bb",
+  "fecha": "2026-12-02",
+  "por": "claude"
+ },
+ "todopernil": {
+  "commit": "5e7aea0",
+  "fecha": "2026-11-04",
+  "por": "claude"
+ },
  "todovinilosmr": {
   "commit": "8c84f06",
   "fecha": "2026-11-02",
@@ -1744,14 +2874,29 @@
   "fecha": "2026-10-21",
   "por": "chatgpt"
  },
+ "tzctess": {
+  "commit": "4e9b9ba",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
+ },
  "uchilla": {
   "commit": "c45fed7",
   "fecha": "2026-10-19",
   "por": "claude"
  },
+ "umbrasagrada": {
+  "commit": "f5ca9fa",
+  "fecha": "2026-11-04",
+  "por": "chatgpt"
+ },
  "universoresilientepsico": {
   "commit": "ff75fda",
   "fecha": "2026-10-29",
+  "por": "claude"
+ },
+ "valky": {
+  "commit": "7cd3a05",
+  "fecha": "2026-11-11",
   "por": "claude"
  },
  "valoradesarrollos": {
@@ -1764,10 +2909,30 @@
   "fecha": "2026-11-01",
   "por": "claude"
  },
+ "velvetcart": {
+  "commit": "a546894",
+  "fecha": "2026-11-13",
+  "por": "claude"
+ },
+ "viajesnacho": {
+  "commit": "71a10d0",
+  "fecha": "2026-11-05",
+  "por": "claude"
+ },
+ "viajesyaquelin": {
+  "commit": "77066b6",
+  "fecha": "2026-11-04",
+  "por": "claude"
+ },
  "vicol": {
   "commit": "6686adb",
   "fecha": "2026-10-28",
   "por": "claude"
+ },
+ "victoriaspa": {
+  "commit": "db7a61f",
+  "fecha": "2026-12-03",
+  "por": "chatgpt"
  },
  "vidasana": {
   "commit": "e00ed52",
@@ -1779,10 +2944,20 @@
   "fecha": "2026-10-15",
   "por": "claude"
  },
+ "vistima": {
+  "commit": "e034bd1",
+  "fecha": "2026-12-05",
+  "por": "claude"
+ },
  "vitamov": {
   "commit": "ef278b3",
   "fecha": "2026-10-23",
   "por": "claude"
+ },
+ "vittomecanica": {
+  "commit": "660196f",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
  },
  "viviendalosmilagros": {
   "commit": "b48d1a7",
@@ -1799,6 +2974,11 @@
   "fecha": "2026-10-26",
   "por": "claude"
  },
+ "yogatantralove": {
+  "commit": "22e51be",
+  "fecha": "2026-11-14",
+  "por": "claude"
+ },
  "youcaneducation": {
   "commit": "395a754",
   "fecha": "2026-10-26",
@@ -1813,5 +2993,10 @@
   "commit": "0819416",
   "fecha": "2026-10-19",
   "por": "claude"
+ },
+ "zippaceramica": {
+  "commit": "cbadfbf",
+  "fecha": "2026-12-05",
+  "por": "chatgpt"
  }
 }
