@@ -98,7 +98,7 @@ main > section { padding-block: var(--section-pad-y); position: relative; }
 .approach { background: var(--sage); margin-top: 28px; }
 .approach-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 88px; }
 .approach-copy > p:not(.folio) { margin-top: 24px; max-width: 48ch; }
-.approach-emphasis { font-size: .9rem; color: var(--color-secondary); }
+.approach-emphasis { font-size: .9rem; color: var(--color-primary); }
 .approach-visual { position: relative; top: -116px; margin-bottom: -116px; }
 .approach-visual .photo { aspect-ratio: 1.2; }
 .photo-caption { font: italic 400 1.35rem/1.3 var(--font-display); margin-top: 20px; text-align: right; }
