@@ -957,6 +957,7 @@ return [
         'donde veo sus trabajos?',
         'no tengo nada de los trabajos realizados, quería verlo para evaluar',
     ],
+    // 10-dic: estaba dos veces (la segunda, del 10-nov, pisaba a esta); van juntas.
     'instagram' => [
         'Tenes Instagram',
         'Tienen INSTAGRAM?',
@@ -964,6 +965,8 @@ return [
         'tienen redes?',
         'los sigo en instagram?',
         'pasame el ig de ustedes',
+        'Cuál es el instagram de ustedes?',
+        'Pasame su ig así los sigo',
     ],
     'identidad' => [
         'Su nombre?',
@@ -992,9 +995,47 @@ return [
         'La mensualidad tiene aumentos?',
         'Entonces pago 190 al año, y después al otro año 190?',
     ],
-    'instagram' => [
-        'Tienen Instagram?',
-        'Cuál es el instagram de ustedes?',
-        'Pasame su ig así los sigo',
+    // Las preguntas frecuentes que no tenían respuesta oficial (revisión del 10-dic).
+    'sena' => [
+        'De cuánto es la seña?',
+        'cuanto hay que dejar de seña?',
+        'y la seña del pago unico cuanto es?',
+    ],
+    'mensual_transferencia' => [
+        'El mensual lo puedo pagar por transferencia?',
+        'no tengo tarjeta, puedo pagar el plan mensual transfiriendo?',
+        'se puede pagar mes a mes por transferencia?',
+    ],
+    'mantenimiento_pago_unico' => [
+        'Si contrato el mantenimiento del pago único, ya incluye renovar hosting y dominio?',
+        'el mantenimiento cubre la renovacion del dominio?',
+    ],
+    'devolucion' => [
+        'Si no me gusta cómo queda, me devuelven la seña?',
+        'y si pago y despues no me convence?',
+    ],
+    'cambio_mes' => [
+        'Qué cuenta como un cambio por mes? Cambiar una foto es un cambio?',
+        'el cambio mensual que incluye?',
+        'si quiero agregar una seccion entra en el cambio del mes?',
+    ],
+    'condiciones' => [
+        'Firmamos algún contrato o queda algo por escrito?',
+        'hay contrato?',
+        'donde veo las condiciones?',
+    ],
+    'no_renueva_anual' => [
+        'Si al año no renuevo el anual, qué pasa con la web?',
+        'y si despues del primer año no quiero seguir?',
+    ],
+    // Contestadas por Pablo el 11-dic.
+    'horario_atencion' => [
+        'En qué horario responden? Atienden fines de semana?',
+        'hasta que hora atienden?',
+        'el sabado responden?',
+    ],
+    'secciones' => [
+        'Cuántas secciones o páginas tiene la web?',
+        'cuantas paginas puede tener?',
     ],
 ];

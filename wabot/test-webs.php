@@ -377,4 +377,51 @@ $pl2 = $GLOBALS['WABOT_TEST_PLANTILLAS'][0] ?? [];
 caso('el aviso de caída va con sus 4 variables', ($pl2[3] ?? []) === ['Ana', 'Gomería', 'hoy a las 3:00', 'hoy a las 3:30'], json_encode($pl2, JSON_UNESCAPED_UNICODE));
 caso('y su texto', strpos((string)(end($cv2['transcript'])['t'] ?? ''), 'Hola Ana, te aviso que la web de Gomería dejó de responder hoy a las 3:00 y hoy a las 3:30 ya estaba funcionando otra vez.') === 0, (string)(end($cv2['transcript'])['t'] ?? ''));
 
+echo "\n=== 10-dic: el admin sincroniza mientras el cron pide las webs ===\n";
+$GLOBALS['WABOT_TEST_WEBS_ARCHIVO'] = sys_get_temp_dir() . '/wabot-test-webs-' . getmypid() . '.json';
+$GLOBALS['WABOT_TEST_WEBS_MONITOR'] = sys_get_temp_dir() . '/wabot-test-websmon-' . getmypid() . '.json';
+@unlink($GLOBALS['WABOT_TEST_WEBS_ARCHIVO']); @unlink($GLOBALS['WABOT_TEST_WEBS_MONITOR']);
+$filasW = array_merge($lista, [['id' => 'clientes:BAJ', 'tel' => '1199990000', 'persona' => 'Ex', 'negocio' => 'De baja', 'dominio' => 'debaja.com.ar', 'plan' => 'mensual']]);
+wabot_webs_sync($filasW, $h - 3600);
+wabot_webs_monitor_guardar($monitor);
+$filasW2 = array_merge($filasW, [['id' => 'clientes:NEW', 'tel' => '1122223333', 'persona' => 'Nuevo', 'negocio' => 'Nueva', 'dominio' => 'nueva.com.ar', 'plan' => 'mensual']]);
+$sincronizoW = false; $mandados = []; $avisos = [];
+$pedirSync = function ($dominios) use ($pedir, &$sincronizoW, $filasW2, $h) {
+    if (!$sincronizoW) { $sincronizoW = true; wabot_webs_sync($filasW2, $h); }   // el admin, mientras se piden las webs
+    return $pedir($dominios);
+};
+$tW = wabot_webs_correr($cfg, $h, ['monitor' => $monitor, 'pedir' => $pedirSync, 'enviar' => $enviar, 'avisar' => $avisar, 'err' => $err, 'bajas' => ['debaja.com.ar' => true]]);
+$finW = wabot_webs_estado();
+$idsW = array_column($finW['lista'], 'id');
+caso('el admin sincronizó en el medio y el cron mandó los reportes', $sincronizoW && ($tW['reporte']['enviados'] ?? 0) === 2, json_encode($tW['reporte'] ?? null));
+caso('la lista nueva del admin no se pierde', in_array('clientes:NEW', $idsW, true) && $finW['sync_ts'] === $h, json_encode($idsW));
+caso('los reportes del cron quedan anotados', ($finW['reportes']['clientes:AAA']['resultado'] ?? '') === 'ok' && ($finW['reportes']['mantenimiento:BBB']['resultado'] ?? '') === 'ok', json_encode($finW['reportes']));
+caso('y webs.json sigue sin las dadas de baja', !in_array('clientes:BAJ', $idsW, true));
+$mandados = [];
+wabot_webs_correr($cfg, $h + 1800, ['monitor' => $monitor, 'pedir' => $pedir, 'enviar' => $enviar, 'avisar' => $avisar, 'err' => $err, 'bajas' => ['debaja.com.ar' => true]]);
+caso('la pasada siguiente no repite los reportes', !array_filter($mandados, function ($m) { return $m[2] === 'reporte_mensual_web'; }), json_encode($mandados, JSON_UNESCAPED_UNICODE));
+@unlink($GLOBALS['WABOT_TEST_WEBS_ARCHIVO']); @unlink($GLOBALS['WABOT_TEST_WEBS_MONITOR']);
+unset($GLOBALS['WABOT_TEST_WEBS_ARCHIVO'], $GLOBALS['WABOT_TEST_WEBS_MONITOR']);
+
+echo "\n=== 10-dic: «llamame» no frena el reporte mensual ni el aviso de cambios del mes ===\n";
+// Pablo («sí sí»), como con los avisos de pago: salen aunque el cliente haya pedido hablar con una persona.
+$clavesL = ['5491144445555', '5491155556666'];
+foreach ($clavesL as $k) {
+    @unlink(WABOT_DATA . '/conv/' . $k . '.json');
+    $cvL = wabot_conv_load($k);
+    $cvL['humano_pedido_ts'] = time() - 3600;
+    wabot_conv_save($cvL);
+}
+$GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
+$rL = wabot_webs_enviar($lista[0], 'reporte_mensual_web', ['nombre' => 'Juan', 'mes' => 'noviembre', 'negocio' => 'Panadería Sol', 'disponibilidad' => '100 % (online todo el mes)', 'visitas' => '312 visitas'], $cfg);
+caso('el reporte mensual sale aunque haya pedido una persona (antes quedaba «ocupado»)', $rL === 'ok' && ($GLOBALS['WABOT_TEST_PLANTILLAS'][0][1] ?? '') === 'resumen_mensual_web', $rL);
+$rL2 = wabot_webs_enviar($filaCam('clientes:AAA', '2026-11-20', '2026-12-20', false), 'aviso_cambios_mes', ['nombre' => 'Juan', 'negocio' => 'Panadería Sol'], $cfgCam);
+caso('y el aviso de cambios del mes también', $rL2 === 'ok' && count($GLOBALS['WABOT_TEST_PLANTILLAS']) === 2, $rL2);
+$GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
+$monL = $monitor; $monL['gomeria.com.ar']['aviso_pendiente'] = ['desde' => $ar('2026-10-30 03:00:00'), 'hasta' => $ar('2026-10-30 03:30:00')];
+$cfgCaida = $cfg; $cfgCaida['plantillas']['web_caida_resuelta'] = array_merge((array)($cfg['plantillas']['web_caida_resuelta'] ?? []), ['activa' => true, 'automatico' => true]);
+wabot_webs_avisos_correr($lista, $ar('2026-10-30 11:00:00'), $monL, $cfgCaida, null, $avisar, function ($f) { return 0; });
+caso('el aviso de caída al cliente sigue apagado (aunque la plantilla esté prendida)', !$GLOBALS['WABOT_TEST_PLANTILLAS'], json_encode($GLOBALS['WABOT_TEST_PLANTILLAS'], JSON_UNESCAPED_UNICODE));
+foreach ($clavesL as $k) @unlink(WABOT_DATA . '/conv/' . $k . '.json');
+
 todo_ok();

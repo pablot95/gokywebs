@@ -100,7 +100,7 @@ function wabot_rr_03oct_catalogo($anteriores = []) {
         ]],
         ['ico' => '🚀', 'titulo' => 'Arranque y pagos', 'items' => [
             'Para el plan mensual nos manejamos con una suscripción de Mercado Pago. Con la primera cuota empezamos la web y en menos de 7 días queda funcionando.',
-            'Para el plan anual arrancamos con una seña de {sena}. Cuando la web esté terminada, en unos 7 días, se abona el resto.',
+            'Para el plan anual arrancamos con una seña de {sena}. Cuando la web esté terminada, en menos de 7 días, se abona el resto.',
             $datosSena,
             'El plan anual se puede pagar por transferencia o con tarjeta de crédito.',
             'Dale, te paso el link del plan mensual. La suscripción empieza cuando hacés el primer pago.',

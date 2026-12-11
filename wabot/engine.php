@@ -10,6 +10,8 @@
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/comercial.php';
 require_once __DIR__ . '/rubros-sugeridos.php';
+// 10-dic: Pablo escribiendo / «Frenar» / eco del celular, el turno a la vista del panel y los audios que se están leyendo.
+require_once __DIR__ . '/turno.php';
 
 /**
  * Prepara una sesión antes de que cualquier modo toque ultimo_ts.

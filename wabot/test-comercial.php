@@ -126,10 +126,11 @@ caso('y lista las respuestas oficiales (incluido el descuento), sin los ejemplos
 // 27-oct: sin los ejemplos el prompt del asistente pasó de 72.600 a 49.400 caracteres; el del revisor, de 78.000 a 29.500.
 // 9-nov: +3.600 caracteres por el índice duda → clave y las cinco respuestas post-demo que ahora también van antes (se derivaban teniendo respuesta).
 // 2-dic: +1.000 por las respuestas de Pablo a la florería (renovación del pago único, fecha de entrega, zonas, pedidos, llevarse la web).
-caso('el prompt del asistente no vuelve a crecer (menos de 59.000 caracteres)', mb_strlen(wabot_comercial_instrucciones($cfg)) < 59000, (string)mb_strlen(wabot_comercial_instrucciones($cfg)));
+// 10-dic: +2.100 por las siete respuestas oficiales de las preguntas frecuentes que no tenían (seña, devolución, cambio del mes…) y su índice.
+caso('el prompt del asistente no vuelve a crecer (menos de 61.500 caracteres)', mb_strlen(wabot_comercial_instrucciones($cfg)) < 61500, (string)mb_strlen(wabot_comercial_instrucciones($cfg)));
 $insRevC = wabot_comercial_instrucciones_revisor_completas($cfg);
 caso('el revisor lee sus reglas, el resumen de las del asistente y la información comercial, no las reglas enteras', strpos($insRevC, 'LAS REGLAS DEL ASISTENTE (resumen') !== false
-    && strpos($insRevC, 'INFORMACIÓN COMERCIAL DE GOKYWEBS') !== false && strpos($insRevC, 'CÓMO ESCRIBIR') === false && mb_strlen($insRevC) < 35000, (string)mb_strlen($insRevC));   // 10-nov: +1.000 por las decisiones de Pablo (dudas generales, portal de noticias, cuatro respuestas nuevas); 2-dic: +1.000 por las de la florería
+    && strpos($insRevC, 'INFORMACIÓN COMERCIAL DE GOKYWEBS') !== false && strpos($insRevC, 'CÓMO ESCRIBIR') === false && mb_strlen($insRevC) < 37000, (string)mb_strlen($insRevC));   // 10-nov: +1.000 por las decisiones de Pablo (dudas generales, portal de noticias, cuatro respuestas nuevas); 2-dic: +1.000 por las de la florería; 10-dic: +1.600 por las siete respuestas oficiales nuevas
 // Pablo, 10-nov: las dudas generales las contesta el asistente; lo que necesita un dato que no hay sigue yendo a él.
 caso('10-nov: una duda general se contesta con criterio y lo que pide un dato que no hay sigue siendo humano', mb_strpos($ins, 'una duda general (') !== false
     && mb_strpos($ins, 'no lo adivines: accion humano con el motivo') !== false && mb_strpos($ins, 'Cualquier cosa que no sabés contestar con lo aprobado') === false
@@ -1038,10 +1039,10 @@ caso('el revisor ve que contesta otra cosa → el modelo corrige una vez y sale 
     && count($GLOBALS['OA_REVISIONES']) === 2 && ($c['comercial_ultimo']['revision']['estado'] ?? '') === 'corregida', json_encode($r, JSON_UNESCAPED_UNICODE));
 $pedidoCorr = (string)(pedidos()[1]['input'][2]['content'] ?? '');
 caso('la corrección le dice qué vio el revisor y lo que iba a salir', strpos($pedidoCorr, 'Preguntó por los envíos y se le contesta el plazo de entrega') !== false
-    && strpos($pedidoCorr, 'hacen envíos al interior?') !== false && strpos($pedidoCorr, 'La web queda lista en unos 7 días') !== false, $pedidoCorr);
+    && strpos($pedidoCorr, 'hacen envíos al interior?') !== false && strpos($pedidoCorr, 'La web queda lista en menos de 7 días') !== false, $pedidoCorr);
 $revIn = (string)($GLOBALS['OA_REVISIONES'][0]['input'][0]['content'] ?? '');
 caso('el revisor recibe la charla y la respuesta propuesta con su tipo', strpos($revIn, 'Y hacen envíos al interior?') !== false
-    && strpos($revIn, 'RESPUESTA PROPUESTA') !== false && strpos($revIn, '[Respuesta oficial] La web queda lista en unos 7 días') !== false, mb_substr($revIn, -400));
+    && strpos($revIn, 'RESPUESTA PROPUESTA') !== false && strpos($revIn, '[Respuesta oficial] La web queda lista en menos de 7 días') !== false, mb_substr($revIn, -400));
 caso('y sus instrucciones traen la información comercial (para ver si inventa)', strpos((string)($GLOBALS['OA_REVISIONES'][0]['instructions'] ?? ''), 'INFORMACIÓN COMERCIAL DE GOKYWEBS') !== false);
 // 9-nov: si lo corregido sigue mal, el modelo corrige una vez más; después de eso solo inventar, prometer o contradecir frenan.
 $c = cv_cotizada('tienda');

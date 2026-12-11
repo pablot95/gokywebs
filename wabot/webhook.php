@@ -90,9 +90,18 @@ function wabot_procesar_entrante($ev, $cfg) {
     $texto = $ev['texto'];
     // Lo que se gaste en OpenAI durante este pedido queda anotado a nombre de esta charla.
     $GLOBALS['WABOT_IA_CLAVE'] = $clave;
+    // 10-dic: la hora en que llegó, para que la tanda vaya en orden aunque este mensaje tarde en leerse.
+    $llegada = microtime(true);
 
     // Dedup atómico: Meta reintenta el webhook si tarda.
     if (!wabot_msg_visto_marcar($id)) return;
+
+    /* 10-dic: mientras se baja y se lee un audio, una foto o la imagen del anuncio (Gemini puede
+     * tardar más de un minuto), el turno que tenga el candado lo espera. Antes contestaba primero
+     * el texto que el cliente mandó después y el audio quedaba para un turno aparte. La marca se
+     * suelta al encolar, o sola al salir de esta función (WabotMarcaTemporal). */
+    $leyendo = ((string)($ev['media']['ref'] ?? '') !== '' || (is_array($ev['referral'] ?? null) && (string)($ev['referral']['anuncio_imagen_url'] ?? '') !== ''))
+        ? new WabotMarcaTemporal(wabot_media_pendiente_marcar($clave, $id)) : null;
 
     $conv = wabot_conv_load($clave);
     wabot_conv_identidad_entrante($conv, $clave, $de, $canal);
@@ -138,6 +147,7 @@ function wabot_procesar_entrante($ev, $cfg) {
     // transcripción en el panel en vez de un "[audio]" inútil.
     $marcaMedia = '';
     $mediaGuardada = null;
+    $audioReintento = null;  // 10-dic: el audio que Gemini no pudo leer al llegar se reintenta solo al final
     $media = $ev['media'];
     if ($media && $media['clase'] === 'imagen') {
         $bin = wabot_bajar_media($canal, $media);
@@ -165,10 +175,14 @@ function wabot_procesar_entrante($ev, $cfg) {
         $bin = wabot_bajar_media($canal, $media);
         if ($bin) {
             $mediaGuardada = wabot_media_guardar($clave, $bin['bytes'], $bin['mime'], 'audio');
-            if (!empty($cfg['escuchar_audios']) && strlen((string)$bin['bytes']) <= WABOT_MEDIA_MAX_LEER) {
-                $trans = wabot_media_a_texto($bin['bytes'], $bin['mime'], 'audio');
-                if ($trans !== null) { $texto = $trans; $marcaMedia = '[audio] '; }
-            }
+            /* 10-dic (Pablo: «quiero que el bot transcriba todos los audios así yo los puedo leer» y «que
+             * conteste los audios como si fueran texto»): se transcriben siempre y el bot contesta lo que
+             * dicen, sin depender de «Escuchar los audios» (ya no está en el panel). Si la transcripción
+             * falla, el audio sigue como antes: sin texto. */
+            $cabe = strlen((string)$bin['bytes']) <= WABOT_MEDIA_MAX_LEER;
+            $trans = $cabe ? wabot_media_a_texto($bin['bytes'], $bin['mime'], 'audio') : null;
+            if ($trans !== null) { $texto = $trans; $marcaMedia = '[audio] '; }
+            elseif ($cabe && !empty($mediaGuardada['archivo'])) $audioReintento = [(string)$mediaGuardada['archivo'], $bin['bytes'], (string)$bin['mime'], microtime(true)];
         }
     } elseif ($media && in_array($media['clase'], ['documento', 'video', 'sticker'], true)) {
         // Se guardan siempre: lo que el cliente manda (un PDF con su logo, el
@@ -247,13 +261,17 @@ function wabot_procesar_entrante($ev, $cfg) {
     }
     $etiqueta = $texto !== '' ? $marcaMedia . $texto : '[' . $etiquetaMedia . ']';
     wabot_cola_encolar($clave, $etiqueta, $texto, $nombreEntrante, $mediaGuardada,
-                       (string)$id, (string)($ev['cita'] ?? ''), $anuncioFila);
+                       (string)$id, (string)($ev['cita'] ?? ''), $anuncioFila, $llegada);
+    if ($leyendo) $leyendo->soltar();   // ya está en la cola, en su lugar
 
     // Un solo proceso contesta por conversación. Si el candado ya está tomado,
     // el que lo tiene se va a llevar este mensaje también.
     $lock = wabot_lock_tomar($clave);
     if (!$lock) {
         wabot_log('encolado', ['tel' => $de, 'canal' => $canal, 'msg' => mb_substr($texto, 0, 80)]);
+        /* 10-dic (revisión): el audio que no se pudo leer y no es dueño del turno NO se reintenta acá:
+         * con Gemini caído, cada uno retenía un worker de PHP esperando. Lo transcribe el panel solo
+         * al abrir el chat (o «Transcribir»). */
         return;
     }
 
@@ -270,11 +288,25 @@ function wabot_procesar_entrante($ev, $cfg) {
                 : (float)($cfg['demora_segundos'] ?? 10);
             $espera = wabot_demora_restante($cfg, $arranque, $objetivoDemora);
             /* En los chats que lleva Pablo (o con el bot apagado) no hay nada que «pensar»: antes
-             * cada mensaje del cliente tardaba 10 a 30 segundos en aparecer en el panel (10-nov). */
-            if ($espera > 0 && function_exists('wabot_conv_sin_bot') && wabot_conv_sin_bot($clave, $cfg)) $espera = 0;
+             * cada mensaje del cliente tardaba 10 a 30 segundos en aparecer en el panel (10-nov).
+             * Tampoco si Pablo está escribiendo en ese chat o tocó «Frenar» (10-dic): el bot no va a contestar. */
+            $sinBot = function_exists('wabot_conv_sin_bot') && wabot_conv_sin_bot($clave, $cfg);
+            // Con la charla (la de disco o la del turno anterior): el eco de lo que el bot ya mandó no cuenta (revisión 10-dic).
+            $pabloAntes = wabot_pablo_ocupa($clave, $conv);
+            if ($espera > 0 && ($sinBot || $pabloAntes !== '')) $espera = 0;
+            // 10-dic: el panel muestra que el bot va a contestar y cuándo empieza a pensar.
+            if (!$sinBot && $pabloAntes === '') wabot_turno_estado_poner($clave, 'esperando', ['sale_ts' => time() + (int)ceil($espera)]);
             if ($espera > 0) usleep((int)($espera * 1000000));
+            /* 10-dic: un audio o una foto que llegó antes y todavía se está leyendo entra en su lugar:
+             * se lo espera (hasta 90 s) y la tanda va en el orden en que llegó cada mensaje. */
+            if (!$sinBot && $pabloAntes === '' && wabot_media_pendientes($clave) > 0) {
+                wabot_turno_estado_poner($clave, 'transcribiendo');
+                $esperado = wabot_media_pendiente_esperar($clave, WABOT_MEDIA_ESPERA_MAX,
+                    function () use ($clave, $conv) { return wabot_pablo_ocupa($clave, $conv) !== ''; });
+                wabot_log('espera_media', ['tel' => $de, 'canal' => $canal, 'seg' => round($esperado, 1), 'siguen' => wabot_media_pendientes($clave)]);
+            }
 
-            $tanda = wabot_cola_drenar($clave);
+            $tanda = wabot_cola_ordenar(wabot_cola_drenar($clave));
             if (!$tanda) break;
 
             $conv = wabot_conv_load($clave);   // recién ahora, con el candado tomado
@@ -348,9 +380,46 @@ function wabot_procesar_entrante($ev, $cfg) {
 
             $activo = !empty($cfg['activo']) && empty($conv['bot_off']) && empty($conv['control_manual']) && time() >= (int)$conv['pausado_hasta'];
             if (!$activo) {
+                // 10-dic: lo que esperaba al bot ya no: contestó Pablo (o el bot quedó apagado en el chat).
+                if (!empty($conv['bot_postergado'])) wabot_turno_postergado_quitar($conv, $clave);
                 wabot_conv_save($conv);
                 wabot_log('silencio', ['tel' => $de, 'canal' => $canal, 'motivo' => empty($cfg['activo']) ? 'global_off' : (!empty($conv['bot_off']) ? 'chat_off' : 'pausa_humano')]);
                 break;
+            }
+
+            /* 10-dic (Pablo: «si yo empiezo a escribir, que el bot no conteste»): con «Frenar» tocado o su
+             * respuesta desde el celular esperando el candado, el bot no piensa ni manda nada y lo del
+             * cliente queda para Pablo. Si Pablo solo está escribiendo, el bot POSTERGA («si no mando
+             * nada, que después siga contestando el bot»): lo del cliente queda en la charla y en espera,
+             * y vencido el latido lo contesta wabot_turno_retomar() (panel o cron). */
+            $pablo = wabot_pablo_ocupa($clave, $conv);
+            $ultimoId = '';
+            $deMedia = false;
+            foreach ($tanda as $item) {
+                if ((string)($item['id'] ?? '') !== '') $ultimoId = (string)$item['id'];
+                if (!empty($item['media'])) $deMedia = true;
+            }
+            if ($pablo === 'escribiendo' && ($usables || wabot_solo_bienvenida($cfg) || !empty($conv['bot_postergado']))) {
+                wabot_turno_postergar($conv, $clave, $usables, $deMedia, $ultimoId);
+                wabot_conv_save($conv);
+                wabot_log('bot_posterga', ['tel' => $de, 'canal' => $canal, 'mensajes' => count($tanda)]);
+                continue;
+            }
+            if ($pablo !== '') {
+                if (!empty($conv['bot_postergado'])) wabot_turno_postergado_quitar($conv, $clave);
+                wabot_turno_ceder($conv, $clave, $pablo);
+                wabot_conv_save($conv);
+                wabot_log('bot_cede', ['tel' => $de, 'canal' => $canal, 'motivo' => $pablo, 'enviados' => 0, 'faltaban' => 0]);
+                continue;
+            }
+            /* Lo que quedó en espera mientras Pablo escribía va con este turno, adelante (10-dic). Si
+             * pasaron más de 6 horas, ya no: queda para Pablo y el bot contesta solo lo nuevo. */
+            $enEspera = wabot_turno_postergado_tomar($conv, $clave);
+            if ($enEspera && time() - (int)($enEspera['desde'] ?? 0) <= WABOT_POSTERGADO_MAX_SEG) {
+                $usables = array_merge(array_map('strval', (array)($enEspera['usables'] ?? [])), $usables);
+                if (!empty($enEspera['media'])) $deMedia = true;
+            } elseif ($enEspera) {
+                $conv['handoff_pendiente'] = true;
             }
 
             // Solo bienvenida (3-oct): un audio o una foto de entrada también se saluda; si no, lo ve Pablo.
@@ -416,14 +485,12 @@ function wabot_procesar_entrante($ev, $cfg) {
             }
             $conv['no_texto_avisado'] = false;
 
-            $vinoDeMedia = false;
-            foreach ($tanda as $item) {
-                if (!empty($item['media'])) $vinoDeMedia = true;
-            }
+            $vinoDeMedia = $deMedia;   // la tanda y lo que estaba en espera (10-dic)
             if ($vinoDeMedia) $conv['_texto_de_media'] = true;
 
             $entrada    = implode("\n", $usables);
             $convAntes = $conv;   // la charla antes del turno: de acá se recupera lo que no llegue a salir (10-nov)
+            wabot_turno_estado_poner($clave, 'pensando');   // 10-dic: a la vista del panel
             $respuestas = wabot_salida_preparar(wabot_responder($entrada, $conv, $cfg), $conv, $cfg);
             // La cotización (precio, imagen y oferta del diseño) sale entera una vez empezada (28-sep).
             unset($conv['_texto_de_media']);
@@ -440,6 +507,7 @@ function wabot_procesar_entrante($ev, $cfg) {
             $enviados = [];
             $salio = [];          // índice de la respuesta => true si se mandó
             $envioFallo = false;  // algún envío fue rechazado (no es lo mismo que descartar el resto)
+            $cedio = '';          // 10-dic: Pablo escribiendo, «Frenar» o su eco desde el celular cortaron el turno
             foreach ($respuestas as $i => $mensaje) {
                 // Los textos fijos también pueden usar {nombre}. Así el modo de
                 // respaldo conserva la personalización sin obligar al motor a
@@ -450,6 +518,9 @@ function wabot_procesar_entrante($ev, $cfg) {
 
                 $tipeo = wabot_demora_tipeo($mensaje, $cfg);
                 $falta = $i === 0 ? $tipeo - (microtime(true) - $arranque) : $tipeo;
+                // 10-dic: lo que va a salir, a la vista del panel antes de que salga (y el botón «Frenar»).
+                wabot_turno_estado_poner($clave, 'enviando', ['proximo' => wabot_respuesta_texto_transcript((string)$mensaje),
+                    'n' => $i + 1, 'de' => count($respuestas), 'sale_ts' => time() + (int)ceil(max(0, $falta))]);
                 if ($falta > 0) usleep((int)($falta * 1000000));
 
                 /* El cliente escribió mientras OpenAI pensaba o "tipeaba" (27-sep):
@@ -474,10 +545,32 @@ function wabot_procesar_entrante($ev, $cfg) {
                     wabot_log('bot_cede', ['tel' => $de, 'canal' => $canal, 'enviados' => $i, 'faltaban' => count($respuestas) - $i]);
                     break;
                 }
+                /* 10-dic: Pablo empezó a escribir en el panel, tocó «Frenar» o contestó desde el celular
+                 * (su eco todavía espera el candado, así que la charla de disco no lo muestra): lo que
+                 * falta no sale encima de él. Un eco de lo que el bot acaba de mandar no cuenta. */
+                $pablo = wabot_pablo_ocupa($clave, $conv);
+                if ($pablo !== '') {
+                    $cedio = $pablo;
+                    wabot_log('bot_cede', ['tel' => $de, 'canal' => $canal, 'motivo' => $pablo, 'enviados' => $i, 'faltaban' => count($respuestas) - $i]);
+                    break;
+                }
 
                 if (wabot_respuesta_enviar($conv, $mensaje)) { $enviados[] = $mensaje; $salio[$i] = true; }
                 // 10-dic: si un mensaje no salió, el resto del turno tampoco (la oferta de la demo suelta, sin el precio que falló).
                 else { $envioFallo = true; break; }
+            }
+
+            /* 10-dic: Pablo empezó a escribir antes de que saliera nada: como si el bot no hubiera
+             * pensado (la charla de antes del turno) y todo queda en espera; si Pablo no manda nada,
+             * lo contesta wabot_turno_retomar() con la respuesta pensada de nuevo. */
+            if ($cedio === 'escribiendo' && !$enviados && !$envioFallo && !$descartar) {
+                $conv = $convAntes;
+                unset($conv['_texto_de_media']);
+                wabot_turno_postergar($conv, $clave, $usables, $vinoDeMedia, $ultimoId);
+                wabot_conv_save($conv);
+                wabot_log('bot_posterga', ['tel' => $de, 'canal' => $canal, 'mensajes' => count($tanda), 'pensado' => 1]);
+                $arranque = microtime(true);
+                continue;
             }
 
             if ($descartar) {
@@ -497,6 +590,8 @@ function wabot_procesar_entrante($ev, $cfg) {
             if ($faltaron && function_exists('wabot_comercial_deshacer_no_enviados')) {
                 wabot_comercial_deshacer_no_enviados($conv, $convAntes, $enviados, $faltaron, $cfg, $envioFallo ? 'fallo' : 'descartado');
             }
+            // 10-dic: con «Frenar» o el eco queda para Pablo. Si empezó a escribir con parte ya mandada, lo que faltaba no sale y listo.
+            if ($cedio !== '' && $cedio !== 'escribiendo') wabot_turno_ceder($conv, $clave, $cedio);
             wabot_conv_save($conv);
             if ($sombra !== null) $sombras[] = [$sombra, $enviados];
             wabot_log('msg', ['tel' => $de, 'canal' => $canal, 'fase' => $conv['fase'], 'juntados' => count($tanda),
@@ -529,6 +624,7 @@ function wabot_procesar_entrante($ev, $cfg) {
             wabot_log('error', ['donde' => 'turno_rescate', 'tel' => $de, 'msg' => mb_substr($err2->getMessage(), 0, 200)]);
         }
     } finally {
+        wabot_turno_estado_quitar($clave);   // 10-dic: el panel deja de mostrar el turno
         wabot_lock_soltar($lock);
     }
 
@@ -563,6 +659,7 @@ function wabot_procesar_entrante($ev, $cfg) {
                     wabot_procesar_entrante_reintento($clave, $de, $canal, $cfg, $id);
                 }
             } finally {
+                wabot_turno_estado_quitar($clave);
                 wabot_lock_soltar($lock2);
             }
         }
@@ -582,6 +679,55 @@ function wabot_procesar_entrante($ev, $cfg) {
     } catch (Throwable $err) {
         wabot_log('error', ['donde' => 'push', 'msg' => mb_substr($err->getMessage(), 0, 200)]);
     }
+
+    if ($audioReintento) wabot_audio_reintentar($clave, $de, $canal, $audioReintento);
+}
+
+/**
+ * 10-dic: el audio que Gemini no pudo leer al llegar (saturado, sin respuesta) se vuelve a probar
+ * solo un rato después, con el turno ya cerrado: la línea «[audio]» pasa a «[audio] lo que dijo»
+ * para que Pablo lo lea (el bot ya contestó lo que pudo). Antes quedaba así hasta que tocara
+ * «Transcribir» en el panel.
+ *
+ * Revisión 10-dic (límite de workers de PHP de Hostinger): solo lo llama el dueño del turno, con su
+ * renglón ya anotado. Primero mira; si ya tiene texto (el panel lo transcribió) o no está, se va sin
+ * dormir. Si hay que reintentar, la pausa es lo que falta para 15 s desde que Gemini falló (el turno
+ * ya suele haberlos esperado) y es una sola lectura más.
+ */
+function wabot_audio_reintentar($clave, $de, $canal, array $audio) {
+    try {
+        $estado = wabot_audio_fila_estado($clave, $audio[0]);
+        if ($estado === 'sin_texto') {
+            $pausa = wabot_audio_reintento_pausa((float)($audio[3] ?? 0));
+            if ($pausa > 0) {
+                usleep((int)($pausa * 1000000));
+                $estado = wabot_audio_fila_estado($clave, $audio[0]);
+            }
+        }
+        $ok = $estado === 'sin_texto' && wabot_audio_fila_transcribir($clave, $audio[0], $audio[1], $audio[2], 'cliente');
+        wabot_log('audio_reintento', ['tel' => $de, 'canal' => $canal, 'ok' => $ok ? 1 : 0, 'estado' => $estado]);
+        return $ok;
+    } catch (Throwable $err) {
+        wabot_log('error', ['donde' => 'audio_reintento', 'tel' => $de, 'msg' => mb_substr($err->getMessage(), 0, 200)]);
+        return false;
+    }
+}
+
+/** 10-dic: segundos que faltan para reintentar un audio que Gemini no leyó en $fallo (15 s después; las pruebas la ajustan). */
+function wabot_audio_reintento_pausa($fallo, $ahora = null) {
+    $base = isset($GLOBALS['WABOT_TEST_AUDIO_PAUSA_SEG']) ? (float)$GLOBALS['WABOT_TEST_AUDIO_PAUSA_SEG']
+          : (empty($GLOBALS['WABOT_TEST_SIN_RED']) ? 15.0 : 0.0);
+    return max(0.0, min($base, $base - (($ahora ?? microtime(true)) - (float)$fallo)));
+}
+
+/** 10-dic: ¿la línea de ese audio ya está en la charla? 'sin_texto' («[audio]»), 'con_texto' o 'falta_anotar'. */
+function wabot_audio_fila_estado($clave, $archivo) {
+    $conv = wabot_conv_load($clave);
+    foreach (array_reverse((array)($conv['transcript'] ?? [])) as $fila) {
+        if ((string)($fila['media']['archivo'] ?? '') !== (string)$archivo) continue;
+        return trim((string)($fila['t'] ?? '')) === '[audio]' ? 'sin_texto' : 'con_texto';
+    }
+    return 'falta_anotar';
 }
 
 function wabot_procesar_entrante_reintento($clave, $de, $canal, $cfg, $id) {
@@ -591,7 +737,7 @@ function wabot_procesar_entrante_reintento($clave, $de, $canal, $cfg, $id) {
      * hasta el próximo mensaje del cliente, que veía contestado lo anterior y
      * no lo último (auditoría 9-sep). */
     do {
-        $tanda = wabot_cola_drenar($clave);
+        $tanda = wabot_cola_ordenar(wabot_cola_drenar($clave));   // 10-dic: en el orden en que llegó
         if (!$tanda) return;
         $conv = wabot_conv_load($clave);
         wabot_conv_identidad_entrante($conv, $clave, $de, $canal);
@@ -611,6 +757,28 @@ function wabot_procesar_entrante_reintento($clave, $de, $canal, $cfg, $id) {
         }
         if ($usables) wabot_oferta_diseno_reabrir($conv, implode("\n", $usables));
         $activo = !empty($cfg['activo']) && empty($conv['bot_off']) && empty($conv['control_manual']) && time() >= (int)$conv['pausado_hasta'];
+        /* 10-dic: Pablo escribiendo posterga, como en el camino principal; si no, lo que estaba en
+         * espera va con este turno. Con el bot apagado en el chat (contestó Pablo) ya no espera nada. */
+        $pablo = $activo ? wabot_pablo_ocupa($clave, $conv) : '';
+        $deMediaR = false;
+        $ultimoIdR = '';
+        foreach ($tanda as $item) {
+            if (!empty($item['media'])) $deMediaR = true;
+            if ((string)($item['id'] ?? '') !== '') $ultimoIdR = (string)$item['id'];
+        }
+        if ($pablo === 'escribiendo' && ($usables || wabot_solo_bienvenida($cfg) || !empty($conv['bot_postergado']))) {
+            wabot_turno_postergar($conv, $clave, $usables, $deMediaR, $ultimoIdR);
+            wabot_conv_save($conv);
+            wabot_log('bot_posterga', ['tel' => $de, 'canal' => $canal, 'mensajes' => count($tanda), 'rescate' => 1]);
+            continue;
+        }
+        if (!$activo && !empty($conv['bot_postergado'])) wabot_turno_postergado_quitar($conv, $clave);
+        if ($activo && $pablo === '') {
+            $enEspera = wabot_turno_postergado_tomar($conv, $clave);
+            if ($enEspera && time() - (int)($enEspera['desde'] ?? 0) <= WABOT_POSTERGADO_MAX_SEG) {
+                $usables = array_merge(array_map('strval', (array)($enEspera['usables'] ?? [])), $usables);
+            }
+        }
         if ($activo && !$usables && wabot_solo_bienvenida($cfg)) $usables = [''];
         if ($activo && !$usables && wabot_prediseno_material_sin_texto($conv, $cfg)) $activo = false;
         if ($activo && !$usables && !empty($cfg['postprecio_activo']) && !empty($conv['precio_dado'])) {
@@ -620,29 +788,105 @@ function wabot_procesar_entrante_reintento($clave, $de, $canal, $cfg, $id) {
             wabot_conv_save($conv);
             continue;
         }
+        // 10-dic: con «Frenar» o su eco en camino, tampoco contesta el rescate: queda para Pablo.
+        if ($pablo !== '') {
+            if (!empty($conv['bot_postergado'])) wabot_turno_postergado_quitar($conv, $clave);
+            wabot_turno_ceder($conv, $clave, $pablo);
+            wabot_conv_save($conv);
+            wabot_log('bot_cede', ['tel' => $de, 'canal' => $canal, 'motivo' => $pablo, 'enviados' => 0, 'rescate' => 1]);
+            continue;
+        }
         // Mismo pipeline que el camino principal: este rescate de la cola aplicaba
         // un solo filtro de los cuatro, así que un mensaje rescatado salía sin la
         // aclaración de que la demo es gratis y sin anti-repetición.
         $convAntes = $conv;
+        wabot_turno_estado_poner($clave, 'pensando');
         $respuestas = wabot_salida_preparar(wabot_responder(implode("\n", $usables), $conv, $cfg), $conv, $cfg);
         $enviadosR = [];
         $faltaronR = [];
-        foreach ($respuestas as $mensaje) {
+        $cedioR = '';
+        foreach ($respuestas as $i => $mensaje) {
             $crudo = (string)$mensaje;
             $mensaje = wabot_personalizar($mensaje, $conv);
             wabot_escribiendo($conv, $id);
-            if (!wabot_cola_tiene($clave) && wabot_respuesta_enviar($conv, $mensaje)) $enviadosR[] = $mensaje; else $faltaronR[] = $crudo;
+            wabot_turno_estado_poner($clave, 'enviando', ['proximo' => wabot_respuesta_texto_transcript((string)$mensaje), 'n' => $i + 1, 'de' => count($respuestas), 'sale_ts' => time()]);
+            if ($cedioR === '') $cedioR = wabot_pablo_ocupa($clave, $conv);
+            if ($cedioR === '' && !wabot_cola_tiene($clave) && wabot_respuesta_enviar($conv, $mensaje)) $enviadosR[] = $mensaje; else $faltaronR[] = $crudo;
+        }
+        // 10-dic: Pablo empezó a escribir antes de que saliera nada: todo queda en espera (como el camino principal).
+        if ($cedioR === 'escribiendo' && !$enviadosR) {
+            $conv = $convAntes;
+            wabot_turno_postergar($conv, $clave, $usables, $deMediaR, $ultimoIdR);
+            wabot_conv_save($conv);
+            wabot_log('bot_posterga', ['tel' => $de, 'canal' => $canal, 'mensajes' => count($tanda), 'rescate' => 1, 'pensado' => 1]);
+            continue;
         }
         if ($faltaronR && function_exists('wabot_comercial_deshacer_no_enviados')) {
-            wabot_comercial_deshacer_no_enviados($conv, $convAntes, $enviadosR, $faltaronR, $cfg, 'fallo');
+            // 10-dic: lo que no salió porque Pablo tomó la palabra no es un envío fallido.
+            wabot_comercial_deshacer_no_enviados($conv, $convAntes, $enviadosR, $faltaronR, $cfg, $cedioR !== '' ? 'descartado' : 'fallo');
+        }
+        if ($cedioR !== '') {
+            if ($cedioR !== 'escribiendo') wabot_turno_ceder($conv, $clave, $cedioR);
+            wabot_log('bot_cede', ['tel' => $de, 'canal' => $canal, 'motivo' => $cedioR, 'enviados' => count($enviadosR), 'rescate' => 1]);
         }
         wabot_conv_save($conv);
     } while (wabot_cola_tiene($clave));
 }
 
+/**
+ * Pablo contestó a mano fuera del panel: desde Instagram o desde el WhatsApp del celular en
+ * coexistencia (llega el eco de su mensaje). Una sola función para los dos ecos (10-dic).
+ *
+ * El eco tiene que esperar el candado de la charla para anotarse, y mientras tanto el turno del bot
+ * podía mandar lo que tenía preparado encima de Pablo: la charla de disco todavía no decía nada.
+ * Ahora, antes de esperar, deja la marca 'eco' (turno.php) y el turno la ve antes de su próximo
+ * mensaje. Con el candado, el eco se anota y Pablo toma el chat; si era un mensaje del bot (mismo
+ * texto), no. Devuelve true si quedó anotado como mensaje de Pablo.
+ */
+function wabot_eco_humano($clave, $canal, $para, $textoEco, $id, $cita, $cfg, $intentos = 60) {
+    $marca = new WabotMarcaTemporal(wabot_eco_marcable($canal, $textoEco) ? wabot_pablo_eco_marcar($clave, $textoEco, (string)$id) : '');
+    // Se ESPERA hasta un minuto: si Pablo contesta mientras el bot piensa, descartar el eco dejaba
+    // al bot sin pausar y contestando encima de él (auditoría 9-sep). Ya se respondió 200 a Meta.
+    $lockEco = wabot_lock_tomar_esperando($clave, $intentos, 1000000);
+    if (!$lockEco) return false;
+    try {
+        /* Revisión 10-dic: mientras este eco esperaba, el turno pudo registrar el id de lo que mandó
+         * (Instagram manda el eco antes de que termine el envío). Se mira de nuevo con el candado. */
+        if ($canal === 'instagram' && (string)$id !== '' && wabot_salida_es_bot((string)$id)) return false;
+        $conv = wabot_conv_load($clave);
+        // Si el texto es uno que el bot acaba de mandar, el eco es propio (ver wabot_eco_es_propio()).
+        if (wabot_eco_es_propio($conv, $textoEco)) {
+            if ($canal === 'instagram') wabot_salida_bot_marcar($id);
+            return false;
+        }
+        wabot_conv_identidad_entrante($conv, $clave, (string)$para, $canal);
+        wabot_conv_tomar_control($conv);
+        wabot_conv_transcript($conv, 'humano', $textoEco, null, ['id' => (string)$id, 'cita' => (string)$cita]);
+        // Un precio que le pasó Pablo desde el celular queda como el de la charla (2-nov, comercial.php).
+        if ($canal === 'whatsapp' && function_exists('wabot_comercial_cotizacion_de_pablo')) wabot_comercial_cotizacion_de_pablo($conv, $textoEco);
+        wabot_conv_save($conv);
+        wabot_log('control_humano', ['tel' => $para, 'canal' => $canal]);
+        return true;
+    } finally {
+        wabot_lock_soltar($lockEco);
+        $marca->soltar();
+    }
+}
+
+/**
+ * ¿El eco puede frenar al turno en marcha antes de tener el candado? (revisión 10-dic) No el de
+ * Instagram sin texto: la imagen de precios que manda el bot llega como «[mensaje]», no coincide con
+ * ningún renglón del bot y cortaba su propio turno. Igual se anota después, con el candado.
+ */
+function wabot_eco_marcable($canal, $textoEco) {
+    return !($canal === 'instagram' && trim((string)$textoEco) === '[mensaje]');
+}
+
 /** Baja la media por donde corresponda: WhatsApp en dos pasos, Instagram directo. */
 function wabot_bajar_media($canal, $media) {
     if (empty($media['ref'])) return null;
+    // 10-dic: las pruebas simulan la bajada (un audio que llega, sin ir a Meta).
+    if (isset($GLOBALS['WABOT_TEST_BAJAR_MEDIA'])) return call_user_func($GLOBALS['WABOT_TEST_BAJAR_MEDIA'], $canal, $media);
     return $canal === 'instagram'
         ? wabot_ig_media_bajar($media['ref'])
         : wabot_wa_media_bajar($media['ref']);
@@ -682,31 +926,9 @@ if (($payload['object'] ?? '') === 'instagram') {
 
                 // El candado es el mismo que toma el envío: sin esto el eco podía
                 // pisar la conversación mientras el bot todavía estaba mandando
-                // la tanda de respuestas. Se ESPERA hasta un minuto: si Pablo
-                // contesta desde la app mientras el bot piensa (los 20 s de
-                // espera más Gemini), descartar el eco dejaba al bot sin pausar
-                // y contestando encima de él (auditoría 9-sep). Ya se respondió
-                // 200 a Meta, así que esperar acá no cuesta nada. Si el eco era
-                // del bot, wabot_eco_es_propio() lo reconoce por el texto.
-                $lockEco = wabot_lock_tomar_esperando($clave, 60, 1000000);
-                if (!$lockEco) continue;
-                try {
-                    $conv = wabot_conv_load($clave);
-                    // Segundo filtro: si el texto es uno que el bot acaba de mandar,
-                    // el eco es propio aunque el mid no coincida con el id enviado.
-                    if (wabot_eco_es_propio($conv, $textoEco)) {
-                        wabot_salida_bot_marcar($id);
-                        continue;
-                    }
-                    wabot_conv_identidad_entrante($conv, $clave, $para, 'instagram');
-                    wabot_conv_tomar_control($conv);
-                    wabot_conv_transcript($conv, 'humano', $textoEco, null,
-                        ['id' => $id, 'cita' => (string)($ev['message']['reply_to']['mid'] ?? '')]);
-                    wabot_conv_save($conv);
-                    wabot_log('control_humano', ['tel' => $para, 'canal' => 'instagram']);
-                } finally {
-                    wabot_lock_soltar($lockEco);
-                }
+                // la tanda de respuestas. La espera, la marca para el turno en
+                // marcha (10-dic) y el filtro del eco propio: wabot_eco_humano().
+                wabot_eco_humano($clave, 'instagram', $para, $textoEco, $id, (string)($ev['message']['reply_to']['mid'] ?? ''), $cfg);
                 continue;
             }
             // Nuestra propia cuenta como emisor: mismo caso.
@@ -752,23 +974,10 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 // Mismo guard que en Instagram: el eco de un mensaje que mandó el
                 // bot no puede pausar al bot. Ver wabot_eco_es_propio(). Y misma
                 // espera: la respuesta de Pablo desde el celular no se descarta
-                // porque el bot tenga el candado (auditoría 9-sep).
-                $lockEco = wabot_lock_tomar_esperando($clave, 60, 1000000);
-                if (!$lockEco) continue;
-                try {
-                    $conv = wabot_conv_load($clave);
-                    if (wabot_eco_es_propio($conv, $textoEco)) continue;
-                    wabot_conv_identidad_entrante($conv, $clave, (string)$para, 'whatsapp');
-                    wabot_conv_tomar_control($conv);
-                    wabot_conv_transcript($conv, 'humano', $textoEco, null,
-                        ['id' => (string)($eco['id'] ?? ''), 'cita' => (string)($eco['context']['id'] ?? '')]);
-                    // Un precio que le pasó Pablo desde el celular queda como el de la charla (2-nov, comercial.php).
-                    if (function_exists('wabot_comercial_cotizacion_de_pablo')) wabot_comercial_cotizacion_de_pablo($conv, $textoEco);
-                    wabot_conv_save($conv);
-                    wabot_log('control_humano', ['tel' => $para, 'canal' => 'whatsapp']);
-                } finally {
-                    wabot_lock_soltar($lockEco);
-                }
+                // porque el bot tenga el candado (auditoría 9-sep). Mientras
+                // espera, el turno del bot en marcha ya no manda lo que tenía
+                // preparado (10-dic, wabot_eco_humano).
+                wabot_eco_humano($clave, 'whatsapp', (string)$para, $textoEco, (string)($eco['id'] ?? ''), (string)($eco['context']['id'] ?? ''), $cfg);
             }
             continue;
         }

@@ -156,6 +156,44 @@ Hola {{1}}, te aviso que Mercado Pago no pudo cobrar la cuota mensual de la web 
 
 Ejemplos: `Juan`, `Panadería Sol`, `$20.000`.
 
+## Sin «¿» ni «¡» (10 y 11-dic)
+
+Pablo: nunca «¿» ni «¡» en los textos para clientes. Cinco plantillas aprobadas los
+tenían (dos el 10-dic; el «¡Gracias!» de otras tres, el 11-dic) y una plantilla de Meta no se edita: van
+nuevas, `*_v2`, con el mismo texto sin los signos de apertura. Se crearon por la API el 10 y el 11-dic (`wabot/plantillas-sin-signos.php`,
+modos `ver`, `crear` y `estado`). Hasta que Meta aprueba cada una sigue la de antes
+(`WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS` en `lib.php`); el cron de `seguimiento.php`
+pregunta cada media hora, deja la marca `data/migrated/sin-signos-aprobadas.json`
+(clave → categoría que le dio Meta) y le avisa a Pablo. Cada una pasa sola apenas
+la aprueban.
+
+| Clave en el bot | Antes (aprobada) | Nueva | Id | Categoría pedida | Variables |
+|---|---|---|---|---|---|
+| `plantillas.aviso_pago_48h` | `pago_pendiente_semana_datos` | `pago_pendiente_semana_datos_v2` | 2603656250116684 | Utilidad | {{1}} nombre, {{2}} negocio, {{3}} monto |
+| `plantillas.suscripcion_cancelada` | `suscripcion_baja_consulta` (Meta la aprobó como Marketing) | `suscripcion_baja_consulta_v2` | 1665548852015726 | Utilidad; Meta la aprobó como Marketing (11-dic) | {{1}} nombre, {{2}} negocio, {{3}} activo hasta (dd/mm/aaaa) |
+| `plantillas.renovacion_por_fuera` | `renovacion_plan_mensual_datos` | `renovacion_plan_mensual_datos_v2` | 1348532597356689 | Utilidad | {{1}} nombre, {{2}} negocio, {{3}} monto |
+| `plantillas.recordatorio_pago_pendiente` | `pago_pendiente_recordatorio_link` | `pago_pendiente_recordatorio_link_v2` (con el mismo botón «Pagar con Mercado Pago») | 1648789239475746 | Utilidad | {{1}} nombre, {{2}} negocio, {{3}} monto, {{4}} fecha; botón {{1}} pago |
+| `plantillas.pago_recibido` | `pago_recibido_plan_mensual` | `pago_recibido_plan_mensual_v2` | 1535108235135346 | Utilidad | {{1}} nombre, {{2}} monto, {{3}} negocio, {{4}} fecha |
+
+Las dos del 10-dic, aprobadas el 11-dic (la de la suscripción, como Marketing). Las tres del
+11-dic: el texto es el de siempre con «Gracias!» en vez de «¡Gracias!» (textos.php).
+
+```
+Hola {{1}}, cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {{2}} ({{3}}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir a estos datos en los próximos 7 días así la web sigue en línea sin cortes:
+
+Alias: gokywebs
+CVU: 0000003100053462800156
+Nombre: Pablo Travi
+
+Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. Gracias!
+```
+
+```
+Hola {{1}}, vimos que se dio de baja la suscripción de Mercado Pago de la web de {{2}}. El servicio sigue activo hasta el {{3}}. Querés seguir con el servicio pagándolo por otro medio, como transferencia, o preferís darlo de baja? Contanos por este chat y lo dejamos resuelto.
+```
+
+Ejemplos: `Juan`, `Panadería Sol`, `$25.000` / `15/12/2026`.
+
 ## El texto en el chat del panel
 
 Meta no devuelve el cuerpo de la plantilla al mandarla: lo que queda escrito en

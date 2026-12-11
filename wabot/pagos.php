@@ -810,7 +810,10 @@ function wabot_pago_confirmar(&$conv, array $pago, $modalidad, $cfg, array $deps
     // Meta: la compra, si el chat vino de un anuncio.
     $resultado['capi'] = function_exists('wabot_capi_compra') ? wabot_capi_compra($conv, $conv['pago_monto'], $cfg) : 'sin_funcion';
 
-    if (!empty($conv['humano_pedido_ts']) || wabot_cola_tiene(wabot_conversation_key($conv))) {
+    /* 10-dic (Pablo: «si dice llamame no le voy a contestar, quién se cree que soy su empleado?»): que haya pedido
+     * una persona ya no frena el «recibido» del pago. Solo un mensaje suyo sin procesar (cola), o el onboarding
+     * (es una charla para pedirle datos, y onboarding.php sigue esperando a Pablo en ese caso). */
+    if (wabot_cola_tiene(wabot_conversation_key($conv)) || ($onboarding && !empty($conv['humano_pedido_ts']))) {
         $conv['handoff_pendiente'] = true;
         $conv['pago_recibido_omitido'] = 'chat_pendiente';
     } elseif ($onboarding) {
@@ -895,7 +898,8 @@ function wabot_pago_recibido_enviar(&$conv, $cfg, $ahora, array $deps = []) {
         return [];
     }
     $enviar = $deps['enviar'] ?? function (&$c, $t) { return wabot_enviar($c, $t); };
-    if (!empty($conv['humano_pedido_ts']) || wabot_cola_tiene(wabot_conversation_key($conv))) {
+    // 10-dic: el pedido de una persona (humano_pedido_ts) no frena el «recibido» del pago; un mensaje sin procesar sí.
+    if (wabot_cola_tiene(wabot_conversation_key($conv))) {
         $conv['pago_recibido_omitido'] = 'chat_pendiente';
         $conv['handoff_pendiente'] = true;
         return [];

@@ -915,7 +915,7 @@ caso('sin montos, porque todavía no cotizó', strpos($r[0], '$') === false);
 caso('la aceptación del primer diseño queda a cargo del cliente',
     str_contains($r[0], 'Si te gusta, arrancamos'));
 caso('el plazo del desarrollo final es de unos siete días',
-    str_contains($r[0], 'en unos 7 días queda lista'));
+    str_contains($r[0], 'en menos de 7 días queda lista'));
 caso('contestando "cómo trabajan" no pregunta si quiere la demo: eso es del turno del precio',
     stripos($r[0], 'Querés que preparemos') === false);
 caso('NO dice ningún monto', strpos($r[0], '$') === false);

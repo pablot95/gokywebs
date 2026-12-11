@@ -15,9 +15,12 @@
  * - Mensual (6-oct; del 5 al 6-oct fue $22.000 / $32.000): $20.000 sitio profesional; $30.000 resto.
  *   Mercado Pago: mpago.la/1pfejMG (sitio) y el plan 36a67a7e… de MP (resto). Sin pago inicial adicional.
  * - Anual (24-oct, Pablo: "solo aumenta de 190 a 210": la tienda, cursos e inmobiliaria pasan a $210.000 y el sitio profesional sigue en $140.000; a los que ya se les pasó precio les queda el congelado. Antes, 9-oct a la noche: "anual los bajamos, a como estaban antes"; a la mañana del 9-oct había subido a $160.000 / $240.000, del 7 al 9-oct fue $120.000 / $190.000, del 3 al 7-oct $140.000 / $220.000): $140.000 sitio profesional; $210.000 resto. Seña de $60.000,
- *   saldo al entregar y renovación anual desde la seña.
- * - Pago único (antes $190.000 / $290.000): $220.000 sitio profesional; $330.000 resto. Misma seña,
+ *   saldo al entregar y renovación anual desde la seña. 3-nov: el resto vuelve a $190.000 (ver `tipos`).
+ * - Pago único (antes $190.000 / $290.000; el del sitio, $220.000 hasta el 26-oct): $240.000 sitio
+ *   profesional; $330.000 resto. Seña propia (tipos[].sena_unico: $80.000 / $100.000, desde el 1-nov),
  *   saldo al entregar; hosting y dominio incluidos el primer año.
+ * - Plazo de la web (Pablo, 10-dic): siempre «menos de 7 días».
+ * - Dominio .com (Pablo, 10-dic): un adicional de $15.000 y, al año, una renovación adicional de $40.000.
  * - Mensual/anual incluyen mantenimiento y un cambio al mes. El mantenimiento
  *   del pago único se contrata aparte por tipos[].mantenimiento.
  * - Las 3 incluyen la web completa: desarrollo, adaptada a celulares, panel
@@ -61,6 +64,10 @@
  */
 
 function wabot_textos_default() {
+    // La seña no se devuelve (Pablo, 15-sep): el texto de siempre y, desde el 10-dic, también una
+    // respuesta oficial (info.devolucion), así el flujo comercial la puede pedir. Uno solo para los dos.
+    $devolucion = 'La seña no se devuelve: por eso primero te armamos un primer diseño sin cargo, así lo ves antes de pagar nada. Y una vez que arrancamos, si el diseño no te convence lo rehacemos hasta dos veces; ya elegido, tenés tres rondas para ajustar el resto.';
+    $devolucionB = 'El pago inicial no se devuelve: por eso primero te armamos un primer diseño sin cargo, así lo ves antes de pagar nada. Y una vez que arrancamos, si el diseño no te convence lo rehacemos hasta dos veces; ya elegido, tenés tres rondas para ajustar el resto.';
     return [
     'aclarar_objetivo' => 'Para orientarte bien, confirmame qué parte querés resolver primero con la web: presentar tus servicios, recibir consultas o vender y cobrar online?',
     'activo' => true,
@@ -132,7 +139,7 @@ function wabot_textos_default() {
     'descuento' => 'No manejamos descuentos: el valor es el mismo por transferencia o con tarjeta.',
     // La seña no se devuelve (Pablo, 15-sep): la del plan anual y la del pago
     // único. El turno queda marcado para el desarrollador.
-    'devolucion' => 'La seña no se devuelve: por eso primero te armamos un primer diseño sin cargo, así lo ves antes de pagar nada. Y una vez que arrancamos, si el diseño no te convence lo rehacemos hasta dos veces; ya elegido, tenés tres rondas para ajustar el resto.',
+    'devolucion' => $devolucion,
     /* La versión larga de las 3 modalidades, con lo que incluye cada una. Desde
      * el 29-sep ya no sale en el turno del precio (ahí va `precio_modalidades`
      * y los links a cada página): sale cuando el cliente vuelve a pedir el
@@ -203,9 +210,10 @@ function wabot_textos_default() {
     'hosting_renovacion' => 'Con el plan mensual o el anual no hay renovación aparte: el hosting, el dominio, el mantenimiento y el soporte van incluidos mientras el plan esté activo.',
     'imagenes_pedido_generico' => 'el logo y 3 o 4 fotos de tu negocio',
     'info' => [
-        'proceso' => 'Te pasamos el valor y, si te interesa, te armamos sin cargo un primer diseño de tu web. Si te gusta, arrancamos y en unos 7 días queda lista.',
+        // Plazo de la web (Pablo, 10-dic): «Tiene que decir siempre menos de 7 días» (antes: «unos 7 días»).
+        'proceso' => 'Te pasamos el valor y, si te interesa, te armamos sin cargo un primer diseño de tu web. Si te gusta, arrancamos y en menos de 7 días queda lista.',
         'pago' => 'Hay 2 modalidades: mensual de {mensualidad} por mes, por Mercado Pago y sin permanencia, o anual de {precio}, que arranca con una seña y el resto va al entregar.',
-        'plazos' => "La web queda lista en unos 7 días desde que arrancamos con el plan y nos pasás el contenido.",
+        'plazos' => "La web queda lista en menos de 7 días desde que arrancamos con el plan y nos pasás el contenido.",
         'hosting' => 'Sí, el hosting y el dominio .com.ar van incluidos y nos ocupamos nosotros.',
         'mantenimiento' => 'El mantenimiento es lo que mantiene la web funcionando: actualizaciones, seguridad, arreglos, soporte y un cambio por mes. Va incluido en el plan mensual y en el anual.',
         // Menos de 30 productos: la carga la hacemos nosotros (Pablo, 1-nov).
@@ -307,7 +315,8 @@ function wabot_textos_default() {
         'pixel' => 'Sí, se puede conectar el pixel de Meta y Google Analytics.',
         'confianza' => 'Te entiendo. En gokywebs.com/portfolio podés ver webs que entregamos a negocios reales, y la muestra la ves antes de pagar nada.',
         'rangos' => 'Con gusto te paso los valores. Te consulto, a qué te dedicás o qué vendés? Así te digo cuál te corresponde.',
-        // 12-nov (Pablo): «no avisa que el primer pago tiene un valor extra de $15.000».
+        // 12-nov (Pablo): «no avisa que el primer pago tiene un valor extra de $15.000». Confirmado el 10-dic:
+        // «.com es un adicional de $15.000 y al año renovación adicional de $40.000».
         'dominio_com' => 'Sí, se puede. El dominio que viene incluido es .com.ar; si preferís un .com, el primer pago tiene un adicional de $15.000 y después una renovación adicional de $40.000 por año.',
         'que_incluye_sin_productos' => 'Con el mensual o el anual está todo incluido: la web a medida, hosting, dominio, mantenimiento, soporte, un cambio por mes y tu panel para editarla.',
         // La informativa de $20.000, sin panel (9-oct, noche).
@@ -333,7 +342,13 @@ function wabot_textos_default() {
         'mensual' => 'El mensual se paga todos los meses por Mercado Pago y no tiene permanencia: la web queda activa mientras lo mantengas.',
         // Pablo, 10-nov: «se actualiza al año pero no hace falta decirlo, solo si preguntan». Antes iba pegado al final de `mensual`.
         'actualizacion_precio' => 'El valor se actualiza una vez al año.',
-        'cuotas' => 'Sí, se puede pagar con tarjeta: el mensual se paga por Mercado Pago con cualquier tarjeta.',
+        /* 10-dic (Pablo: «arreglalo!», las preguntas frecuentes sin respuesta oficial): antes decía solo
+         * «el mensual se paga por Mercado Pago con cualquier tarjeta» a quien preguntaba por cuotas. Lo de
+         * las cuotas es lo que ya dicen sus mensajes del 26-sep (respuestas rápidas «Arranque y pagos»),
+         * los términos y las páginas pago/unico*: el pago único, en cuotas con intereses; el anual, por
+         * transferencia o con tarjeta; el mensual, suscripción de Mercado Pago. Cuotas sin interés → Pablo.
+         * 11-dic (Pablo): el mensual también por transferencia, si la pide («solo lo sacamos del enlace»). */
+        'cuotas' => 'Sí, el pago único se puede pagar en cuotas con intereses, con tarjeta. El anual se paga por transferencia o con tarjeta, y el mensual con la suscripción de Mercado Pago o por transferencia.',
         // Pablo, 9-oct (noche): se transfiere con el primer pago.
         'dominio_a_nombre' => 'Sí, el dominio puede quedar a tu nombre: te lo transferimos con el primer pago.',
         // Pablo, 10-nov: «que se puede usar ese, pero el precio no cambia (no aclarar lo del precio, solo si pregunta)».
@@ -345,7 +360,7 @@ function wabot_textos_default() {
         'demo_gratis' => 'No tiene costo ni compromiso: es un primer diseño para que veas cómo quedaría tu web antes de decidir.',
         // "Cuánto tarda la demo?" (1-nov, charla en vivo): sin esta respuesta GPT la pasaba a Pablo y
         // el chat quedaba en control manual para siempre. Plazo de Pablo: "La entregamos en menos de 24 hs".
-        'demo_tiempo' => 'La demo la entregamos en menos de 24 hs desde que nos pasás los datos, sin costo ni compromiso. Si después avanzamos, la web completa queda lista en unos 7 días.',
+        'demo_tiempo' => 'La demo la entregamos en menos de 24 hs desde que nos pasás los datos, sin costo ni compromiso. Si después avanzamos, la web completa queda lista en menos de 7 días.',
         'alternativas' => 'Son alternativas, elegís una sola: no se suman. Las dos incluyen el mantenimiento.',
         'plataformas' => 'No usamos Tiendanube, Shopify ni WordPress: te hacemos tu propia web a medida, con funciones parecidas (panel, carrito, Mercado Pago), y la armamos nosotros.',
         'recomendar_plan' => 'Si querés arrancar con poca inversión, el mensual; si preferís pagar una vez por año, el anual, que sale menos que doce meses.',
@@ -359,7 +374,8 @@ function wabot_textos_default() {
         'cambios_extra' => 'Sí: sumando $10.000 por mes tenés 3 cambios por mes. En el plan anual son $60.000 más por año.',
         'traspaso' => 'El traspaso no tiene costo: cuando se cumple el plazo de tu plan, el código pasa a tu nombre sin pagar nada extra. Después podés seguir con el mantenimiento y la renovación del hosting y el dominio por {mantenimiento_mes}.',
         'pasar_pago_unico' => 'Sí, cuando quieras podés pasarte al pago único{precio_web_propia}. Lo que ya pagaste del plan no se descuenta.',
-        'medios_pago' => 'El anual lo podés pagar por transferencia, con tarjeta o por Mercado Pago. El mensual es una suscripción de Mercado Pago, con cualquier tarjeta.',
+        // 11-dic (Pablo: «si pide transferencia, sí se hace por transferencia; solo lo sacamos del enlace»).
+        'medios_pago' => 'El anual lo podés pagar por transferencia, con tarjeta o por Mercado Pago. El mensual es una suscripción de Mercado Pago, con cualquier tarjeta, o por transferencia.',
         'videos' => 'Sí, se pueden poner videos en la web.',
         // 2-dic (Pablo, a la florería de Lolo, que también preguntaba por la fecha): antes solo las franjas horarias.
         'horarios_entrega' => 'Sí, podemos incluir la elección de fecha y franja horaria de entrega, según los días y horarios que manejes.',
@@ -369,7 +385,10 @@ function wabot_textos_default() {
         'renovacion_pago_unico' => 'El pago único incluye el primer año de hosting y dominio. Después hay que renovarlos: el hosting es el alojamiento de la web y el dominio, su dirección. El importe depende del proveedor y de los valores vigentes al renovar; hoy ronda los $70.000.',
         'zonas_envio' => 'Sí, podemos configurar zonas de envío con sus respectivos costos.',
         'pedidos_aviso' => 'Los pedidos quedan registrados en tu panel y te llegan por mail.',
-        'trasladar_web' => 'Con el pago único, la web y el código quedan en tus manos y podés trasladarla a otro proveedor. La suscripción mantiene la web activa mientras la abonás; no son cuotas para comprarla ni incluye llevarte el código al cancelar. Con la permanencia de 18 meses podrías reclamar la propiedad.',
+        /* 10-dic (Pablo): «lo de sin permanencia es que pueden cancelar cuando quieren, luego de 18 meses
+         * pueden reclamar el código de la web e irse con otro». Antes chocaba «permanencia de 18 meses»
+         * con el mensual «sin permanencia», y pasaba los 260 caracteres. */
+        'trasladar_web' => 'Con el pago único, la web y el código quedan en tus manos y podés trasladarla a otro proveedor. El mensual no tiene permanencia: lo cancelás cuando quieras, y después de 18 meses podés reclamar el código de la web e irte con otro proveedor.',
         'logo_version' => 'La versión del logo (por ejemplo en blanco y negro) nos la tenés que pasar vos: usamos el logo tal como nos lo mandás.',
         'banners_publicidad' => 'Sí, con el plan con panel podés tener espacios de publicidad en la web y cambiar los banners vos mismo desde el panel.',
         /* Después de la demo (Pablo, 1-nov): sus respuestas de los chats del
@@ -384,6 +403,34 @@ function wabot_textos_default() {
         'comisiones_mp' => 'La comisión es la que cobra Mercado Pago. Si querés que se te acredite al instante cobra algo de 6%; si elegís plazos más largos, por ejemplo recibir la plata a 18 o 35 días, la comisión se reduce',
         'tiempo_entrega' => 'Con el primer pago arrancamos y en menos de 7 días dejamos la web terminada y publicada. Durante esos días vamos ajustando todos los detalles que quieras',
         'material_web' => 'Para empezar necesitaría tus datos reales para reemplazar lo de la demo: logo si tenés, fotos, WhatsApp, horarios, ubicación y lo que quieras agregar. No hace falta tener todo listo: con el primer pago arrancamos y me vas pasando el material cuando lo tengas',
+        /* Las preguntas frecuentes que no tenían respuesta oficial (revisión del 10-dic; Pablo: «arreglalo!»).
+         * Cada una armada SOLO con lo que ya estaba dicho; la fuente al lado. Las que no tenían dato
+         * (horario de atención, cuántas secciones o páginas, si se firma contrato) las contestó Pablo el 11-dic.
+         * - sena: tipos[].sena (anual, $60.000) y tipos[].sena_unico ($80.000 sitio / $100.000 resto, las
+         *   páginas pago/unico240 y unico330); el mensual arranca con el primer mes (términos, «No hay pago
+         *   inicial»). Si cambia sena_unico en tipos, cambiar acá también (no hay marcador {sena_unico}). */
+        'sena' => 'Con el anual arrancás con una seña de {sena} y el resto se paga al terminar la web. Con el pago único, la seña es de $80.000 en el sitio profesional y de $100.000 en el resto. El mensual no lleva seña: arrancás con el primer mes.',
+        // Pablo, 11-dic: «si pide transferencia, sí se hace por transferencia; solo lo sacamos del enlace» (las páginas
+        // pago/mensual* son solo suscripción desde el 8-dic). El día que se renueva le llegan los datos (renovacion_por_fuera).
+        'mensual_transferencia' => 'Sí, el mensual también se puede pagar por transferencia: el día que se renueva te pasamos los datos y nos mandás el comprobante por acá. Si preferís, está la suscripción de Mercado Pago, que se debita sola.',
+        // Pablo, 26-sep (respuestas rápidas «Dominio y hosting»): «contratás el mantenimiento por {mantenimiento_mes},
+        // que ya incluye esa renovación»; qué cubre el mantenimiento, de los términos.
+        'mantenimiento_pago_unico' => 'Con el pago único, el mantenimiento es opcional, por {mantenimiento_mes}, y ya incluye la renovación del hosting y el dominio, además de las actualizaciones, el arreglo de errores y el soporte.',
+        // La de siempre (Pablo, 15-sep), ahora también como respuesta oficial.
+        'devolucion' => $devolucion,
+        // Términos y condiciones (gokywebs.com/terminos): «1 cambio por mes, que puede ser un cambio grande y no solo
+        // un retoque: textos, imágenes, modificar o agregar secciones», y no incluye «rehacer el diseño desde cero».
+        'cambio_mes' => 'El cambio por mes puede ser grande y no solo un retoque: textos, imágenes, modificar una sección o sumar una nueva. Lo que no entra es rehacer el diseño de la web desde cero.',
+        // Las páginas de pago: «Todas las condiciones están en los términos y condiciones» (gokywebs.com/terminos).
+        // Pablo, 11-dic: «no se firma un contrato».
+        'condiciones' => 'No se firma un contrato: las condiciones quedan por escrito en nuestros términos y condiciones, en gokywebs.com/terminos. Ahí está qué incluye cada modalidad, cómo se paga, la baja y de quién es la web.',
+        // Términos: «o el plan anual no se renueva, la web deja de estar publicada»; la reactivación con el pago,
+        // de Pablo (30-nov, plantilla web_dada_de_baja_reactivar).
+        'no_renueva_anual' => 'Si no renovás el anual, la web deja de estar publicada, porque el hosting, el dominio y el mantenimiento salen del plan. Cuando quieras la reactivás haciendo el pago.',
+        // Pablo, 11-dic: «de 9 a 22 h, y los fines de semana también».
+        'horario_atencion' => 'Respondemos de 9 a 22 h, y los fines de semana también.',
+        // Pablo, 11-dic: la web «puede tener hasta 10» secciones.
+        'secciones' => 'La web puede tener hasta 10 secciones, según lo que necesites mostrar.',
     ],
     'leer_imagenes' => true,
     /* Atención automática posterior al precio (postprecio.php, 1-oct). El 2-oct
@@ -557,9 +604,10 @@ También podés pagar {mensual} por mes y sin permanencia mínima, o con un pago
             'pregunta_modalidad' => 'Para pasarte el link de pago, preferís el plan anual o el plan mensual?',
             'modelo_elegido' => 'Perfecto, tomamos el modelo {modelo}',
             // Pablo, 2-nov: todos los links de pago arrancan igual («Te paso el enlace donde están…»).
+            // 10-dic (Pablo: «siempre menos de 7 días»): antes «que no demora más de 7 días».
             'link_mensual' => "Te paso el enlace donde están todos los detalles del servicio y los datos para el pago\n\nUna vez realizado el pago queda activo y avanzamos con las modificaciones y el desarrollo completo: {link}",
-            'link_anual' => "Te paso el enlace donde están todos los detalles del servicio y los datos para el pago\n\nPara arrancar con todas las modificaciones son {sena} y el resto ({saldo}) se paga al finalizar la web, que no demora más de 7 días: {link}",
-            'link_unico' => "Te paso el enlace donde están todos los detalles del servicio y los datos para el pago\n\nPara arrancar con todas las modificaciones son {sena} y el resto ({saldo}) se paga al finalizar la web, que no demora más de 7 días: {link}",
+            'link_anual' => "Te paso el enlace donde están todos los detalles del servicio y los datos para el pago\n\nPara arrancar con todas las modificaciones son {sena} y el resto ({saldo}) se paga al finalizar la web, que demora menos de 7 días: {link}",
+            'link_unico' => "Te paso el enlace donde están todos los detalles del servicio y los datos para el pago\n\nPara arrancar con todas las modificaciones son {sena} y el resto ({saldo}) se paga al finalizar la web, que demora menos de 7 días: {link}",
             // Modelo B de la prueba de precios (31-oct): un solo pago inicial, sin seña ni saldo.
             'link_inicial' => "Te paso el enlace donde están todos los detalles del servicio y los datos para el pago\n\nUna vez realizado el pago queda activo y avanzamos con las modificaciones y el desarrollo completo: {link}",
             // Si no quiere Mercado Pago o pide el alias / CBU: los mismos datos que figuran en las páginas de pago/.
@@ -718,8 +766,10 @@ Una vez realizada la transferencia, mandame el comprobante por acá y arrancamos
         // sigue la guardada con el nombre de antes (wabot_config_load, WABOT_PLANTILLAS_COBRO_VIEJAS).
         // Utilidad (25-oct): el día del cobro, a los del plan mensual que pagan por
         // afuera de Mercado Pago (renovacion.php). Apagada hasta que Meta la apruebe.
+        // 11-dic (Pablo: sin «¡»): renovacion_plan_mensual_datos_v2, el mismo texto con «Gracias!». Hasta que Meta la
+        // apruebe sigue renovacion_plan_mensual_datos (lib.php, WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS).
         'renovacion_por_fuera' => [
-            'nombre' => 'renovacion_plan_mensual_datos',
+            'nombre' => 'renovacion_plan_mensual_datos_v2',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => false,
@@ -731,7 +781,7 @@ Alias: gokywebs
 CVU: 0000003100053462800156
 Nombre: Pablo Travi
 
-Después mandanos el comprobante por este chat. ¡Gracias!",
+Después mandanos el comprobante por este chat. Gracias!",
         ],
         // Utilidad (12-nov): el día siguiente al primer cobro rechazado de la suscripción
         // de Mercado Pago, uno solo por cobro (cobros-rechazados.php). Creada por la API
@@ -784,20 +834,23 @@ Después mandanos el comprobante por este chat. Cualquier duda, escribinos por a
         // 30-nov, tarde (Pablo: «7 días y que no sean 48hs si no una semana más»): pago_pendiente_una_semana
         // (id 4709080046079854), «en los próximos 7 días» (WABOT_PLAZO_AVISO_HORAS). pago_pendiente_plan_mensual
         // (2 días) salió solo a Julieta Ledesma, que tiene 48 h por pedido de Pablo.
+        // 10-dic (Pablo: nunca «¿» ni «¡» en textos para clientes): pago_pendiente_semana_datos_v2, el mismo
+        // texto sin los signos. Hasta que Meta la apruebe sigue pago_pendiente_semana_datos (lib.php,
+        // WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS; plantillas-sin-signos.php y data/migrated/sin-signos-aprobadas.json).
         'aviso_pago_48h' => [
-            'nombre' => 'pago_pendiente_semana_datos',
+            'nombre' => 'pago_pendiente_semana_datos_v2',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'monto'],
-            'texto' => "Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir a estos datos en los próximos 7 días así la web sigue en línea sin cortes:
+            'texto' => "Hola {nombre}, cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir a estos datos en los próximos 7 días así la web sigue en línea sin cortes:
 
 Alias: gokywebs
 CVU: 0000003100053462800156
 Nombre: Pablo Travi
 
-Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!",
+Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. Gracias!",
         ],
         // Utilidad (9-dic, Pablo: «quiero que 1 dia antes de que sea la fecha de dar de baja una web, el bot
         // le mande un mensaje avisándole que mañana se va a dar de baja el servicio»): 24 h antes de que a
@@ -843,8 +896,10 @@ Si pagás por transferencia, mandanos el comprobante por este chat. Y si prefer�
         ],
         // Utilidad (6-dic): 2 días después del cobro, si sigue sin pagar (prometió «ya te transfiero» o no
         // contestó). Mismo botón que la de antes. Antes de esto, el siguiente aviso salía recién a los 7 días.
+        // 11-dic (sin «¡»): pago_pendiente_recordatorio_link_v2, mismo texto y mismo botón; hasta que Meta la apruebe
+        // sigue pago_pendiente_recordatorio_link (lib.php, WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS).
         'recordatorio_pago_pendiente' => [
-            'nombre' => 'pago_pendiente_recordatorio_link',
+            'nombre' => 'pago_pendiente_recordatorio_link_v2',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => false,
@@ -859,7 +914,7 @@ Alias: gokywebs
 CVU: 0000003100053462800156
 Nombre: Pablo Travi
 
-Cualquier cosa, escribinos por acá. ¡Gracias!",
+Cualquier cosa, escribinos por acá. Gracias!",
         ],
         // Utilidad: el servicio quedó dado de baja. Sale al anotar la web en Bajas (webs-bajas.php
         // agregar), con cualquier baja (30-nov, Pablo: «aclarando que la web se puede reactivar cuando
@@ -877,25 +932,29 @@ Cualquier cosa, escribinos por acá. ¡Gracias!",
         // Utilidad (23-nov): el cliente dio de baja la suscripción de MP: ¿seguir por otro medio
         // o dar de baja el servicio?, con hasta cuándo está activo (cobros-rechazados.php). Id 1604971081317123:
         // Meta la aprobó como Marketing, no como Utilidad.
+        // 10-dic (sin «¿», como pide Pablo): suscripcion_baja_consulta_v2, pedida otra vez como Utilidad (Meta
+        // puede volver a pasarla a Marketing: la marca guarda la que le dé). Hasta que la aprueben sigue
+        // suscripcion_baja_consulta (lib.php, WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS).
         'suscripcion_cancelada' => [
-            'nombre' => 'suscripcion_baja_consulta',
+            'nombre' => 'suscripcion_baja_consulta_v2',
             'idioma' => 'es_AR',
-            'categoria' => 'MARKETING',
+            'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'negocio', 'fecha'],
-            'texto' => 'Hola {nombre}, vimos que se dio de baja la suscripción de Mercado Pago de la web de {negocio}. El servicio sigue activo hasta el {fecha}. ¿Querés seguir con el servicio pagándolo por otro medio, como transferencia, o preferís darlo de baja? Contanos por este chat y lo dejamos resuelto.',
+            'texto' => 'Hola {nombre}, vimos que se dio de baja la suscripción de Mercado Pago de la web de {negocio}. El servicio sigue activo hasta el {fecha}. Querés seguir con el servicio pagándolo por otro medio, como transferencia, o preferís darlo de baja? Contanos por este chat y lo dejamos resuelto.',
         ],
         // Utilidad (23-nov): se recibió el pago del mes, por suscripción (MP cobró la renovación,
         // cobros-rechazados.php) o por afuera (Pablo marcó «💵 Pagó», renovacion.php). Id 1193109920131896.
+        // 11-dic (sin «¡»): pago_recibido_plan_mensual_v2; hasta que Meta la apruebe sigue pago_recibido_plan_mensual.
         'pago_recibido' => [
-            'nombre' => 'pago_recibido_plan_mensual',
+            'nombre' => 'pago_recibido_plan_mensual_v2',
             'idioma' => 'es_AR',
             'categoria' => 'UTILITY',
             'activa' => true,
             'automatico' => true,
             'params' => ['nombre', 'monto', 'negocio', 'fecha'],
-            'texto' => 'Hola {nombre}, recibimos tu pago de {monto} del plan mensual de la web de {negocio}. El servicio queda al día hasta el {fecha}. ¡Gracias! Cualquier cosa que necesites, escribinos por acá.',
+            'texto' => 'Hola {nombre}, recibimos tu pago de {monto} del plan mensual de la web de {negocio}. El servicio queda al día hasta el {fecha}. Gracias! Cualquier cosa que necesites, escribinos por acá.',
         ],
         // Utilidad (29-oct, "hacer visible lo invisible"): desde el día 1, a cada
         // cliente con mantenimiento, el resumen del mes anterior de su web (webs.php).
@@ -1125,6 +1184,7 @@ Cualquier cosa, escribinos por acá. ¡Gracias!",
                     'plan_es_servicio' => 'Entonces te conviene el pago único{precio_web_propia}: pagás la web una sola vez. Incluye el primer año de hosting y dominio; el mantenimiento es aparte y opcional.',
                     'un_solo_pago' => 'Sí: con el pago único{precio_web_propia}, pagás la web una sola vez. Incluye el primer año de hosting y dominio; después se renuevan, y el mantenimiento es aparte y opcional.',
                     'recomendar_plan' => 'Si querés arrancar con poca inversión, la suscripción mensual; si preferís pagar una vez por año, la anual, que sale menos que doce meses; y si querés pagar la web una sola vez, el pago único.',
+                    // 11-dic (Pablo): el mensual también por transferencia si la pide; solo se sacó del enlace de pago.
                     'medios_pago' => 'El pago único y el anual los podés pagar por transferencia, con tarjeta o por Mercado Pago. El mensual es una suscripción de Mercado Pago, con cualquier tarjeta, o por transferencia.',
                 ],
                 'pago_antes_o_despues' => 'El primer diseño es sin cargo: lo ves antes de decidir. Si después querés avanzar, elegís el pago único o la suscripción y arrancamos.',
@@ -1195,10 +1255,11 @@ Cualquier cosa, escribinos por acá. ¡Gracias!",
                     // El de después de la demo con la titularidad del modelo B (mes 12, no 18); los 15 días de espera son los mismos (Pablo, 1-nov).
                     'dejo_de_pagar' => 'Si cancelás la mensualidad, la web deja de estar publicada al terminar el período pagado. Si un mes te atrasás, te esperamos hasta 15 días y la fecha de renovación se mantiene. A partir del mes 12 podés pedir la titularidad del código.',
                     'suspension' => 'Si la mensualidad queda sin pagar, la web se suspende hasta que se regularice. Con el pago inicial no estás comprando la web: hasta el mes 12 el código, el dominio y el servidor son de Gokywebs.',
+                    'devolucion' => $devolucionB,
                 ],
                 'cambios_plan' => 'La mensualidad incluye un cambio por mes en la web.',
                 'hosting_renovacion' => 'No hay renovación aparte: el hosting, el dominio, el mantenimiento y el soporte van incluidos en la mensualidad.',
-                'devolucion' => 'El pago inicial no se devuelve: por eso primero te armamos un primer diseño sin cargo, así lo ves antes de pagar nada. Y una vez que arrancamos, si el diseño no te convence lo rehacemos hasta dos veces; ya elegido, tenés tres rondas para ajustar el resto.',
+                'devolucion' => $devolucionB,
                 'pago_antes_o_despues' => 'El primer diseño es sin cargo: lo ves antes de decidir. Si después querés avanzar, hacés el pago inicial y arrancamos.',
                 'plataformas' => "No la armamos sobre Tiendanube, Shopify o Wix: hacemos tu propia web, a medida. La mensualidad funciona igual que allá: es lo que mantiene la web online.\nLa diferencia es que allá la armás vos, con una plantilla, y acá te la hacemos nosotros: te queda un panel para editar los textos y las imágenes (y en la tienda, cargar tus productos) cuando quieras, y nos ocupamos del hosting, el dominio, el soporte y el mantenimiento técnico.",
                 'respuesta_plan_obligatorio' => 'Sí: la web se contrata con el pago inicial y la mensualidad, que es lo que la mantiene online. Si preferís no tener mensualidad, está el pago único, que pagás una sola vez.',

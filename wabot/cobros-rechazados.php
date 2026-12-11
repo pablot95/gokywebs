@@ -62,8 +62,16 @@ const WABOT_COBRO_RECH_CANCELADA_DIAS = 3;
 // Cada cuánto se rehace la auditoría de vínculos cruzados aunque la lista no haya cambiado.
 const WABOT_COBRO_RECH_CRUZADOS_HORAS = 6;
 
+// Los tests la apuntan a un archivo temporal (10-dic, la prueba de la carrera admin ↔ cron).
+function wabot_cobro_rech_archivo() {
+    return (string)($GLOBALS['WABOT_TEST_COBRO_RECH_ARCHIVO'] ?? WABOT_COBRO_RECH_ARCHIVO);
+}
+
+// Los campos {clave: registro} de cobros-rechazados.json, para guardar fusionando (wabot_estado_fusionar, 10-dic).
+const WABOT_COBRO_RECH_MAPAS = ['enviados', 'conocidos', 'canceladas', 'clientes'];
+
 function wabot_cobro_rech_estado() {
-    $j = json_decode((string)@file_get_contents(WABOT_COBRO_RECH_ARCHIVO), true);
+    $j = json_decode((string)@file_get_contents(wabot_cobro_rech_archivo()), true);
     if (!is_array($j)) $j = [];
     return [
         'lista'    => array_values(array_filter((array)($j['lista'] ?? []), 'is_array')),
@@ -81,7 +89,7 @@ function wabot_cobro_rech_estado() {
 }
 
 function wabot_cobro_rech_guardar(array $estado) {
-    return wabot_json_guardar_atomico(WABOT_COBRO_RECH_ARCHIVO, $estado);
+    return wabot_json_guardar_atomico(wabot_cobro_rech_archivo(), $estado);
 }
 
 /** Limpia una fila que manda el admin; null si no sirve. */
@@ -104,17 +112,20 @@ function wabot_cobro_rech_fila($f) {
 
 /** Lo que manda el admin. Devuelve el estado guardado. */
 function wabot_cobro_rech_sync(array $lista, $ahora = null) {
-    $estado = wabot_cobro_rech_estado();
-    $estado['lista'] = array_values(array_filter(array_map('wabot_cobro_rech_fila', $lista)));
-    $estado['sync_ts'] = $ahora ?? time();
-    $estado['aviso_vieja_ts'] = 0;
-    foreach ($estado['lista'] as $f) $estado['conocidos'][$f['pre']] = $f + ['visto_ts' => $estado['sync_ts']];
-    $limite = $estado['sync_ts'] - WABOT_COBRO_RECH_ENVIADOS_DIAS * 86400;
-    $estado['enviados'] = array_filter($estado['enviados'], function ($e) use ($limite) {
-        return is_array($e) && (int)($e['ts'] ?? 0) >= $limite;
+    // 10-dic: bajo el mismo candado que el cron (renovacion.php, wabot_estado_con_candado).
+    return wabot_estado_con_candado('cobros-rechazados', function () use ($lista, $ahora) {
+        $estado = wabot_cobro_rech_estado();
+        $estado['lista'] = array_values(array_filter(array_map('wabot_cobro_rech_fila', $lista)));
+        $estado['sync_ts'] = $ahora ?? time();
+        $estado['aviso_vieja_ts'] = 0;
+        foreach ($estado['lista'] as $f) $estado['conocidos'][$f['pre']] = $f + ['visto_ts' => $estado['sync_ts']];
+        $limite = $estado['sync_ts'] - WABOT_COBRO_RECH_ENVIADOS_DIAS * 86400;
+        $estado['enviados'] = array_filter($estado['enviados'], function ($e) use ($limite) {
+            return is_array($e) && (int)($e['ts'] ?? 0) >= $limite;
+        });
+        wabot_cobro_rech_guardar($estado);
+        return $estado;
     });
-    wabot_cobro_rech_guardar($estado);
-    return $estado;
 }
 
 /** "2026-11-10T16:09:50.000-04:00" → "2026-11-10" en hora argentina; '' si no se entiende. */
@@ -604,6 +615,13 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
     $enDisco = $estado === null;
     $estado = $estado ?? wabot_cobro_rech_estado();
     $estado += ['conocidos' => [], 'canceladas' => [], 'enviados' => [], 'aviso_vieja_ts' => 0, 'sync_ts' => 0, 'lista' => [], 'clientes' => []];
+    /* 10-dic: como en renovacion.php, la corrida no guarda su copia entera (pisaba la lista que el admin sincronizaba
+     * mientras se le preguntaba a MP): bajo el candado, solo lo que cambió ella sobre lo que haya en disco. */
+    $base = $estado;
+    $guardar = function () use (&$estado, &$base) {
+        $estado = $base = wabot_estado_guardar_fusionado('cobros-rechazados', $base, $estado, WABOT_COBRO_RECH_MAPAS,
+            'wabot_cobro_rech_estado', 'wabot_cobro_rech_guardar');
+    };
     $res += ['clientes' => []];
     $mp = $mp ?? 'wabot_pagos_mp';
     $avisar = $avisar ?? 'wabot_aviso_cobro_pablo';
@@ -623,7 +641,7 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
         // Igual avisa con lo que sepa de MP, pero le pide una vez abrir el admin.
         $avisar('Lista de suscriptores vieja', ['La lista de suscriptores que el admin le pasa al bot tiene más de 35 días: algún aviso puede salir sin el cliente. Abrí el admin (Mantenimiento) para actualizarla.'], '');
         $estado['aviso_vieja_ts'] = $ahora;
-        if ($enDisco) wabot_cobro_rech_guardar($estado);
+        if ($enDisco) $guardar();
     }
 
     $hoy = gmdate('Y-m-d', $ahora - 3 * 3600);
@@ -663,7 +681,7 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
             }
             if ($clienteRes !== null) {
                 $res['clientes'][] = ['cobro' => $cobro['cobro'], 'intento' => (int)$cobro['intento'], 'resultado' => $clienteRes];
-                if ($enDisco) wabot_cobro_rech_guardar($estado);
+                if ($enDisco) $guardar();
             }
         }
 
@@ -676,7 +694,7 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
         if (!$avisar($titulo, $lineas, $clave)) { $res['fallidos']++; continue; }   // la próxima pasada lo reintenta
         $estado['enviados'][$cobro['cobro']] = ['ts' => $ahora, 'id' => $f['id'] ?? '', 'pre' => $cobro['pre'],
             'dia' => $hoy, 'resultado' => 'pablo', 'ok' => true];
-        if ($enDisco) wabot_cobro_rech_guardar($estado);
+        if ($enDisco) $guardar();
         $res['enviados']++;
         $res['detalle'][] = ['cobro' => $cobro['cobro'], 'id' => $f['id'] ?? '', 'resultado' => 'pablo'];
         wabot_log('cobro_rechazado_aviso', ['cobro' => $cobro['cobro'], 'pre' => $cobro['pre'], 'id' => $f['id'] ?? '',
@@ -710,7 +728,7 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
                 $clienteRes = wabot_cobro_rech_cliente_enviar($estado, $f, 'suscripcion_cancelada', ['fecha' => wabot_renovacion_fecha_texto($hasta)],
                     $bajaMarca, $cfg, $enviar, $ahora, $porFuera, ['id' => (string)($f['id'] ?? ''), 'hasta' => $hasta, 'monto' => (float)$c['monto']], $mp);
                 $res['clientes'][] = ['pre' => $c['pre'], 'baja' => true, 'resultado' => $clienteRes];
-                if ($enDisco) wabot_cobro_rech_guardar($estado);
+                if ($enDisco) $guardar();
             }
         }
 
@@ -720,7 +738,7 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
         if ($clienteRes !== null && $clienteRes !== 'cruzado') $lineas[] = wabot_pagos_resultado_texto($clienteRes);
         if (!$avisar($titulo, $lineas, $clave)) { $res['fallidos']++; continue; }
         $estado['canceladas'][$marca] = $ahora;
-        if ($enDisco) wabot_cobro_rech_guardar($estado);
+        if ($enDisco) $guardar();
         $res['canceladas']++;
         $res['detalle'][] = ['pre' => $c['pre'], 'id' => $f['id'] ?? '', 'resultado' => $c['estado']];
         wabot_log('suscripcion_cancelada_aviso', ['pre' => $c['pre'], 'estado' => $c['estado'], 'id' => $f['id'] ?? '']);
@@ -742,7 +760,7 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
             'pago:' . $p['pago'], $cfg, $enviar, $ahora, $porFuera, [], $mp);
         if ($r !== null) {
             $res['clientes'][] = ['pago' => $p['pago'], 'pre' => $p['pre'], 'resultado' => $r];
-            if ($enDisco) wabot_cobro_rech_guardar($estado);
+            if ($enDisco) $guardar();
         }
     }
 
@@ -751,11 +769,11 @@ function wabot_cobro_rech_correr($cfg, $ahora = null, $estado = null, $mp = null
     } catch (\Throwable $e) {
         $mpFallo('plazos', $e->getMessage());
     }
-    if ($enDisco) wabot_cobro_rech_guardar($estado);
+    if ($enDisco) $guardar();
 
     // Las marcas de canceladas de hace más de 2 meses ya no frenan nada.
     $estado['canceladas'] = array_filter($estado['canceladas'], function ($ts) use ($ahora) { return (int)$ts >= $ahora - 62 * 86400; });
     $estado['clientes'] = array_filter((array)$estado['clientes'], function ($e) use ($ahora) { return is_array($e) && (int)($e['ts'] ?? 0) >= $ahora - 62 * 86400; });
-    if ($enDisco) wabot_cobro_rech_guardar($estado);
+    if ($enDisco) $guardar();
     return $res + ($enDisco ? [] : ['estado' => $estado]);
 }

@@ -657,7 +657,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         $cfg['activo']              = !empty($_POST['activo']);
         $cfg['demora_por_longitud'] = !empty($_POST['demora_por_longitud']);
         $cfg['leer_imagenes']       = !empty($_POST['leer_imagenes']);
-        $cfg['escuchar_audios']     = !empty($_POST['escuchar_audios']);
+        // 10-dic: el interruptor de escuchar audios ya no está: el bot contesta siempre lo que dice el audio transcripto.
         // 2-dic: los plazos de los seguimientos sin fecha acordada (contexto-comercial.php).
         if (isset($_POST['seguimiento_min_horas'])) $cfg['seguimiento_min_horas'] = max(24, min(720, (float)$_POST['seguimiento_min_horas']));
         if (isset($_POST['seguimiento_evaluando_dias'])) $cfg['seguimiento_evaluando_dias'] = max(0, min(60, (float)$_POST['seguimiento_evaluando_dias']));
@@ -962,6 +962,8 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         // Si le pasaste un precio a mano, ese queda como el de la charla (2-nov, comercial.php).
         if (function_exists('wabot_comercial_cotizacion_de_pablo')) wabot_comercial_cotizacion_de_pablo($conv, $texto, $cfg);
         wabot_conv_save($conv);
+        wabot_pablo_escribiendo($claveEnvio, false);   // 10-dic: ya lo mandó; el chat queda suyo igual (control manual)
+        @unlink(wabot_turno_postergado_ruta($claveEnvio));   // 10-dic: contestó él: el bot no contesta lo que esperaba
         wabot_log('respuesta_panel', ['tel' => $conv['tel']]);
 
         echo json_encode(['ok' => true, 'bot_off' => true]);
@@ -1189,6 +1191,48 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         echo json_encode(['ok' => true, 'bot_off' => true]);
         exit;
     }
+    /* Pablo escribiendo en el chat (10-dic: «si yo empiezo a escribir, que el bot no conteste»): el
+     * panel manda un latido cada 15 s mientras tipea y el turno del bot lo mira antes de pensar y
+     * antes de cada mensaje (turno.php). Vence solo un minuto después de la última tecla; parar=1
+     * (borró todo) lo suelta enseguida. Devuelve el turno para que la barra se vea al toque. */
+    if ($a === 'escribiendo' && !empty($_POST['tel'])) {
+        header('Content-Type: application/json; charset=utf-8');
+        $claveTurno = preg_replace('/[^0-9A-Za-z]/', '', (string)$_POST['tel']);
+        wabot_pablo_escribiendo($claveTurno, empty($_POST['parar']));
+        echo json_encode(['ok' => true, 'turno' => wabot_turno_panel($claveTurno, $cfg)], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    /* «Frenar» en la barra del turno (10-dic): lo que el bot tenía preparado no sale y los mensajes
+     * del cliente quedan para Pablo. Vale para el turno en marcha (o el que arranque en 3 minutos)
+     * y para lo que estaba en espera mientras Pablo escribía (wabot_turno_retomar lo pasa a él). */
+    if ($a === 'bot_frenar' && !empty($_POST['tel'])) {
+        header('Content-Type: application/json; charset=utf-8');
+        $claveTurno = preg_replace('/[^0-9A-Za-z]/', '', (string)$_POST['tel']);
+        wabot_pablo_frenar($claveTurno);
+        if (is_file(wabot_turno_postergado_ruta($claveTurno))) wabot_turno_retomar($claveTurno, $cfg);
+        wabot_log('bot_frenado_panel', ['tel' => $claveTurno]);
+        echo json_encode(['ok' => true, 'turno' => wabot_turno_panel($claveTurno, $cfg)], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    /* Lo que el bot dejó en espera mientras Pablo escribía (10-dic, «si no mando nada, que después
+     * siga contestando el bot»): vencido el latido, el panel lo pide y el bot contesta. Se responde
+     * enseguida y el turno sigue de fondo; con el candado de la charla no sale dos veces aunque lo
+     * pidan dos pestañas o el cron (wabot_turno_retomar). */
+    if ($a === 'bot_retomar' && !empty($_POST['tel'])) {
+        header('Content-Type: application/json; charset=utf-8');
+        $claveTurno = preg_replace('/[^0-9A-Za-z]/', '', (string)$_POST['tel']);
+        $retoma = is_file(wabot_turno_postergado_ruta($claveTurno)) && wabot_pablo_ocupa($claveTurno) !== 'escribiendo';
+        echo json_encode(['ok' => true, 'retoma' => $retoma], JSON_UNESCAPED_UNICODE);
+        if ($retoma) {
+            if (function_exists('litespeed_finish_request')) litespeed_finish_request();
+            elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+            ignore_user_abort(true);
+            @set_time_limit(180);
+            try { wabot_turno_retomar($claveTurno, $cfg); }
+            catch (Throwable $err) { wabot_log('error', ['donde' => 'bot_retomar', 'tel' => $claveTurno, 'msg' => mb_substr($err->getMessage(), 0, 200)]); }
+        }
+        exit;
+    }
     if ($a === 'transcript' && !empty($_POST['tel'])) {
         header('Content-Type: application/json; charset=utf-8');
         $conv = wabot_conv_load($_POST['tel']);
@@ -1216,6 +1260,8 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
             'handoff_pendiente' => !empty($conv['handoff_pendiente']),
             // La sugerencia del flujo comercial para este chat (sugerencias.php, 9-oct), si el modo está prendido.
             'sugerencia' => wabot_flujo_comercial($cfg) !== 'off' ? wabot_sugerencia_para_panel($conv, $cfg) : null,
+            // 10-dic: si el bot está por contestar (esperando, pensando, enviando) o se está leyendo un audio (turno.php).
+            'turno'      => wabot_turno_panel(wabot_conversation_key($conv), $cfg),
         ];
         /* Si nada cambió desde la vuelta anterior (el panel manda la firma que
          * recibió), la respuesta es un «igual» de 20 bytes en vez del chat entero
@@ -1226,6 +1272,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
          * refresca así una vez por minuto, que es lo que muestra. */
         $paraFirma = $salida;
         $paraFirma['ventana'] = intdiv((int)$salida['ventana'], 60);
+        if (is_array($paraFirma['turno'])) unset($paraFirma['turno']['ahora']);   // la hora del server no cambia el turno
         $firma = md5(json_encode($paraFirma, JSON_UNESCAPED_UNICODE));
         if ((string)($_POST['firma'] ?? '') === $firma) { echo json_encode(['igual' => true]); exit; }
         $salida['firma'] = $firma;
@@ -1356,6 +1403,8 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['accion'
         echo json_encode(['ts' => $ahora, 'incremental' => $incremental, 'items' => $filas,
                           'quitados' => $incremental ? wabot_lista_borrados_desde($desde - 1) : [],
                           'total' => count($items), 'omitidas' => $omitidas,
+                          // 10-dic: los chats donde el bot está por contestar o se está leyendo un audio (turno.php).
+                          'turnos' => (object)wabot_turnos_activos($cfg),
                           'pagos_sin_asignar' => function_exists('wabot_pagos_sin_asignar') ? count(wabot_pagos_sin_asignar()) : 0], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -1817,6 +1866,22 @@ code { background:var(--bg); padding:2px 7px; border-radius:6px; font-size:13px;
 /* Stickers (9-oct): chicos y sin recorte, como en WhatsApp. Los animados se mueven igual. */
 .media-sticker { display:block; width:128px; height:128px; object-fit:contain; }
 .media-transcribir { margin-top:4px; padding:3px 10px; font-size:12px; }
+/* 10-dic: la transcripción abajo del audio y la barra del turno del bot. */
+.media-trans { max-width:260px; padding:5px 9px; border-left:2px solid var(--line-fuerte); border-radius:4px;
+  background:rgba(255,255,255,.03); font-size:13px; line-height:1.4; color:var(--tx); white-space:pre-wrap; text-align:left; }
+.media-trans--espera { color:var(--dim); font-style:italic; font-size:12px; border-left-color:transparent; background:none; padding:2px 0; }
+.turno-bot { display:flex; align-items:center; gap:9px; margin-top:8px; padding:7px 11px; border-radius:10px;
+  background:var(--info-tenue); border:1px solid #27406a; color:var(--tx); font-size:13px; line-height:1.35; }
+.turno-bot[hidden] { display:none; }
+.turno-bot[data-estado="enviando"] { background:#13301f; border-color:#235c3a; }
+.turno-bot[data-estado="pablo"] { background:var(--warn-tenue); border-color:#5a4720; }
+.turno-bot-ico { flex:0 0 auto; font-size:16px; }
+.turno-bot-txt { flex:1 1 auto; min-width:0; }
+.turno-bot-cuenta { color:var(--dim); white-space:nowrap; }
+.turno-bot-prox { display:block; margin-top:2px; color:var(--dim); font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.turno-bot-prox[hidden] { display:none; }
+.turno-bot-frenar { flex:0 0 auto; padding:4px 12px; font-size:12.5px; }
+.conv-item-turno { color:var(--ac); font-style:italic; }
 .media-audio { max-width:260px; height:36px; }
 .media-video { display:block; max-width:260px; max-height:260px; border-radius:8px; }
 .media-nombre { font-size:12.5px; color:var(--dim); word-break:break-all; }
@@ -3365,12 +3430,8 @@ function burbujaCita(t, chat) {
                     <input type="checkbox" name="leer_imagenes" value="1" <?= !empty($cfg['leer_imagenes']) ? 'checked' : '' ?> style="width:auto">
                     Mirar las fotos que mandan
                 </label>
-                <label class="meta" style="display:flex;align-items:center;gap:7px;cursor:pointer;margin:0">
-                    <input type="checkbox" name="escuchar_audios" value="1" <?= !empty($cfg['escuchar_audios']) ? 'checked' : '' ?> style="width:auto">
-                    Escuchar los audios
-                </label>
             </div>
-            <p class="meta" style="margin-top:6px">El audio se transcribe y el bot contesta como si lo hubieran escrito. La foto se describe (logo, captura de otra web, local, productos) y esa descripción entra a la charla. Si no se puede leer, pide que lo manden por texto.</p>
+            <p class="meta" style="margin-top:6px">Los audios se transcriben siempre: el texto se ve abajo de cada audio en el chat y el bot lo contesta como si lo hubieran escrito (si no se puede transcribir, lo trata como un audio sin texto). La foto se describe (logo, captura de otra web, local, productos) y esa descripción entra a la charla. Si no se puede leer, pide que lo manden por texto.</p>
             <p class="meta" style="margin-top:8px">El "escribiendo…" ya no aparece al instante: se muestra recién cuando la respuesta está lista, así el silencio previo se siente real. El tiempo que tarda la IA en pensar se descuenta de la demora, así que si pensar llevó 3 segundos y pusiste 10, espera solo 7 más. En 0 contesta al toque.</p>
             <p class="meta" style="margin-top:8px">Contestar a mano (desde el panel o desde el celular) calla al bot en ese chat por las horas de silencio. Si el cliente vuelve a escribir después de los días de reset, la charla arranca de cero.</p>
         </div>
@@ -4169,6 +4230,15 @@ function burbujaCita(t, chat) {
 
                 <div class="chat" id="chat"></div>
 
+                <!-- 10-dic: el turno del bot en este chat, antes de que salga (esperando, pensando,
+                     escribiendo, transcribiendo un audio), con «Frenar». Lo arma turnoPintar(). -->
+                <div class="turno-bot" id="turnoBot" hidden>
+                    <span class="turno-bot-ico" id="turnoBotIco" aria-hidden="true">🤖</span>
+                    <span class="turno-bot-txt"><span id="turnoBotTxt" role="status"></span><span class="turno-bot-cuenta" id="turnoBotCuenta" aria-hidden="true"></span>
+                        <span class="turno-bot-prox" id="turnoBotProx" hidden></span></span>
+                    <button type="button" class="sec turno-bot-frenar" id="turnoBotFrenar" title="Lo que el bot tenía preparado no sale y los mensajes del cliente quedan para vos">Frenar</button>
+                </div>
+
                 <!-- Respuestas rápidas: las categorías en una fila. Un clic abre la
                      categoría y otro copia el mensaje al editor para revisarlo
                      antes de enviarlo: nunca se manda solo. -->
@@ -4349,8 +4419,33 @@ function burbujaCita(t, chat) {
            vista Archivados traen el resto una sola vez. */
         const itemsPorTel = new Map();
         let listaTs = 0, listaCompleta = false, listaTotal = 0, listaVersion = 0, listaCargandoTodo = false, listaPintadaUnaVez = false;
+        /* 10-dic: los chats donde el bot está por contestar (esperando, pensando, escribiendo) o se
+           está transcribiendo un audio: la fila lo dice en lugar del último mensaje, como el
+           «escribiendo…» de WhatsApp. Viene entero en cada vuelta de la lista (es chico). */
+        let turnosLista = {};
+        const TURNO_LISTA = {
+            esperando:      { ico: '🤖', txt: 'El bot va a contestar…' },
+            cola:           { ico: '🤖', txt: 'El bot va a contestar…' },
+            transcribiendo: { ico: '🎙', txt: 'Transcribiendo lo que mandó…' },
+            pensando:       { ico: '🤖', txt: 'El bot está pensando…' },
+            enviando:       { ico: '🤖', txt: 'El bot está escribiendo…' },
+            postergado:     { ico: '🤖', txt: 'El bot va a contestar…' },
+        };
+        /* Lo que el bot dejó en espera mientras Pablo escribía (10-dic): vencido el latido, se pide que
+           conteste. Una vez cada 20 s por chat como mucho; el servidor no lo repite (candado). */
+        window.wabotTurnoRetomar = function (tel) {
+            const pedidos = (window._wabotRetomarPedidos = window._wabotRetomarPedidos || {});
+            if (!tel || Date.now() - (pedidos[tel] || 0) < 20000) return;
+            pedidos[tel] = Date.now();
+            fetch('admin.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ accion: 'bot_retomar', tel }) }).catch(() => {});
+        };
         function aplicarLista(j) {
             let cambio = false;
+            if (j && j.turnos && typeof j.turnos === 'object') {
+                turnosLista = j.turnos;
+                for (const [tel, tu] of Object.entries(turnosLista)) if (tu && tu.estado === 'postergado' && !tu.pablo) window.wabotTurnoRetomar(tel);
+            }
             if (!j.incremental) { itemsPorTel.clear(); cambio = true; listaCompleta = !(Number(j.omitidas) > 0); }
             for (const it of (j.items || [])) { itemsPorTel.set(it.tel, it); cambio = true; }
             for (const tel of (j.quitados || [])) { if (itemsPorTel.delete(tel)) cambio = true; }
@@ -4688,7 +4783,8 @@ function burbujaCita(t, chat) {
             // Lo que falta de la lista (chats viejos) se pide una sola vez cuando hace falta.
             if (necesitaListaCompleta() && !listaCargandoTodo) refrescarLista({ todo: true });
             const firma = listaVersion + '/' + items.length + '|' + vistaActiva + '/' + canalActivo + '/' + sinLeerActivo + '|' + termino + '|'
-                + [...fechasChatsSeleccionadas].sort().join(',') + '|' + firmaBorradores + '|' + (listaCompleta ? 'c' : listaTotal) + (listaCargandoTodo ? 'L' : '');
+                + [...fechasChatsSeleccionadas].sort().join(',') + '|' + firmaBorradores + '|' + (listaCompleta ? 'c' : listaTotal) + (listaCargandoTodo ? 'L' : '')
+                + '|' + JSON.stringify(turnosLista);
             if (firma === firmaLista) return;
             firmaLista = firma;
 
@@ -4798,7 +4894,16 @@ function burbujaCita(t, chat) {
                 // Lo que quedó escrito sin mandar en ese chat, como en WhatsApp (9-oct).
                 let borrador = '';
                 try { borrador = (localStorage.getItem('wabot_borrador_' + it.tel) || '').replace(/\s+/g, ' ').trim(); } catch (e) {}
-                if (borrador) {
+                // 10-dic: el bot está por contestar en este chat (o se lee un audio): a la vista antes de que salga.
+                const turnoFila = turnosLista[it.tel];
+                const turnoInfo = turnoFila && !turnoFila.pablo ? TURNO_LISTA[turnoFila.estado] : null;
+                if (turnoInfo) {
+                    const marca = document.createElement('span');
+                    marca.className = 'conv-item-turno';
+                    marca.textContent = turnoInfo.ico + ' ' + turnoInfo.txt;
+                    ult.appendChild(marca);
+                    a.classList.add('con-turno');
+                } else if (borrador) {
                     const marca = document.createElement('span');
                     marca.className = 'conv-item-borrador';
                     marca.textContent = 'Borrador: ';
@@ -5472,6 +5577,7 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
             txt.value = antes + prefijo + texto + sufijo + despues;
             const cursor = (antes + prefijo + texto).length;
             txt.dispatchEvent(new Event('input', { bubbles:true }));
+            latidoEscribiendo(false);   // 10-dic: armar la respuesta con una rápida también es estar escribiendo
             txt.focus();
             txt.setSelectionRange(cursor, cursor);
         }
@@ -5614,6 +5720,41 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
             _escuchar(document, 'keydown', ev => { if (ev.key === 'Escape' && abierta >= 0) cerrar(); });
         })();
 
+        /* Audios sin transcribir (10-dic): se piden solos, de a uno y una vez por audio mientras el
+           chat esté abierto (también los viejos). Los de los últimos 2 minutos no: el webhook
+           todavía lo está reintentando (wabot_audio_reintentar). Si no sale, queda «Transcribir». */
+        const MARCA_AUDIO = /^\[(audio|nota de voz)\]\s*/;
+        const audiosAuto = new Map();   // archivo → 'cola' | 'pidiendo' | 'listo' | 'fallo'
+        const audiosRecientes = new Set();
+        let audiosAutoCola = Promise.resolve();
+        function audioAutoEstado(t) {
+            const archivo = t.media.archivo;
+            if (audiosAuto.has(archivo)) return audiosAuto.get(archivo);
+            const edad = Date.now() / 1000 - Number(t.ts || 0);
+            if (edad < 120) {
+                if (!audiosRecientes.has(archivo)) {
+                    audiosRecientes.add(archivo);
+                    _chatTimers.push(setTimeout(() => { ultimoRender = ''; pintar(lineasChat); }, Math.round((120 - edad) * 1000) + 1500));
+                }
+                return 'reciente';
+            }
+            audiosAuto.set(archivo, 'cola');
+            audiosAutoCola = audiosAutoCola.then(async () => {
+                audiosAuto.set(archivo, 'pidiendo');
+                let ok = false;
+                try {
+                    const r = await fetch('admin.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: new URLSearchParams({ accion: 'transcribir_audio', tel: TEL, archivo, quien: t.q }) });
+                    const j = await leerJsonPanel(r);
+                    ok = !!(j && j.ok);
+                } catch (e) {}
+                audiosAuto.set(archivo, ok ? 'listo' : 'fallo');
+                ultimoRender = '';
+                if (ok) await refrescar(); else pintar(lineasChat);
+            });
+            return 'cola';
+        }
+
         const TILDES_WSP = {
             sent:      { marca: '✓',  nombre: 'Enviado' },
             delivered: { marca: '✓✓', nombre: 'Entregado' },
@@ -5636,8 +5777,14 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
                 /* 9-oct: el sticker se ve (abajo) y no hace falta el "[sticker]";
                    las filas viejas "[unsupported]" dicen qué pasó. */
                 const esSticker = t.media && t.media.clase === 'sticker' && t.media.archivo;
+                /* 10-dic (Pablo: «quiero que el bot transcriba todos los audios así yo los puedo
+                   leer»): el audio va con su transcripción abajo del reproductor, como texto suelto,
+                   en vez de «[audio] …» arriba. Vale para los viejos que ya la tenían guardada. */
+                const transAudio = t.media && t.media.clase === 'audio' && t.media.archivo && MARCA_AUDIO.test(t.t || '')
+                    ? String(t.t).replace(MARCA_AUDIO, '').trim() : null;
                 d.textContent = esSticker && t.t === '[sticker]' ? ''
-                    : t.t === '[unsupported]' ? '[Mensaje que WhatsApp no deja ver acá (una encuesta, un "ver una vez", un mensaje editado o automático de otra empresa…): miralo en el celular]'
+                    : transAudio !== null ? ''
+                    : t.t === '[unsupported]' ?'[Mensaje que WhatsApp no deja ver acá (una encuesta, un "ver una vez", un mensaje editado o automático de otra empresa…): miralo en el celular]'
                     : t.t;
                 if (t.id) d.dataset.id = t.id;
                 if (t.cita) d.prepend(burbujaCita(t, chat));
@@ -5662,8 +5809,26 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
                         audio.preload = 'none';
                         audio.src = base + '&modo=ver';
                         caja.appendChild(audio);
-                        // Sin transcripción (Gemini no respondió cuando llegó): se puede pedir de nuevo.
-                        if ((t.q === 'cliente' && t.t === '[audio]') || (t.q === 'humano' && t.t === '[nota de voz]')) {
+                        if (transAudio) {
+                            const trans = document.createElement('div');
+                            trans.className = 'media-trans';
+                            trans.textContent = transAudio;
+                            trans.title = 'Transcripción automática del audio (con «Editar» la corregís)';
+                            caja.appendChild(trans);
+                        }
+                        // Sin transcripción (Gemini no respondió cuando llegó): se pide sola (10-dic) y, si no sale, a mano.
+                        const sinTrans = (t.q === 'cliente' && t.t === '[audio]') || (t.q === 'humano' && t.t === '[nota de voz]');
+                        const auto = sinTrans ? audioAutoEstado(t) : '';
+                        if (sinTrans && auto !== 'fallo') {
+                            const espera = document.createElement('div');
+                            espera.className = 'media-trans media-trans--espera';
+                            espera.textContent = 'Transcribiendo…';
+                            caja.appendChild(espera);
+                        } else if (sinTrans) {
+                            const nota = document.createElement('div');
+                            nota.className = 'media-trans media-trans--espera';
+                            nota.textContent = 'No se pudo transcribir solo.';
+                            caja.appendChild(nota);
                             const tr = document.createElement('button');
                             tr.type = 'button';
                             tr.className = 'sec media-transcribir';
@@ -5877,8 +6042,139 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
                 if (j.transcript) pintar(j.transcript);
                 if (typeof j.ventana === 'number') { ventana = j.ventana; estadoVentana(); }
                 if ('sugerencia' in j) pintarSugerencia(j.sugerencia);
+                if ('turno' in j) turnoPintar(j.turno);
             } catch (e) { console.error(e); }
+            // Con un turno del bot en marcha, el chat se refresca más seguido (cada 1,5 s y no cada 3).
+            if (turnoActual && turnoActual.estado && !turnoRapido && chatALaVista()) {
+                turnoRapido = setTimeout(() => { turnoRapido = null; refrescar(); }, 1500);
+            }
         }
+
+        /* ── El turno del bot, antes de que salga (10-dic) ──
+           Pablo: «si yo empiezo a escribir, que el bot no conteste, pero yo tendría que poder ver si
+           el bot está por contestar». La barra de abajo del chat dice qué está haciendo el bot en este
+           chat (esperando por si el cliente sigue, pensando, escribiendo tal mensaje, o transcribiendo
+           un audio) con los segundos que faltan, y «Frenar» lo corta: no sale nada y los mensajes del
+           cliente quedan para vos. Mientras escribís, el panel avisa al servidor (latidoEscribiendo) y
+           el bot no contesta en este chat hasta un minuto después de la última tecla. */
+        const turnoEl = document.getElementById('turnoBot');
+        const turnoTxt = document.getElementById('turnoBotTxt');
+        const turnoCuenta = document.getElementById('turnoBotCuenta');
+        const turnoProx = document.getElementById('turnoBotProx');
+        const turnoIco = document.getElementById('turnoBotIco');
+        const turnoFrenar = document.getElementById('turnoBotFrenar');
+        let turnoActual = null, turnoDifReloj = 0, turnoRapido = null, turnoFrenando = false;
+        function turnoSegundos(ts) {
+            return Math.max(0, Math.round(Number(ts || 0) - (Date.now() / 1000 - turnoDifReloj)));
+        }
+        function turnoCuentaPintar() {
+            const tu = turnoActual;
+            if (!turnoCuenta) return;
+            let c = '';
+            if (tu && !tu.pablo && (tu.estado === 'esperando' || tu.estado === 'enviando') && tu.sale_ts) {
+                const s = turnoSegundos(tu.sale_ts);
+                c = s > 0 ? ' · ' + (tu.estado === 'enviando' ? 'sale en ' : 'arranca en ') + s + ' s' : '';
+            } else if (tu && !tu.pablo && tu.estado === 'pensando' && tu.desde) {
+                const s = Math.max(0, Math.round(Date.now() / 1000 - turnoDifReloj - tu.desde));
+                c = s >= 3 ? ' · hace ' + s + ' s' : '';
+            }
+            turnoCuenta.textContent = c;
+        }
+        _chatTimers.push(setInterval(turnoCuentaPintar, 1000));
+        /* Vencido tu latido sin que mandaras nada, el panel le pide al servidor que el bot conteste lo
+           que quedó en espera (10-dic). La lista hace lo mismo con los otros chats; si nadie tiene el
+           panel abierto, lo hace el cron. Una vez cada 20 s por chat como mucho. */
+        function turnoRetomarPedir(tel) {
+            if (typeof window.wabotTurnoRetomar === 'function') { window.wabotTurnoRetomar(tel); return; }
+            const pedidos = (window._wabotRetomarPedidos = window._wabotRetomarPedidos || {});
+            if (Date.now() - (pedidos[tel] || 0) < 20000) return;
+            pedidos[tel] = Date.now();
+            fetch('admin.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ accion: 'bot_retomar', tel }) }).catch(() => {});
+        }
+        function turnoPintar(tu) {
+            turnoActual = tu || null;
+            if (!turnoEl) return;
+            if (tu && typeof tu.ahora === 'number') turnoDifReloj = Date.now() / 1000 - tu.ahora;
+            // Sin turno del bot en marcha no hay barra (escribir en un chat donde el bot no iba a decir nada no avisa nada).
+            if (!tu || !tu.estado) {
+                turnoEl.hidden = true; turnoFrenando = false;
+                return;
+            }
+            const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+            let ico = '🤖', texto = '', prox = '';
+            if (tu.pablo === 'frenado') {
+                ico = '✋'; texto = 'Frenado: el bot no manda nada y los mensajes del cliente quedan para vos.';
+            } else if (tu.pablo === 'eco') {
+                ico = '✋'; texto = 'Contestaste desde el celular: el bot no manda lo que tenía preparado.';
+            } else if (tu.pablo === 'escribiendo') {
+                // 10-dic (Pablo: «si no mando nada, que después siga contestando el bot»): escribir solo posterga.
+                ico = '✍️';
+                texto = 'Estás escribiendo: el bot espera; si no mandás nada, contesta él (un minuto después de tu última tecla).';
+            } else if (tu.estado === 'postergado') {
+                texto = 'El bot va a contestar lo que quedó en espera…';
+                turnoRetomarPedir(TEL);
+            } else if (tu.estado === 'transcribiendo') {
+                ico = '🎙';
+                texto = (tu.media > 1 ? 'Transcribiendo ' + plural(tu.media, 'archivo', 'archivos') + ' del cliente (audios o fotos)…' : 'Transcribiendo lo que mandó el cliente…')
+                    + (tu.bot ? ' El bot contesta cuando termine, todo junto y en orden.' : '');
+            } else if (tu.estado === 'esperando' || tu.estado === 'cola') {
+                texto = 'El bot va a contestar' + (tu.cola > 1 ? ' (' + plural(tu.cola, 'mensaje', 'mensajes') + ' del cliente en espera)' : '')
+                    + ': espera por si el cliente sigue escribiendo';
+            } else if (tu.estado === 'pensando') {
+                texto = 'El bot está pensando la respuesta…';
+            } else if (tu.estado === 'enviando') {
+                texto = 'El bot está escribiendo' + (Number(tu.de) > 1 ? ' (' + tu.n + ' de ' + tu.de + ')' : '');
+                prox = tu.proximo ? '«' + tu.proximo + '»' : '';
+            }
+            turnoIco.textContent = ico;
+            if (turnoTxt.textContent !== texto) turnoTxt.textContent = texto;
+            turnoProx.textContent = prox;
+            turnoProx.hidden = prox === '';
+            turnoEl.dataset.estado = tu.pablo ? 'pablo' : tu.estado;
+            // «Frenar» cuando el bot va a mandar algo (también lo que espera mientras escribís) y nada lo frenó todavía.
+            const frenable = (!tu.pablo || tu.pablo === 'escribiendo') && tu.bot
+                && ['esperando', 'cola', 'transcribiendo', 'pensando', 'enviando', 'postergado'].includes(tu.estado);
+            turnoFrenar.hidden = !frenable;
+            turnoFrenar.disabled = turnoFrenando;
+            turnoFrenar.textContent = turnoFrenando ? 'Frenando…' : 'Frenar';
+            turnoEl.hidden = false;
+            turnoCuentaPintar();
+        }
+        turnoFrenar?.addEventListener('click', async () => {
+            if (turnoFrenando) return;
+            turnoFrenando = true;
+            turnoPintar(turnoActual);
+            try {
+                const r = await fetch('admin.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ accion: 'bot_frenar', tel: TEL }) });
+                const j = await leerJsonPanel(r);
+                turnoFrenando = false;
+                if (j && 'turno' in j) turnoPintar(j.turno);
+            } catch (e) {
+                turnoFrenando = false;
+                turnoPintar(turnoActual);
+                avisar('No se pudo frenar al bot: ' + (e && e.message ? e.message : e), true);
+            }
+        });
+
+        /* El latido de «estoy escribiendo» (10-dic): uno cada 15 s como mucho mientras tipeás (el
+           servidor lo da por vencido al minuto), y se suelta si borrás todo. Solo cuenta lo que
+           escribís vos: el borrador que vuelve al abrir el chat no frena al bot. */
+        let latidoUltimo = 0, latidoActivo = false;
+        /* Al mandar, el servidor borra la marca (acción responder): sin esto el panel creía que seguía
+           puesta y no avisaba de nuevo por hasta 15 s si Pablo empezaba otro mensaje (revisión 10-dic). */
+        function latidoReiniciar() { latidoUltimo = 0; latidoActivo = false; }
+        function latidoEscribiendo(parar) {
+            const ahora = Date.now();
+            if (parar ? !latidoActivo : ahora - latidoUltimo < 15000) return;
+            latidoUltimo = parar ? 0 : ahora;
+            latidoActivo = !parar;
+            fetch('admin.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ accion: 'escribiendo', tel: TEL, parar: parar ? '1' : '' }) })
+                .then(leerJsonPanel).then(j => { if (j && 'turno' in j) turnoPintar(j.turno); }).catch(() => {});
+        }
+        if (txt) txt.addEventListener('input', ev => { if (ev.isTrusted) latidoEscribiendo(txt.value.trim() === ''); });
 
         /* ── La sugerencia del flujo comercial (9-oct) ──
            Lo que el bot mandaría en este chat, en orden, cada mensaje editable y
@@ -6089,6 +6385,7 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
                     p.el.classList.add('enviado');
                     document.getElementById('handoffPill')?.remove();
                     est.textContent = 'Enviado. El bot queda en silencio en este chat.'; est.style.color = 'var(--dim)';
+                    latidoReiniciar();   // 10-dic: el servidor ya soltó la marca; la próxima tecla avisa enseguida
                     refrescar().then(() => refrescarLista());
                 } else {
                     envioFallo(p, j.error || 'No se pudo enviar.');
@@ -6217,6 +6514,7 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
         function avisar(txt, malo) { est.textContent = txt; est.style.color = malo ? 'var(--bad)' : 'var(--dim)'; }
         function pintarTiempo() {
             if (!grab) return;
+            latidoEscribiendo(false);   // 10-dic: grabando una nota de voz, el bot tampoco contesta
             const s = Math.floor((Date.now() - grab.arranque) / 1000);
             tiempoEl.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
         }
@@ -6408,6 +6706,7 @@ const RESPUESTAS_RAPIDAS = (<?= json_encode(array_map(function ($cat) {
         function agregarAdjuntos(files) {
             const imgs = Array.from(files || []).filter(f => f && (/^image\//.test(f.type) || esPdf(f)));
             if (!imgs.length) { avisar('Elegí una imagen o un PDF.', true); return; }
+            latidoEscribiendo(false);   // 10-dic: preparando un archivo para mandar, el bot espera
             for (const f of imgs) {
                 if (adjuntos.length >= ADJ_MAX) { avisar('Hasta ' + ADJ_MAX + ' archivos por vez.', true); break; }
                 adjuntos.push(esPdf(f) ? { file: f, url: '', pdf: true } : { file: f, url: URL.createObjectURL(f) });

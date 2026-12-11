@@ -73,6 +73,11 @@ try {
     require_once __DIR__ . '/plantillas-aviso-baja.php';
     wabot_aviso_baja_manana_chequear();
 } catch (\Throwable $e) { wabot_log('error', ['donde' => 'seguimiento_aviso_baja_manana', 'msg' => mb_substr($e->getMessage(), 0, 200)]); }
+// 10-dic: las dos que tenían «¿» / «¡» (aviso_pago_48h, suscripcion_cancelada): al aprobar Meta las *_v2, pasan solas (plantillas-sin-signos.php).
+try {
+    require_once __DIR__ . '/plantillas-sin-signos.php';
+    wabot_sin_signos_chequear();
+} catch (\Throwable $e) { wabot_log('error', ['donde' => 'seguimiento_sin_signos', 'msg' => mb_substr($e->getMessage(), 0, 200)]); }
 $cfg = wabot_config_load();
 // En este orden: el recordatorio del formulario (más temprano en la charla),
 // la última llamada y las plantillas. Cada uno respeta wabot_auto_reciente(),

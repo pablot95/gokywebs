@@ -81,8 +81,83 @@ const WABOT_RENOVACION_LISTA_VIEJA = 35 * 86400;
 // Cuánto se guarda cada aviso enviado (el del mes no se repite; los viejos se podan).
 const WABOT_RENOVACION_ENVIADOS_DIAS = 62;
 
+// Los tests la apuntan a un archivo temporal (10-dic: la prueba de la carrera admin ↔ cron escribe de verdad).
+function wabot_renovacion_archivo() {
+    return (string)($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO'] ?? WABOT_RENOVACION_ARCHIVO);
+}
+
+/* 10-dic, carrera admin ↔ cron: el admin (admin.php: renovaciones_sync, cobros_rechazados_sync, webs_sync) y el
+ * cron (seguimiento.php) leen, cambian y escriben renovaciones.json, cobros-rechazados.json y webs.json. El cron
+ * tarda (WhatsApp, Mercado Pago) y guardaba su copia entera, leída al arrancar: pisaba la lista o el «Pagó» que el
+ * admin había guardado mientras tanto (y el admin, al revés, podía pisar los plazos del cron). Ahora los dos
+ * escriben bajo el mismo candado por archivo, y el cron no guarda su copia: aplica sobre lo que hay en disco
+ * solo lo que cambió él (wabot_estado_fusionar). */
+
+/** Corre $fn con el candado del archivo de estado $nombre. Espera (lo de adentro es leer, fusionar y escribir). */
+function wabot_estado_con_candado($nombre, callable $fn) {
+    wabot_ensure_dirs();
+    $h = @fopen(WABOT_DATA . '/lock/estado-' . preg_replace('/[^0-9A-Za-z_-]/', '', (string)$nombre) . '.lock', 'c');
+    if ($h) flock($h, LOCK_EX);
+    try {
+        return $fn();
+    } finally {
+        if ($h) { flock($h, LOCK_UN); fclose($h); }
+    }
+}
+
+/**
+ * Lo que el cron cambió desde que leyó ($base → $mio), aplicado sobre lo que hay ahora en disco ($disco, quizá
+ * con algo nuevo del admin). En los campos $mapas ({id: registro}) se mira registro por registro: lo que el cron
+ * agregó o cambió entra; lo que sacó sale solo si en disco sigue como lo leyó (si el admin lo volvió a escribir,
+ * queda el del admin: un «Pagó» nuevo en la cola no se pierde). Los demás campos van enteros y solo si el admin
+ * no los tocó mientras tanto (la lista, la fecha de la lista y la marca de lista vieja son del admin).
+ */
+function wabot_estado_fusionar(array $base, array $mio, array $disco, array $mapas) {
+    $out = $disco;
+    foreach (array_keys($base + $mio) as $k) {
+        if (in_array($k, $mapas, true)) {
+            $b = (array)($base[$k] ?? []);
+            $m = (array)($mio[$k] ?? []);
+            $d = (array)($disco[$k] ?? []);
+            foreach (array_keys($b + $m) as $sub) {
+                $enB = array_key_exists($sub, $b);
+                $enM = array_key_exists($sub, $m);
+                if ($enB && $enM && $b[$sub] === $m[$sub]) continue;
+                if ($enM) { $d[$sub] = $m[$sub]; continue; }
+                if (array_key_exists($sub, $d) && $d[$sub] === $b[$sub]) unset($d[$sub]);
+            }
+            $out[$k] = $d;
+            continue;
+        }
+        $enM = array_key_exists($k, $mio);
+        if ($enM === array_key_exists($k, $base) && ($mio[$k] ?? null) === ($base[$k] ?? null)) continue;
+        if (($disco[$k] ?? null) !== ($base[$k] ?? null) || array_key_exists($k, $disco) !== array_key_exists($k, $base)) continue;
+        /* 10-dic (revisión): la marca de lista vieja la pone en 0 cada sincronización del admin. Si era 0 al leer, el
+         * 0 del admin no se distingue por el valor y ganaba la marca del cron: la lista ya estaba al día y, cuando
+         * volviera a quedar vieja, el aviso no salía. Si el admin sincronizó mientras tanto (cambió sync_ts), queda la suya. */
+        if ($k === 'aviso_vieja_ts' && ($disco['sync_ts'] ?? null) !== ($base['sync_ts'] ?? null)) continue;
+        if ($enM) $out[$k] = $mio[$k]; else unset($out[$k]);
+    }
+    return $out;
+}
+
+/**
+ * Guarda lo que cambió una corrida del cron: bajo el candado, relee el archivo, le aplica lo suyo y lo escribe.
+ * Devuelve el estado como quedó en disco (la base para la próxima vez que guarde la misma corrida).
+ */
+function wabot_estado_guardar_fusionado($nombre, array $base, array $mio, array $mapas, callable $leer, callable $guardar) {
+    return wabot_estado_con_candado($nombre, function () use ($base, $mio, $mapas, $leer, $guardar) {
+        $nuevo = wabot_estado_fusionar($base, $mio, $leer(), $mapas);
+        if (!$guardar($nuevo)) return $nuevo;
+        return $leer();
+    });
+}
+
+// Los campos {id: registro} de renovaciones.json (el resto: lista, sync_ts, aviso_vieja_ts, pagos_init).
+const WABOT_RENOVACION_MAPAS = ['enviados', 'pagos_visto', 'pagos_cola', 'plazos', 'previos'];
+
 function wabot_renovacion_estado() {
-    $j = json_decode((string)@file_get_contents(WABOT_RENOVACION_ARCHIVO), true);
+    $j = json_decode((string)@file_get_contents(wabot_renovacion_archivo()), true);
     if (!is_array($j)) $j = [];
     return [
         'lista'    => array_values(array_filter((array)($j['lista'] ?? []), 'is_array')),
@@ -100,7 +175,7 @@ function wabot_renovacion_estado() {
 }
 
 function wabot_renovacion_guardar(array $estado) {
-    return wabot_json_guardar_atomico(WABOT_RENOVACION_ARCHIVO, $estado);
+    return wabot_json_guardar_atomico(wabot_renovacion_archivo(), $estado);
 }
 
 /** Limpia una fila que manda el admin; null si no sirve. */
@@ -135,16 +210,19 @@ function wabot_renovacion_enviados_podar(array $enviados, $ahora) {
 
 /** Lo que manda el admin. Devuelve el estado guardado. */
 function wabot_renovacion_sync(array $lista, $ahora = null) {
-    $estado = wabot_renovacion_estado();
-    $estado['lista'] = array_values(array_filter(array_map('wabot_renovacion_fila', $lista)));
-    $estado['sync_ts'] = $ahora ?? time();
-    $estado['aviso_vieja_ts'] = 0;
-    // Los avisos NO se atan a la lista (5-nov): una lista que llegaba incompleta los borraba todos,
-    // la tabla dejaba de mostrarlos y el mismo día el cron podía mandar el aviso dos veces.
-    $estado['enviados'] = wabot_renovacion_enviados_podar($estado['enviados'], $estado['sync_ts']);
-    $estado = wabot_renovacion_pagos_detectar($estado);
-    wabot_renovacion_guardar($estado);
-    return $estado;
+    // 10-dic: bajo el mismo candado que el cron (wabot_estado_con_candado): leer, cambiar y escribir sin que nadie pise.
+    return wabot_estado_con_candado('renovaciones', function () use ($lista, $ahora) {
+        $estado = wabot_renovacion_estado();
+        $estado['lista'] = array_values(array_filter(array_map('wabot_renovacion_fila', $lista)));
+        $estado['sync_ts'] = $ahora ?? time();
+        $estado['aviso_vieja_ts'] = 0;
+        // Los avisos NO se atan a la lista (5-nov): una lista que llegaba incompleta los borraba todos,
+        // la tabla dejaba de mostrarlos y el mismo día el cron podía mandar el aviso dos veces.
+        $estado['enviados'] = wabot_renovacion_enviados_podar($estado['enviados'], $estado['sync_ts']);
+        $estado = wabot_renovacion_pagos_detectar($estado);
+        wabot_renovacion_guardar($estado);
+        return $estado;
+    });
 }
 
 /**
@@ -198,7 +276,7 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
      * 'frenado' no es final: se reintenta en cada pasada. */
     if (!$enviar && WABOT_PAGOS_COBRO_FRENADO && in_array($plantilla, WABOT_PAGOS_PLANTILLAS_DE_COBRO, true)) return 'frenado';
     if (in_array($plantilla, WABOT_PAGOS_PLANTILLAS_DE_COBRO, true) && (!$enviar || isset($GLOBALS['WABOT_TEST_MP_PAGOS']))
-        && (string)($f['tel'] ?? '') !== '' && !wabot_pagos_en_baja((string)$f['tel'])) {
+        && (string)($f['tel'] ?? '') !== '' && !wabot_pagos_en_baja((string)$f['tel'], (string)($f['id'] ?? ''))) {
         // El chequeo en MP (pagos-chequeo.php): el cobro desde el que se mira y lo que debe los pone el que llama.
         $chk = wabot_pagos_chequeo_mp($f, (string)($f['_cobro'] ?? gmdate('Y-m-d', time() - 3 * 3600 - 5 * 86400)), (int)($f['_monto'] ?? ($f['monto'] ?? 0)));
         $GLOBALS['WABOT_PAGOS_ULTIMO_CHEQUEO'] = $chk;
@@ -211,7 +289,8 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
     $tel = (string)($f['tel'] ?? '');
     if ($tel === '') return 'sin_chat';
     // Ya dada de baja (Mantenimiento → Bajas): no le llega nada de pagos, salvo el aviso de la baja misma.
-    if ($plantilla !== 'servicio_dado_de_baja' && wabot_pagos_en_baja($tel)) return 'baja';
+    // 10-dic (Pablo: «cada web es individual»): la baja de ESTA web (id de la fila), no la de otra del mismo teléfono.
+    if ($plantilla !== 'servicio_dado_de_baja' && wabot_pagos_en_baja($tel, (string)($f['id'] ?? ''))) return 'baja';
     $clave = wabot_renovacion_clave($tel, $motivo);
     if ($clave === null) return $motivo === 'ambiguo' ? 'ambiguo' : 'telefono';
     /* El link de pago del botón (6-dic): `_pago_monto` → pago = "<monto>-<código de la charla>", el final de
@@ -240,7 +319,10 @@ function wabot_pagos_plantilla_cliente(array $f, $plantilla, array $valores, $cf
             $n = wabot_renovacion_nombre(wabot_primer_nombre($conv), $negocio);
             if ($n !== '') $valores['nombre'] = $n;
         }
-        if (wabot_cola_tiene($clave) || !empty($conv['humano_pedido_ts'])) return 'ocupado';
+        /* 10-dic (Pablo: «si dice llamame no le voy a contestar, quién se cree que soy su empleado?»): que el
+         * cliente haya pedido hablar con una persona (humano_pedido_ts) ya no frena los avisos de pago; antes
+         * quedaban en 'ocupado' hasta que Pablo le escribiera. Un mensaje suyo sin procesar en la cola sí. */
+        if (wabot_cola_tiene($clave)) return 'ocupado';
         if (!wabot_enviar_plantilla($conv, $plantilla, $cfg, $valores)) return 'error';
         if ($marca !== '') {
             $conv['avisos_pago'] = array_slice((array)($conv['avisos_pago'] ?? []), -30, null, true);
@@ -289,17 +371,67 @@ function wabot_pagos_tel8($tel) {
     return substr(preg_replace('/\D+/', '', (string)$tel), -8);
 }
 
-/** ¿Ese teléfono es de una web dada de baja (webs-bajas.json, sin reactivar)? */
-function wabot_pagos_en_baja($tel) {
-    $t8 = wabot_pagos_tel8($tel);
-    if (strlen($t8) < 8) return false;
+/** "https://www.Web.com.ar/x" → "web.com.ar" (para comparar el dominio de una baja con el de la lista de webs). */
+function wabot_pagos_dominio($d) {
+    $d = mb_strtolower(trim((string)$d));
+    $d = preg_replace('#^[a-z]+://#', '', $d);
+    $d = preg_replace('/^www\./', '', $d);
+    return (string)preg_split('#[/?\#:\s]#', $d)[0];
+}
+
+/** La lista de webs que manda el admin (webs.json): de ahí sale qué dominio es cada ficha ("coleccion:docId"). */
+function wabot_pagos_webs_lista() {
+    if (isset($GLOBALS['WABOT_TEST_WEBS'])) return array_values(array_filter((array)$GLOBALS['WABOT_TEST_WEBS'], 'is_array'));
+    if (isset($GLOBALS['WABOT_TEST_BAJAS'])) return [];   // las pruebas de bajas sin lista de webs no leen el disco
+    $j = json_decode((string)@file_get_contents(function_exists('wabot_webs_archivo') ? wabot_webs_archivo() : WABOT_DATA . '/webs.json'), true);
+    return array_values(array_filter((array)($j['lista'] ?? []), 'is_array'));
+}
+
+/**
+ * ¿Esa web está en Bajas (webs-bajas.json, sin reactivar; baja o pausa)? 10-dic (Pablo: «cada web es individual»):
+ * antes bastaba el teléfono, y dar de baja o pausar una web frenaba los avisos de pago de la otra web del mismo
+ * cliente. Ahora va por la web: el id de la fila ("coleccion:docId") está en la baja (`ids`, anotados al darla de
+ * baja) o es la ficha de ese dominio en la lista de webs. Si la web de la fila está identificada y no es esa, no
+ * está de baja. Solo cuando no se puede saber qué web es (sin id, o una ficha que no está en la lista de webs) vale
+ * el teléfono, y solo con las bajas que tampoco se pueden atar a una web (las anotadas antes del 10-dic).
+ */
+function wabot_pagos_en_baja($tel, $id = '') {
     if (isset($GLOBALS['WABOT_TEST_BAJAS'])) $bajas = (array)$GLOBALS['WABOT_TEST_BAJAS'];
     else {
-        $j = json_decode((string)@file_get_contents(WABOT_DATA . '/webs-bajas.json'), true);
+        $j = json_decode((string)@file_get_contents(function_exists('wabot_bajas_archivo') ? wabot_bajas_archivo() : WABOT_DATA . '/webs-bajas.json'), true);
         $bajas = (array)($j['bajas'] ?? []);
     }
+    $bajas = array_values(array_filter($bajas, function ($b) { return is_array($b) && empty($b['reactivada']); }));
+    if (!$bajas) return false;
+    $id = (string)$id;
+    $t8 = wabot_pagos_tel8($tel);
+    if ($id === '') {
+        foreach ($bajas as $b) if (strlen($t8) === 8 && wabot_pagos_tel8($b['telefono'] ?? '') === $t8) return true;
+        return false;
+    }
+    // Qué dominio tiene cada ficha de la lista de webs, y qué fichas tiene cada dominio.
+    $dominioDe = [];
+    $idsDe = [];
+    foreach (wabot_pagos_webs_lista() as $w) {
+        $wid = (string)($w['id'] ?? '');
+        if ($wid === '') continue;
+        $d = wabot_pagos_dominio($w['dominio'] ?? '');
+        $dominioDe[$wid] = $d;
+        if ($d !== '') $idsDe[$d][$wid] = true;
+    }
     foreach ($bajas as $b) {
-        if (is_array($b) && empty($b['reactivada']) && wabot_pagos_tel8($b['telefono'] ?? '') === $t8) return true;
+        if (in_array($id, array_map('strval', (array)($b['ids'] ?? [])), true)) return true;
+        $d = wabot_pagos_dominio($b['dominio'] ?? '');
+        if ($d !== '' && ($dominioDe[$id] ?? '') === $d) return true;
+    }
+    // La web de la fila está identificada (su ficha está en la lista de webs con su dominio) y no es ninguna de las de baja.
+    if (($dominioDe[$id] ?? '') !== '') return false;
+    if (strlen($t8) < 8) return false;
+    foreach ($bajas as $b) {
+        if (wabot_pagos_tel8($b['telefono'] ?? '') !== $t8) continue;
+        // Una baja atada a otra web (sus ids, o su dominio con ficha en la lista) es de esa otra web.
+        if ((array)($b['ids'] ?? []) || !empty($idsDe[wabot_pagos_dominio($b['dominio'] ?? '')])) continue;
+        return true;
     }
     return false;
 }
@@ -321,14 +453,28 @@ function wabot_pagos_vencidos_guardar(array $v) {
     return wabot_json_guardar_atomico(WABOT_PAGOS_VENCIDOS_ARCHIVO, ['vencidos' => $v]);
 }
 
+/**
+ * Leer, cambiar con $fn(&$vencidos) y guardar pagos-vencidos.json bajo su candado (10-dic): lo escriben los dos
+ * crons de pagos y webs-bajas.php por SSH, que marcaba `avisado_baja` sobre lo que había leído antes de mandar la
+ * plantilla (y en el medio el cron podía anotar otro vencido, que se perdía).
+ */
+function wabot_pagos_vencidos_modificar(callable $fn) {
+    return wabot_estado_con_candado('vencidos', function () use ($fn) {
+        $v = wabot_pagos_vencidos_leer();
+        $r = $fn($v);
+        wabot_pagos_vencidos_guardar($v);
+        return $r;
+    });
+}
+
 /** Anota un vencido (id "coleccion:docId") con lo necesario para el aviso de la baja. */
 function wabot_pagos_vencido_anotar(array $f, $motivo, $ahora) {
-    $v = wabot_pagos_vencidos_leer();
-    // Los de hace más de 4 meses ya no esperan baja.
-    $v = array_filter($v, function ($x) use ($ahora) { return is_array($x) && (int)($x['ts'] ?? 0) >= (int)$ahora - 120 * 86400; });
-    $v[(string)$f['id']] = ['id' => (string)$f['id'], 'tel' => (string)($f['tel'] ?? ''), 'persona' => (string)($f['persona'] ?? ''),
-        'negocio' => (string)($f['negocio'] ?? ''), 'motivo' => (string)$motivo, 'ts' => (int)$ahora, 'avisado_baja' => 0];
-    wabot_pagos_vencidos_guardar($v);
+    wabot_pagos_vencidos_modificar(function (array &$v) use ($f, $motivo, $ahora) {
+        // Los de hace más de 4 meses ya no esperan baja.
+        $v = array_filter($v, function ($x) use ($ahora) { return is_array($x) && (int)($x['ts'] ?? 0) >= (int)$ahora - 120 * 86400; });
+        $v[(string)$f['id']] = ['id' => (string)$f['id'], 'tel' => (string)($f['tel'] ?? ''), 'persona' => (string)($f['persona'] ?? ''),
+            'negocio' => (string)($f['negocio'] ?? ''), 'motivo' => (string)$motivo, 'ts' => (int)$ahora, 'avisado_baja' => 0];
+    });
 }
 
 /** El aviso a Pablo de un plazo para pagar vencido: [titulo, renglones, clave]. */
@@ -514,7 +660,8 @@ function wabot_renovacion_enviar_fila(array $f, $cfg, $enviar = null) {
         $ya = (int)($conv['renovacion_aviso_ts'] ?? 0);
         if ($ya && gmdate('Y-m', $ya - 3 * 3600) === gmdate('Y-m', time() - 3 * 3600)) return 'ya';
         if (trim((string)($conv['nombre_negocio'] ?? '')) === '' && $f['negocio'] !== '') $conv['nombre_negocio'] = $f['negocio'];
-        if (wabot_cola_tiene($clave) || !empty($conv['humano_pedido_ts'])) return 'ocupado';
+        // 10-dic: el pedido de una persona no frena un aviso de pago (wabot_pagos_plantilla_cliente).
+        if (wabot_cola_tiene($clave)) return 'ocupado';
         if (!wabot_enviar_plantilla($conv, 'renovacion_por_fuera', $cfg, $valores)) return 'error';
         $conv['renovacion_aviso_ts'] = time();
         wabot_conv_save($conv);
@@ -559,6 +706,14 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
     $enDisco = $estado === null;
     $estado = $estado ?? wabot_renovacion_estado();
     $avisar = $avisar ?? 'wabot_aviso_cobro_pablo';
+    /* 10-dic: no se guarda la copia entera leída al arrancar (pisaba lo que el admin sincronizó mientras el cron
+     * mandaba los WhatsApp): bajo el candado del archivo se aplica solo lo que cambió esta corrida, y lo que
+     * queda en disco pasa a ser la base y el estado con el que sigue. */
+    $base = $estado;
+    $guardar = function () use (&$estado, &$base) {
+        $estado = $base = wabot_estado_guardar_fusionado('renovaciones', $base, $estado, WABOT_RENOVACION_MAPAS,
+            'wabot_renovacion_estado', 'wabot_renovacion_guardar');
+    };
 
     if (!$estado['lista']) return $res;
     if ($ahora - (int)$estado['sync_ts'] > WABOT_RENOVACION_LISTA_VIEJA) {
@@ -566,7 +721,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         if (!$estado['aviso_vieja_ts']) {
             $avisar('Avisos de pago por afuera frenados', ['La lista de los que pagan por afuera tiene más de 35 días. Abrí el admin (Mantenimiento) para actualizarla.'], '');
             $estado['aviso_vieja_ts'] = $ahora;
-            if ($enDisco) wabot_renovacion_guardar($estado);
+            if ($enDisco) $guardar();
         }
         return $res + ['lista_vieja' => true];
     }
@@ -590,13 +745,14 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
             && ($plazoViejo === '' || $plazoViejo >= $proximo)) {
             $r = wabot_pagos_plantilla_cliente($f + ['_cobro' => $proximo, '_monto' => (int)$f['monto']], 'recordatorio_pago_previo',
                 wabot_pagos_nombre_negocio($f) + ['fecha' => wabot_renovacion_fecha_texto($proximo), 'monto' => wabot_moneda($f['monto']) . ' por mes', '_pago_monto' => (int)$f['monto']],
-                $cfg, 'previo:' . $proximo, $enviar);
+                // 10-dic: la marca en la charla lleva la web (id): dos webs del mismo cliente con el mismo día de cobro son dos avisos.
+                $cfg, 'previo:' . $f['id'] . ':' . $proximo, $enviar);
             if (wabot_pagos_resultado_final($r) || $faltan === 1 && wabot_hora_local($ahora) >= 19) {
                 $estado['previos'][$f['id']] = ['cobro' => $proximo, 'res' => $r, 'ts' => $ahora];
                 if ($r === 'ok') $res['previos']++;
                 $res['detalle'][] = ['id' => $f['id'], 'previo' => $r];
                 wabot_log('recordatorio_previo_cliente', ['id' => $f['id'], 'tel' => $f['tel'], 'cobro' => $proximo, 'resultado' => $r]);
-                if ($enDisco) wabot_renovacion_guardar($estado);
+                if ($enDisco) $guardar();
             }
         }
 
@@ -610,7 +766,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         if ($cliente === null) {
             $cliente = (string)($f['pagado'] ?? '') >= $hoy ? 'pagado'
                 : wabot_pagos_plantilla_cliente($f + ['_cobro' => $hoy, '_monto' => (int)$f['monto']], 'renovacion_por_fuera',
-                    wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto']) . ' por mes'], $cfg, 'renovacion:' . $mes, $enviar);
+                    wabot_pagos_nombre_negocio($f) + ['monto' => wabot_moneda($f['monto']) . ' por mes'], $cfg, 'renovacion:' . $f['id'] . ':' . $mes, $enviar);   // 10-dic: por web
             if (wabot_pagos_resultado_final($cliente)) {
                 $env['cliente_mes'] = $mes;
                 $env['cliente'] = $cliente;
@@ -621,7 +777,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
                 }
                 wabot_log('renovacion_cliente', ['id' => $f['id'], 'tel' => $f['tel'], 'resultado' => $cliente]);
                 $estado['enviados'][$f['id']] = $env + ['ts' => $ahora];
-                if ($enDisco) wabot_renovacion_guardar($estado);
+                if ($enDisco) $guardar();
             }
         }
         /* 6-dic: el plazo arranca aunque el recordatorio del día no haya salido por un pago dudoso o porque MP
@@ -631,7 +787,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         if (in_array($cliente, ['ok', 'ya', 'dudoso', 'error_mp', 'error', 'ocupado', 'frenado'], true)
             && (string)($estado['plazos'][$f['id']]['cobro'] ?? '') !== $hoy && (string)($f['pagado'] ?? '') < $hoy) {
             $estado['plazos'][$f['id']] = ['cobro' => $hoy, 'aviso_ts' => $ahora, 'dia_res' => $cliente];
-            if ($enDisco) wabot_renovacion_guardar($estado);
+            if ($enDisco) $guardar();
         }
 
         if ((string)($env['mes'] ?? '') === $mes) continue;
@@ -644,7 +800,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         $ok = (bool)$avisar($titulo, $lineas, $clave);
         if (!$ok) { $res['fallidos']++; continue; }   // no salió: la próxima pasada lo reintenta (hasta las 20 h)
         $estado['enviados'][$f['id']] = array_merge((array)($estado['enviados'][$f['id']] ?? []), ['mes' => $mes, 'ts' => $ahora, 'ok' => true, 'resultado' => 'pablo']);
-        if ($enDisco) wabot_renovacion_guardar($estado);
+        if ($enDisco) $guardar();
         $res['enviados']++;
         $res['detalle'][] = ['id' => $f['id'], 'resultado' => 'pablo', 'cliente' => $cliente];
         wabot_log('renovacion_aviso', ['id' => $f['id'], 'tel' => $f['tel'], 'resultado' => 'pablo']);
@@ -689,7 +845,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
                 $avisar('✅ Ya pagó según Mercado Pago', [$l[0], $l[1], 'Cobro del ' . wabot_renovacion_fecha_texto($cobro) . ' (paga por afuera)', wabot_pagos_resultado_texto($r),
                     'No le mandé el recordatorio de los 2 días. Marcale «💵 Pagó» así tampoco le llega el aviso de los 7 días.'], $c);
             }
-            if ($enDisco) wabot_renovacion_guardar($estado);
+            if ($enDisco) $guardar();
             continue;
         }
         if (empty($p['a48_ts'])) {
@@ -703,7 +859,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
             $avisar($t, $l, $c);
             $res['detalle'][] = ['id' => $id, 'aviso_48h' => $r];
             wabot_log('aviso_48h_cliente', ['id' => $id, 'tel' => $f['tel'], 'cobro' => $cobro, 'resultado' => $r, 'via' => 'por_fuera']);
-            if ($enDisco) wabot_renovacion_guardar($estado);
+            if ($enDisco) $guardar();
             continue;
         }
         // 9-dic: el día antes del «dar de baja», al cliente «mañana se da de baja el servicio».
@@ -715,7 +871,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
             if ($pb === 'pago_mp') { [$t, $l, $c] = wabot_pagos_aviso_baja_manana_pago($f, $motivo); $avisar($t, $l, $c); }
             $res['detalle'][] = ['id' => $id, 'aviso_baja_manana' => $pb];
             wabot_log('aviso_baja_manana_cliente', ['id' => $id, 'tel' => $f['tel'], 'cobro' => $cobro, 'resultado' => $pb, 'via' => 'por_fuera']);
-            if ($enDisco) wabot_renovacion_guardar($estado);
+            if ($enDisco) $guardar();
             continue;
         }
         // Ese aviso encontró el pago en MP: no corre el «dar de baja» (que Pablo le marque «💵 Pagó»).
@@ -727,7 +883,7 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         $estado['plazos'][$id]['vencido_ts'] = $ahora;
         $res['detalle'][] = ['id' => $id, 'vencido' => true];
         wabot_log('pago_vencido', ['id' => $id, 'tel' => $f['tel'], 'cobro' => $cobro, 'via' => 'por_fuera']);
-        if ($enDisco) wabot_renovacion_guardar($estado);
+        if ($enDisco) $guardar();
     }
 
     // «Recibimos tu pago» de los que Pablo marcó con «💵 Pagó» en el admin (23-nov).
@@ -759,6 +915,6 @@ function wabot_renovacion_correr($cfg, $ahora = null, $estado = null, $enviar = 
         $res['detalle'][] = ['id' => $id, 'pago_recibido' => $r];
         wabot_log('pago_recibido_cliente', ['id' => $id, 'tel' => $f['tel'], 'pagado' => $p['pagado'], 'resultado' => $r, 'via' => 'por_fuera']);
     }
-    if ($enDisco) wabot_renovacion_guardar($estado);
+    if ($enDisco) $guardar();
     return $res + ($enDisco ? [] : ['estado' => $estado]);
 }

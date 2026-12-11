@@ -492,4 +492,18 @@ $r5 = wabot_pagos_correr(['pagos_auto' => false], $ahora, $depsRen + ['vistos' =
 caso('la corrida apagada igual mira esos pagos (y nada más)', !empty($r5['apagado']) && $r5['renovaciones'] === 1 && $r5['confirmados'] === 0 && count($avisosRen) === 1, json_encode($r5, JSON_UNESCAPED_UNICODE));
 caso('sin Mercado Pago simulado, en los tests no sale a la red', (wabot_pagos_renovaciones_link($cfg, $ahora, ['vistos' => []])['apagado'] ?? '') === 'sin_token');
 
+echo "10-dic: pidió hablar con una persona y el «recibido» del pago sale igual\n";
+// Pablo: «si dice llamame no le voy a contestar, quién se cree que soy su empleado?»
+$convH = conv_nueva('5491111TEST31', ['nombre' => 'Pide persona', 'tipo' => 'landing', 'ultimo_cliente_ts' => $ahora - 600, 'humano_pedido_ts' => $ahora - 3600]);
+$rH = wabot_pago_confirmar($convH, wabot_pagos_normalizar(mp_suscripcion('31', 30000, $hace(1)), $YO) + ['modo' => 'monto_avisado'], 'mensual', $cfg, $deps);
+caso('confirmado por el cron: le llega el «Genial, recibido…»', $rH['ok'] && $rH['mensajes'] === [$cfg['pago_recibido']] && empty($convH['pago_recibido_omitido']), json_encode([$rH['mensajes'], $convH['pago_recibido_omitido'] ?? '']));
+$cvH2 = ['tel' => '5491100007777TEST', 'conversation_key' => '5491100007777TEST', 'transcript' => [], 'humano_pedido_ts' => $t0 - 600, 'pago_ts' => $t0, 'pago_tipo' => 'manual'];
+$envH2 = [];
+$rH2 = wabot_pago_recibido_enviar($cvH2, ['pago_recibido' => 'Genial, recibido.'], $t0, ['ventana_abierta' => true, 'enviar' => function (&$c, $t) use (&$envH2) { $envH2[] = $t; return true; }]);
+caso('y también cuando Pablo lo confirma a mano', $rH2 === ['Genial, recibido.'] && $envH2 === ['Genial, recibido.'], json_encode([$rH2, $cvH2['pago_recibido_omitido'] ?? '']));
+$convH3 = conv_nueva('5491111TEST32', ['nombre' => 'Pide persona', 'tipo' => 'ecommerce', 'ultimo_cliente_ts' => $ahora - 600, 'modelo_elegido' => '1', 'humano_pedido_ts' => $ahora - 3600]);
+$rH3 = wabot_pago_confirmar($convH3, wabot_pagos_normalizar(mp_suscripcion('32', 30000, $hace(1)), $YO) + ['modo' => 'monto_avisado'], 'mensual', array_merge($cfg, ['onboarding_activo' => true]),
+    $deps + ['enviar' => function (&$c, $t) { return true; }]);
+caso('con el onboarding prendido (es pedirle datos para la web) sigue esperando a Pablo, como antes', $rH3['mensajes'] === [] && !empty($convH3['handoff_pendiente']) && empty($convH3['onboarding']), json_encode($rH3['mensajes']));
+
 todo_ok();

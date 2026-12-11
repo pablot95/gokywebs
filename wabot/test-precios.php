@@ -1098,6 +1098,36 @@ caso('el .com: .com.ar incluido, $15.000 extra en el primer pago y $40.000 por a
     mb_stripos($cfg['info']['dominio_com'], '.com.ar') !== false && strpos($cfg['info']['dominio_com'], '$40.000') !== false
     && strpos($cfg['info']['dominio_com'], '$15.000') !== false && mb_stripos($cfg['info']['dominio_com'], 'primer pago') !== false && mb_strlen($cfg['info']['dominio_com']) <= 260);
 caso('el hosting nombra el .com.ar y no el .com', mb_stripos($cfg['info']['hosting'], '.com.ar') !== false && strpos($cfg['info']['hosting'], '$40.000') === false);
+// 10-dic (Pablo): el plazo de la web, siempre «menos de 7 días».
+$plazos10 = [$cfg['info']['proceso'], $cfg['info']['plazos'], $cfg['info']['demo_tiempo'], $cfg['info']['tiempo_entrega'],
+    $cfg['comercial']['postdemo']['link_anual'], $cfg['comercial']['postdemo']['link_unico']];
+caso('el plazo de la web dice siempre «menos de 7 días» (10-dic)',
+    count(array_filter($plazos10, fn($t) => mb_strpos((string)$t, 'menos de 7 días') !== false)) === count($plazos10)
+    && !preg_match('/unos 7 días|más de 7 días/u', implode(' ', $plazos10)), json_encode($plazos10, JSON_UNESCAPED_UNICODE));
+// 10-dic (Pablo): «sin permanencia es que pueden cancelar cuando quieren, luego de 18 meses pueden reclamar el código».
+caso('llevarse la web: sin permanencia = cancelar cuando quiera; el código, después de 18 meses (10-dic)',
+    mb_stripos($cfg['info']['trasladar_web'], 'no tiene permanencia') !== false && mb_stripos($cfg['info']['trasladar_web'], 'cuando quieras') !== false
+    && mb_stripos($cfg['info']['trasladar_web'], 'después de 18 meses') !== false && mb_stripos($cfg['info']['trasladar_web'], 'permanencia de 18') === false);
+caso('las preguntas frecuentes del 10-dic tienen su respuesta oficial, corta y sin «¿» ni «¡»',
+    count(array_filter(['sena', 'cuotas', 'mensual_transferencia', 'mantenimiento_pago_unico', 'devolucion', 'cambio_mes', 'condiciones', 'no_renueva_anual', 'horario_atencion', 'secciones'],
+        fn($k) => trim((string)($cfg['info'][$k] ?? '')) !== '' && mb_strlen($cfg['info'][$k]) <= 260 && !preg_match('/[¿¡]/u', $cfg['info'][$k]))) === 10
+    && in_array('sena', wabot_comercial_info_claves($cfg), true) && in_array('no_renueva_anual', wabot_comercial_info_claves($cfg), true));
+caso('la seña: la del anual con su marcador y la del pago único como en tipos (10-dic)',
+    strpos($cfg['info']['sena'], '{sena}') !== false && strpos($cfg['info']['sena'], $cfg['tipos']['landing']['sena_unico']) !== false
+    && strpos($cfg['info']['sena'], $cfg['tipos']['ecommerce']['sena_unico']) !== false);
+// 11-dic (Pablo): «si pide transferencia, sí se hace por transferencia; solo lo sacamos del enlace».
+caso('el mensual también por transferencia si la pide (11-dic)',
+    mb_stripos(wabot_textos_default()['ab_precios']['modelos']['a2']['info']['medios_pago'], 'o por transferencia') !== false
+    && mb_stripos($cfg['info']['medios_pago'], 'o por transferencia') !== false
+    && str_starts_with($cfg['info']['mensual_transferencia'], 'Sí, el mensual también se puede pagar por transferencia')
+    && mb_stripos($cfg['info']['cuotas'], 'mensual con la suscripción de Mercado Pago o por transferencia') !== false);
+caso('horario, secciones y contrato, con las respuestas de Pablo (11-dic)',
+    $cfg['info']['horario_atencion'] === 'Respondemos de 9 a 22 h, y los fines de semana también.'
+    && str_starts_with($cfg['info']['secciones'], 'La web puede tener hasta 10 secciones')
+    && str_starts_with($cfg['info']['condiciones'], 'No se firma un contrato') && mb_strlen($cfg['info']['condiciones']) <= 260);
+caso('cuotas: el pago único en cuotas con intereses, sin prometer cuotas sin interés',
+    mb_stripos($cfg['info']['cuotas'], 'pago único se puede pagar en cuotas con intereses') !== false && mb_stripos($cfg['info']['cuotas'], 'sin interés') === false);
+caso('la devolución como respuesta oficial es el mismo texto de siempre', $cfg['info']['devolucion'] === $cfg['devolucion']);
 $incluyeSitio = wabot_texto_info('que_incluye', $cfg, ['tipo' => 'landing']);
 // 26-sep a la noche: un cambio por mes con el mensual o el anual. Desde el 3-oct ya no nombra el pago único.
 // 9-oct (noche, Pablo): la informativa de $20.000 ya no tiene panel.

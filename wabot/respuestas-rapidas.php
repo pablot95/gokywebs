@@ -597,7 +597,7 @@ function wabot_respuestas_rapidas_chats_26sep_categorias() {
             'Revisé esas opciones y ya están registradas. Te paso alternativas que sí están disponibles:',
             '¡Perfecto, vamos con ese dominio! Para comenzar solo falta el primer pago (la seña o la primera mensualidad, según la modalidad que elegiste). Una vez acreditado, registramos el dominio y arrancamos con los cambios y el armado de la web. En menos de 7 días ya estaría terminada.',
             'Si ya tenés un dominio, usamos ese, no hay problema: lo conectamos a la web nueva.',
-            'El plan incluye un dominio .com.ar. Si preferís un .com, tiene un adicional de $15.000 y se renueva cada año.',
+            'El plan incluye un dominio .com.ar. Si preferís un .com, tiene un adicional de $15.000 y se renueva cada año con un adicional de $40.000.',
             'Sí, el dominio puede quedar a tu nombre: lo podés registrar vos, o lo registramos nosotros y cuando la web esté terminada te pasamos la titularidad. Para transferir un .com.ar tenés que tener el alta en TAD (Trámites a Distancia) de ARCA, y la transferencia tiene un costo de $8.500.',
             'Con el pago único, el código y el dominio de la web quedan a tu nombre, y el primer año de hosting y dominio está incluido. Después se renuevan una vez por año (hoy ronda los $60.000 anuales), o contratás el mantenimiento por {mantenimiento_mes}, que ya incluye esa renovación. Si no contratás el mantenimiento y surge algún error o un cambio, se cotiza ese trabajo aparte.',
             'Si preferís el hosting a tu nombre, te mando una invitación por mail: te creás la cuenta en Hostinger, contratás el plan y yo quedo con acceso para subir la web. En ese caso, el total de la web se abona cuando esté lista, antes de subirla al servidor.',
@@ -917,15 +917,15 @@ function wabot_rr_solo_las_que_usa_16oct(array $categorias, $ruta) {
 const WABOT_RR_PLANES_17OCT = [
     'Te dejo el link de Mercado Pago para activar el plan mensual de la web. En ese enlace podés ver todos los detalles del servicio. Una vez realizado el pago queda activo y avanzamos con las modificaciones y el desarrollo completo: gokywebs.com/pago/mensual20000',
     'Te dejo el link de Mercado Pago para activar el plan mensual de la web. En ese enlace podés ver todos los detalles del servicio. Una vez realizado el pago queda activo y avanzamos con las modificaciones y el desarrollo completo: gokywebs.com/pago/mensual30000',
-    'Te paso el plan anual del sitio profesional, con todas las condiciones y los datos para la transferencia. Para arrancar con todas las modificaciones son $60.000 y el resto ($80.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/anual140',
-    'Te paso el plan anual con todas las condiciones y los datos para la transferencia. Para arrancar con todas las modificaciones son $60.000 y el resto ($150.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/anual210',
+    'Te paso el plan anual del sitio profesional, con todas las condiciones y los datos para la transferencia. Para arrancar con todas las modificaciones son $60.000 y el resto ($80.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/anual140',
+    'Te paso el plan anual con todas las condiciones y los datos para la transferencia. Para arrancar con todas las modificaciones son $60.000 y el resto ($150.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/anual210',
 ];
 
 /* 24-oct (Pablo): el anual de la tienda, cursos e inmobiliaria sube de $190.000 a $210.000. El texto de
    fábrica de "Planes" pasa al nuevo una sola vez; si Pablo lo había editado, queda como lo dejó. La página
    de $190.000 (pago/anual190) sigue en línea para los que ya tenían ese precio. */
 const WABOT_RR_ANUAL_24OCT = [
-    'Te paso el plan anual con todas las condiciones y los datos para la transferencia. Para arrancar con todas las modificaciones son $60.000 y el resto ($130.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/anual190'
+    'Te paso el plan anual con todas las condiciones y los datos para la transferencia. Para arrancar con todas las modificaciones son $60.000 y el resto ($130.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/anual190'
         => WABOT_RR_PLANES_17OCT[3],
 ];
 
@@ -954,8 +954,8 @@ function wabot_rr_anual_24oct(array $categorias, $ruta) {
    las mismas líneas de "incluyen" que tenía cada uno) y a "Planes" se suman los dos mensajes del
    pago único con su página, seña ($80.000 / $100.000) y resto. Lo que Pablo cambie después queda. */
 const WABOT_RR_PAGO_UNICO_26OCT = [
-    "Te paso el pago único del sitio profesional, con todas las condiciones y los datos para la transferencia. \n\nPara arrancar con todas las modificaciones son \$80.000 y el resto (\$160.000) se paga al finalizar la web, que no demora más de 7 días: https://gokywebs.com/pago/unico240",
-    "Te paso el pago único con todas las condiciones y los datos para la transferencia. \n\nPara arrancar con todas las modificaciones son \$100.000 y el resto (\$230.000) se paga al finalizar la web, que no demora más de 7 días: https://gokywebs.com/pago/unico330",
+    "Te paso el pago único del sitio profesional, con todas las condiciones y los datos para la transferencia. \n\nPara arrancar con todas las modificaciones son \$80.000 y el resto (\$160.000) se paga al finalizar la web, que demora menos de 7 días: https://gokywebs.com/pago/unico240",
+    "Te paso el pago único con todas las condiciones y los datos para la transferencia. \n\nPara arrancar con todas las modificaciones son \$100.000 y el resto (\$230.000) se paga al finalizar la web, que demora menos de 7 días: https://gokywebs.com/pago/unico330",
 ];
 
 /** "Podés elegir entre dos planes: 1) Plan anual: {landing_anual}…" → el bloque del 26-oct, o null si no es uno de esos. */
@@ -1369,6 +1369,37 @@ function wabot_rr_pago_unico_14nov(array $categorias, $ruta) {
     return $categorias;
 }
 
+/* 11-dic (Pablo: «Tiene que decir siempre menos de 7 días»; el .com, «un adicional de $15.000 y al año
+   renovación adicional de $40.000»). En las guardadas se cambia una sola vez (marca en data/migrated/)
+   solo esa frase; el resto de cada respuesta queda como Pablo la dejó. Corre sola la primera vez que se
+   cargan las respuestas después del deploy. */
+const WABOT_RR_PLAZO_11DIC = [
+    'que no demora más de 7 días' => 'que demora menos de 7 días',
+    'en unos 7 días' => 'en menos de 7 días',
+    'En unos 7 días' => 'En menos de 7 días',
+    'tiene un adicional de $15.000 y se renueva cada año.' => 'tiene un adicional de $15.000 y se renueva cada año con un adicional de $40.000.',
+];
+
+function wabot_rr_plazo_11dic(array $categorias, $ruta) {
+    $marca = WABOT_DATA . '/migrated/respuestas-rapidas-plazo-11dic';
+    if (is_file($marca)) return $categorias;
+    $cambio = false;
+    foreach ($categorias as &$categoria) {
+        foreach ($categoria['items'] as &$texto) {
+            $nuevo = strtr((string)$texto, WABOT_RR_PLAZO_11DIC);
+            if ($nuevo !== $texto) { $texto = $nuevo; $cambio = true; }
+        }
+        unset($texto);
+    }
+    unset($categoria);
+    if ($cambio) {
+        $json = json_encode($categorias, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        if (!is_string($json) || !wabot_json_guardar_atomico($ruta, $json)) return $categorias;
+    }
+    @file_put_contents($marca, date('c') . "\n");
+    return $categorias;
+}
+
 function wabot_rr_catalogo_al_dia($categorias, $ruta) {
     $categorias = wabot_rr_precios_sin_repetir_04oct($categorias, $ruta);
     $categorias = wabot_rr_solo_las_que_usa_16oct($categorias, $ruta);
@@ -1383,6 +1414,7 @@ function wabot_rr_catalogo_al_dia($categorias, $ruta) {
     $categorias = wabot_rr_elegir_plan_11nov($categorias, $ruta);
     $categorias = wabot_rr_webcompleta_12nov($categorias, $ruta);
     $categorias = wabot_rr_pago_unico_14nov($categorias, $ruta);
+    $categorias = wabot_rr_plazo_11dic($categorias, $ruta);
     return $categorias;
 }
 

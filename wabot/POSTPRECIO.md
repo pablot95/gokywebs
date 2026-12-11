@@ -2,14 +2,18 @@
 
 `postprecio.php` selecciona respuestas comerciales aprobadas a partir de las consultas de los chats analizados. Sol clasifica cada pregunta y la vincula con reglas; el servidor construye el texto y valida las condiciones. No se envía texto libre generado por el modelo en esta etapa.
 
-## Tarifas nuevas
+## Tarifas
+
+Vigentes (las de `tipos` en `textos.php`; revisado el 10-dic):
 
 | Tipo | Mensual | Anual | Pago único |
 |---|---:|---:|---:|
-| Sitio profesional | $20.000 | $160.000 | $220.000 |
-| Tienda, cursos e inmobiliaria | $30.000 | $240.000 | $330.000 |
+| Sitio profesional | $20.000 | $140.000 | $240.000 |
+| Tienda, cursos e inmobiliaria | $30.000 | $190.000 | $330.000 |
 
-Seña del anual y del pago único: $60.000. Saldos: $100.000/$160.000 para sitio profesional y $180.000/$270.000 para el resto. El mantenimiento aparte del pago único conserva su importe: $10.000/$15.000.
+Seña del anual: $60.000 (saldos $80.000 / $130.000). Seña del pago único: $80.000 / $100.000 (saldos $160.000 / $230.000). Mantenimiento aparte del pago único: $15.000 por mes para todos. Páginas: `/pago/anual140`, `/pago/anual190`, `/pago/unico240`, `/pago/unico330`.
+
+Las del 1-oct, cuando se escribió esta nota: anual $160.000 / $240.000, pago único $220.000 / $330.000, seña $60.000 para los dos y mantenimiento $10.000 / $15.000.
 
 Mensual profesional: `https://mpago.la/1pfejMG`. Mensual resto: `https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_plan_id=36a67a7e42e7404989beb99703a0569b`. Los enlaces se incorporaron tal como fueron proporcionados; Mercado Pago bloqueó la consulta automatizada con HTTP 403, por lo que no se verificó allí el importe contratado.
 

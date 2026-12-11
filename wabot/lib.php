@@ -250,6 +250,23 @@ const WABOT_PLANTILLAS_COBRO_VIEJAS = [
         'texto' => 'Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir al alias gokywebs en los próximos 7 días así la web sigue en línea sin cortes. Si necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!'],
 ];
 
+/** 10-dic (Pablo: nunca «¿» ni «¡» en textos para clientes): las plantillas aprobadas que los tenían (dos
+ *  el 10-dic, tres más el 11-dic). Siguen estas hasta que Meta apruebe las nuevas *_v2 (plantillas-sin-signos.php
+ *  deja la marca). Tienen que ir DESPUÉS del bloque de cobro: renovacion_por_fuera pasa por los dos. */
+const WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS = [
+    'aviso_pago_48h' => ['nombre' => 'pago_pendiente_semana_datos', 'categoria' => 'UTILITY',
+        'texto' => "Hola {nombre}, ¿cómo estás? Te escribimos porque todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}). Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés transferir a estos datos en los próximos 7 días así la web sigue en línea sin cortes:\n\nAlias: gokywebs\nCVU: 0000003100053462800156\nNombre: Pablo Travi\n\nSi necesitás más tiempo o pasó algo, contanos y lo vemos juntos. ¡Gracias!"],
+    'suscripcion_cancelada' => ['nombre' => 'suscripcion_baja_consulta', 'categoria' => 'MARKETING',
+        'texto' => 'Hola {nombre}, vimos que se dio de baja la suscripción de Mercado Pago de la web de {negocio}. El servicio sigue activo hasta el {fecha}. ¿Querés seguir con el servicio pagándolo por otro medio, como transferencia, o preferís darlo de baja? Contanos por este chat y lo dejamos resuelto.'],
+    // 11-dic (Pablo): también el «¡Gracias!» de estas tres.
+    'renovacion_por_fuera' => ['nombre' => 'renovacion_plan_mensual_datos', 'categoria' => 'UTILITY',
+        'texto' => "Hola {nombre}, hoy se renueva el plan mensual de {negocio}: {monto}. Podés pagarlo por transferencia a estos datos:\n\nAlias: gokywebs\nCVU: 0000003100053462800156\nNombre: Pablo Travi\n\nDespués mandanos el comprobante por este chat. ¡Gracias!"],
+    'recordatorio_pago_pendiente' => ['nombre' => 'pago_pendiente_recordatorio_link', 'categoria' => 'UTILITY',
+        'texto' => "Hola {nombre}, todavía no nos figura el pago del plan mensual de la web de {negocio} ({monto}), que se renovó el {fecha}. Si ya lo hiciste, mandanos el comprobante por acá y lo registramos. Si no, podés pagarlo con Mercado Pago desde el botón de abajo, o por transferencia a estos datos:\n\nAlias: gokywebs\nCVU: 0000003100053462800156\nNombre: Pablo Travi\n\nCualquier cosa, escribinos por acá. ¡Gracias!"],
+    'pago_recibido' => ['nombre' => 'pago_recibido_plan_mensual', 'categoria' => 'UTILITY',
+        'texto' => 'Hola {nombre}, recibimos tu pago de {monto} del plan mensual de la web de {negocio}. El servicio queda al día hasta el {fecha}. ¡Gracias! Cualquier cosa que necesites, escribinos por acá.'],
+];
+
 function wabot_config_load($soloLectura = false) {
     if (!$soloLectura) wabot_ensure_dirs();
     require_once __DIR__ . '/textos.php';
@@ -342,6 +359,22 @@ function wabot_config_load($soloLectura = false) {
         } elseif ($nombreHoy === $oficiales[$clave]['nombre']) {
             $cfg['plantillas'][$clave]['nombre'] = $vieja['nombre'];
             $cfg['plantillas'][$clave]['texto'] = $vieja['texto'];
+        }
+    }
+    /* 10-dic: lo mismo con las que tenían «¿» / «¡» (WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS): las nuevas *_v2,
+     * sin los signos, recién cuando Meta las aprobó (plantillas-sin-signos.php deja la marca con la
+     * categoría que les dio), cada una por su lado; hasta entonces, la aprobada de antes. */
+    $sinSignos = json_decode((string)@file_get_contents(WABOT_DATA . '/migrated/sin-signos-aprobadas.json'), true);
+    foreach (WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS as $clave => $vieja) {
+        $nombreHoy = trim((string)($cfg['plantillas'][$clave]['nombre'] ?? ''));
+        if (is_array($sinSignos) && isset($sinSignos[$clave])) {
+            if ($nombreHoy === $vieja['nombre']) {
+                foreach (['nombre', 'params', 'texto'] as $k) $cfg['plantillas'][$clave][$k] = $oficiales[$clave][$k];
+                $nombreHoy = $oficiales[$clave]['nombre'];
+            }
+            if ($nombreHoy === $oficiales[$clave]['nombre']) $cfg['plantillas'][$clave]['categoria'] = (string)$sinSignos[$clave];
+        } elseif ($nombreHoy === $oficiales[$clave]['nombre']) {
+            foreach (['nombre', 'texto', 'categoria'] as $k) $cfg['plantillas'][$clave][$k] = $vieja[$k];
         }
     }
     foreach (wabot_textos_default()['plantillas'] as $clave => $oficial) {
@@ -697,9 +730,11 @@ function wabot_cola_path($tel) {
     return WABOT_DATA . '/cola/' . preg_replace('/[^0-9A-Za-z]/', '', $tel) . '.jsonl';
 }
 
-function wabot_cola_encolar($tel, $mostrar, $usable, $nombre = '', $media = null, $id = '', $cita = '', $anuncio = null) {
+function wabot_cola_encolar($tel, $mostrar, $usable, $nombre = '', $media = null, $id = '', $cita = '', $anuncio = null, $llegada = null) {
     wabot_ensure_dirs();
     $fila = ['t' => $mostrar, 'u' => $usable, 'n' => $nombre, 'ts' => time()];
+    // 10-dic: la hora en que llegó, no la de encolar: un audio que tardó en leerse va en su lugar (wabot_cola_ordenar).
+    if ($llegada !== null) $fila['ll'] = round((float)$llegada, 3);
     if ($media) $fila['media'] = $media;
     if ($id !== '') $fila['id'] = (string)$id;
     if ($cita !== '') $fila['cita'] = (string)$cita;
@@ -803,6 +838,12 @@ function wabot_cola_barrer($ahora = null, $minSeg = 120) {
         } finally {
             wabot_lock_soltar($lock);
         }
+    }
+    /* 10-dic: lo que el bot dejó en espera mientras Pablo escribía y nadie retomó desde el panel
+     * (turno.php): vencido el latido, lo contesta. Corre con el cron, cada 5 minutos. */
+    if (function_exists('wabot_turno_postergados_correr')) {
+        try { $res['postergados'] = wabot_turno_postergados_correr(null, $ahora); }
+        catch (Throwable $err) { wabot_log('error', ['donde' => 'postergados', 'msg' => mb_substr($err->getMessage(), 0, 200)]); }
     }
     return $res;
 }
@@ -4473,6 +4514,8 @@ function wabot_conv_tomar_control(&$cv) {
     $cv['bot_off'] = true;
     $cv['pausado_hasta'] = 0;
     $cv['handoff_pendiente'] = false;
+    // 10-dic: lo que el bot dejó en espera mientras Pablo escribía ya no: contestó él (turno.php).
+    unset($cv['bot_postergado']);
     // Si el bot esperaba el sí al primer diseño, ya no: contestó Pablo, y lo
     // que el cliente diga después no es la respuesta a esa oferta.
     $cv['oferta_diseno_ts'] = 0;

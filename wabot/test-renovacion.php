@@ -37,7 +37,7 @@ caso('el eco con https se reconoce como propio', wabot_eco_es_propio($eco, 'Mir�
 echo "\n=== Aviso de renovación ===\n";
 $ar = function ($s) { return (int)strtotime($s . ' -03:00'); };
 $cfg = wabot_config_load();
-// La oficial (2-dic: renovacion_plan_mensual_datos); una guardada con la vieja sigue hasta que Meta aprueba la nueva.
+// La oficial (2-dic: renovacion_plan_mensual_datos; 11-dic: la *_v2 sin «¡»); una guardada con la vieja sigue hasta que Meta aprueba la nueva.
 $cfg['plantillas']['renovacion_por_fuera'] = array_merge((array)$cfg['plantillas']['renovacion_por_fuera'], wabot_textos_default()['plantillas']['renovacion_por_fuera'], ['activa' => true, 'automatico' => true]);
 $cfg['plantillas']['pago_recibido'] = array_merge((array)$cfg['plantillas']['pago_recibido'], ['activa' => true, 'automatico' => true]);
 $estadoBase = function ($ahora) {
@@ -109,7 +109,7 @@ $GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
 $cv = conv_nueva();
 $okP = wabot_enviar_plantilla($cv, 'renovacion_por_fuera', $cfg, ['nombre' => 'Juan', 'negocio' => 'Panadería Sol', 'monto' => '$20.000 por mes']);
 $pl = $GLOBALS['WABOT_TEST_PLANTILLAS'][0] ?? [];
-caso('la plantilla va con sus 3 variables en orden', $okP && ($pl[1] ?? '') === 'renovacion_plan_mensual_datos' && ($pl[3] ?? []) === ['Juan', 'Panadería Sol', '$20.000 por mes'], json_encode($pl, JSON_UNESCAPED_UNICODE));
+caso('la plantilla va con sus 3 variables en orden', $okP && ($pl[1] ?? '') === 'renovacion_plan_mensual_datos_v2' && ($pl[3] ?? []) === ['Juan', 'Panadería Sol', '$20.000 por mes'], json_encode($pl, JSON_UNESCAPED_UNICODE));
 $ult = end($cv['transcript']);
 caso('en el chat queda el texto con los datos', strpos((string)($ult['t'] ?? ''), 'Hola Juan, hoy se renueva el plan mensual de Panadería Sol: $20.000 por mes.') === 0, (string)($ult['t'] ?? ''));
 caso('y el bot queda apagado en ese chat (contesta Pablo)', !empty($cv['bot_off']));
@@ -202,5 +202,153 @@ caso('una consulta de otro tema contestada no cuenta como confirmación', !wabot
 $charla4 = ['transcript' => [['q' => 'cliente', 't' => 'Te transferí la cuota', 'ts' => $ar('2026-12-04 13:00:00')], ['q' => 'humano', 't' => 'buenísimo, recibido', 'ts' => $ar('2026-12-04 15:36:00')],
     ['q' => 'bot', 't' => 'Hola, en 48 hs…', 'ts' => $ar('2026-12-07 10:00:00'), 'plantilla' => 'aviso_pago_48h']]];
 caso('sin aviso nuestro antes y con otra plantilla después, sigue confirmado a mano', wabot_pagos_confirmado_a_mano($charla4, $ar('2026-12-09 15:30:00'), '2026-12-04'));
+
+echo "\n=== 10-dic: «llamame» no frena los avisos de pago ===\n";
+// Pablo: «si dice llamame no le voy a contestar, quién se cree que soy su empleado?»
+$GLOBALS['WABOT_TEST_BAJAS'] = [];
+$GLOBALS['WABOT_TEST_WEBS'] = [];
+$claveH = '5491144445555';
+@unlink(WABOT_DATA . '/conv/' . $claveH . '.json');
+$cvH = wabot_conv_load($claveH);
+$cvH['humano_pedido_ts'] = time() - 3600;
+wabot_conv_save($cvH);
+$GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
+$fH = ['id' => 'clientes:AAA', 'tel' => '1144445555', 'persona' => 'Juan Pérez', 'negocio' => 'Panadería Sol', 'monto' => 20000];
+$valH = wabot_pagos_nombre_negocio($fH) + ['monto' => '$20.000', 'fecha' => '10 de enero'];
+$rH = wabot_pagos_plantilla_cliente($fH, 'pago_recibido', $valH, $cfg, 'pago:clientes:AAA:2026-12-10');
+caso('pidió hablar con una persona y el «recibimos tu pago» le sale igual (antes quedaba «ocupado»)', $rH === 'ok' && count($GLOBALS['WABOT_TEST_PLANTILLAS']) === 1, $rH);
+caso('y sigue saliendo una sola vez', wabot_pagos_plantilla_cliente($fH, 'pago_recibido', $valH, $cfg, 'pago:clientes:AAA:2026-12-10') === 'ya' && count($GLOBALS['WABOT_TEST_PLANTILLAS']) === 1);
+@unlink(WABOT_DATA . '/conv/' . $claveH . '.json');
+
+echo "\n=== 10-dic: dos webs del mismo cliente, el mismo día de cobro ===\n";
+// Pablo: «cada web es individual». La marca en la charla era 'renovacion:<mes>': la segunda web quedaba en «ya».
+$GLOBALS['WABOT_TEST_CHEQUEO_ESTADO'] = ['pagos' => []];
+$GLOBALS['WABOT_TEST_PAGOS_MP'] = ['pagos' => []];
+$GLOBALS['WABOT_TEST_COBROS_ESTADO'] = ['lista' => [], 'conocidos' => []];
+$GLOBALS['WABOT_TEST_TITULARES'] = [];
+$GLOBALS['WABOT_TEST_MP_PAGOS'] = [];
+$GLOBALS['WABOT_TEST_CHEQUEO_AVISAR'] = $avisar;
+$dosWebs = function ($ahora) {
+    return ['lista' => array_values(array_map('wabot_renovacion_fila', [
+        ['id' => 'clientes:MG1', 'tel' => '11 2514-8369', 'persona' => 'Moni Gramajo', 'negocio' => 'Tienda Moni', 'monto' => 20000, 'dia' => 15, 'desde' => '2026-09-15'],
+        ['id' => 'clientes:MG2', 'tel' => '1125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Estudio Moni', 'monto' => 15000, 'dia' => 15, 'desde' => '2026-10-15'],
+    ])), 'sync_ts' => $ahora - 3600, 'enviados' => [], 'aviso_vieja_ts' => 0, 'pagos_init' => true, 'pagos_visto' => ['clientes:MG1' => '', 'clientes:MG2' => '']];
+};
+$GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'] = [];
+foreach ($dosWebs(0)['lista'] as $fm) $GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'][$fm['id']] = $fm + ['pagado' => ''];
+$claveMG = '5491125148369';
+@unlink(WABOT_DATA . '/conv/' . $claveMG . '.json');
+wabot_conv_save(wabot_conv_load($claveMG));
+$GLOBALS['WABOT_TEST_PLANTILLAS'] = []; $avisos = [];
+$hoyMG = $ar('2026-12-15 10:30:00');
+$GLOBALS['WABOT_TEST_AHORA'] = $hoyMG;
+$rMG = wabot_renovacion_correr($cfg, $hoyMG, $dosWebs($hoyMG), null, $avisar);
+$negMG = array_map(function ($p) { return $p[3][1] ?? ''; }, $GLOBALS['WABOT_TEST_PLANTILLAS']);
+caso('a cada web le llega su aviso de renovación', $negMG === ['Tienda Moni', 'Estudio Moni'], json_encode([$negMG, $rMG['detalle']], JSON_UNESCAPED_UNICODE));
+caso('cada una anotada en su registro', ($rMG['estado']['enviados']['clientes:MG1']['cliente'] ?? '') === 'ok' && ($rMG['estado']['enviados']['clientes:MG2']['cliente'] ?? '') === 'ok');
+$cvMG = wabot_conv_load($claveMG);
+caso('y en la charla, una marca por web', !empty($cvMG['avisos_pago']['renovacion:clientes:MG1:2026-12']) && !empty($cvMG['avisos_pago']['renovacion:clientes:MG2:2026-12']), json_encode(array_keys((array)($cvMG['avisos_pago'] ?? []))));
+$GLOBALS['WABOT_TEST_PLANTILLAS'] = [];
+$e2 = $rMG['estado']; $e2['enviados'] = [];
+wabot_renovacion_correr($cfg, $hoyMG + 1800, $e2, null, $avisar);
+caso('si se pierde el registro, la marca de cada web igual frena el repetido', !$GLOBALS['WABOT_TEST_PLANTILLAS'], json_encode($GLOBALS['WABOT_TEST_PLANTILLAS'], JSON_UNESCAPED_UNICODE));
+@unlink(WABOT_DATA . '/conv/' . $claveMG . '.json');
+unset($GLOBALS['WABOT_TEST_MP_PAGOS'], $GLOBALS['WABOT_TEST_AHORA'], $GLOBALS['WABOT_TEST_TITULARES'], $GLOBALS['WABOT_TEST_CHEQUEO_CLIENTES'],
+    $GLOBALS['WABOT_TEST_COBROS_ESTADO'], $GLOBALS['WABOT_TEST_PAGOS_MP'], $GLOBALS['WABOT_TEST_CHEQUEO_ESTADO'], $GLOBALS['WABOT_TEST_CHEQUEO_AVISAR'],
+    $GLOBALS['WABOT_TEST_BAJAS'], $GLOBALS['WABOT_TEST_WEBS']);
+
+echo "\n=== 10-dic: el admin y el cron escriben renovaciones.json a la vez ===\n";
+$b0 = ['lista' => ['L1'], 'sync_ts' => 1, 'aviso_vieja_ts' => 0, 'plazos' => ['A' => ['x' => 1], 'B' => ['x' => 1]], 'pagos_cola' => ['C' => ['pagado' => '2026-12-01']]];
+$mio = $b0; $mio['plazos']['A']['x'] = 2; unset($mio['plazos']['B']); $mio['plazos']['N'] = ['x' => 3]; unset($mio['pagos_cola']['C']); $mio['aviso_vieja_ts'] = 9; $mio['cruzados'] = ['firma' => 'f1'];
+$disco = $b0; $disco['lista'] = ['L1', 'L2']; $disco['sync_ts'] = 2; $disco['pagos_cola']['C'] = ['pagado' => '2026-12-09']; $disco['pagos_cola']['D'] = ['pagado' => '2026-12-09'];
+$fu = wabot_estado_fusionar($b0, $mio, $disco, WABOT_RENOVACION_MAPAS);
+caso('fusión: la lista y la fecha de la lista que guardó el admin quedan', $fu['lista'] === ['L1', 'L2'] && $fu['sync_ts'] === 2);
+caso('fusión: lo que el cron cambió, agregó o sacó en los plazos, entra', $fu['plazos'] === ['A' => ['x' => 2], 'N' => ['x' => 3]], json_encode($fu['plazos']));
+caso('fusión: un «Pagó» que el admin volvió a marcar mientras tanto no se borra, y el nuevo tampoco', ($fu['pagos_cola']['C']['pagado'] ?? '') === '2026-12-09' && isset($fu['pagos_cola']['D']), json_encode($fu['pagos_cola']));
+caso('fusión: un campo suelto del cron entra si el admin no lo tocó', $fu['cruzados'] === ['firma' => 'f1']);
+// (la marca de lista vieja no: el admin sincronizó en el medio y la deja en 0; revisión del 10-dic, más abajo)
+caso('fusión: la marca de lista vieja queda la del admin, que sincronizó', $fu['aviso_vieja_ts'] === 0);
+$b2 = ['aviso_vieja_ts' => 5]; $mio2 = ['aviso_vieja_ts' => 7]; $disco2 = ['aviso_vieja_ts' => 0];
+caso('fusión: … y si el admin lo cambió, queda el del admin', wabot_estado_fusionar($b2, $mio2, $disco2, WABOT_RENOVACION_MAPAS)['aviso_vieja_ts'] === 0);
+
+// De punta a punta, en disco: el admin sincroniza (con un «Pagó» nuevo y una web nueva) mientras el cron le manda el aviso a otro.
+$GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO'] = sys_get_temp_dir() . '/wabot-test-renov-' . getmypid() . '.json';
+$GLOBALS['WABOT_TEST_BAJAS'] = [];
+$hoyC = $ar('2026-12-20 10:30:00');
+$filasAdmin = [
+    ['id' => 'clientes:AAA', 'tel' => '1144445555', 'persona' => 'Juan Pérez', 'negocio' => 'Panadería Sol', 'monto' => 20000, 'dia' => 20, 'desde' => '2026-09-20'],
+    ['id' => 'clientes:CCC', 'tel' => '1166667777', 'persona' => 'Leo Díaz', 'negocio' => 'Gomería', 'monto' => 30000, 'dia' => 5, 'desde' => '2026-10-05', 'pagado' => '2026-11-05'],
+];
+@unlink($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO']);
+wabot_renovacion_sync($filasAdmin, $hoyC - 7200);
+$enDisco0 = wabot_renovacion_estado();
+caso('la primera sincronización deja la lista en disco', count($enDisco0['lista']) === 2 && !empty($enDisco0['pagos_init']));
+$filasAdmin2 = $filasAdmin;
+$filasAdmin2[1]['pagado'] = '2026-12-05';   // Pablo marcó «💵 Pagó» a Leo
+$filasAdmin2[] = ['id' => 'clientes:NEW', 'tel' => '1177778888', 'persona' => 'Nuevo', 'negocio' => 'Nueva', 'monto' => 10000, 'dia' => 2, 'desde' => '2026-12-02'];
+$plantCli = []; $avisos = [];
+$sincronizo = false;
+$enviarSync = function ($clave, $f, $valores, $plantilla) use (&$plantCli, &$sincronizo, $filasAdmin2, $hoyC) {
+    $plantCli[] = [$plantilla, $clave, $valores];
+    if (!$sincronizo) { $sincronizo = true; wabot_renovacion_sync($filasAdmin2, $hoyC); }   // el admin, en el medio de la pasada
+    return true;
+};
+$rC = wabot_renovacion_correr($cfg, $hoyC, null, $enviarSync, $avisar);
+$fin = wabot_renovacion_estado();
+caso('el admin sincronizó en el medio de la pasada', $sincronizo && ($plantCli[0][0] ?? '') === 'renovacion_por_fuera');
+caso('la lista nueva del admin no se pierde', in_array('clientes:NEW', array_column($fin['lista'], 'id'), true) && $fin['sync_ts'] === $hoyC, json_encode(array_column($fin['lista'], 'id')));
+caso('lo que hizo el cron tampoco (el aviso de Juan anotado)', ($fin['enviados']['clientes:AAA']['cliente'] ?? '') === 'ok' && ($fin['enviados']['clientes:AAA']['mes'] ?? '') === '2026-12', json_encode($fin['enviados']));
+$recibidoLeo = array_values(array_filter($plantCli, function ($p) { return $p[0] === 'pago_recibido'; }));
+caso('y el «Pagó» del admin tampoco: el «recibimos tu pago» de Leo sale en la misma pasada (o sigue en la cola)',
+    (count($recibidoLeo) === 1 && empty($fin['pagos_cola']['clientes:CCC'])) || ($fin['pagos_cola']['clientes:CCC']['pagado'] ?? '') === '2026-12-05', json_encode([$plantCli, $fin['pagos_cola']], JSON_UNESCAPED_UNICODE));
+caso('lo que vio el admin queda (pagos_visto del pago nuevo)', ($fin['pagos_visto']['clientes:CCC'] ?? '') === '2026-12-05');
+// El candado, con otro proceso de PHP: mientras el cron guarda, la sincronización del admin espera y escribe después.
+$hijo = sys_get_temp_dir() . '/wabot-test-candado-' . getmypid() . '.php';
+file_put_contents($hijo, '<?php require ' . var_export(__DIR__ . '/renovacion.php', true) . ";\n"
+    . '$GLOBALS["WABOT_TEST_RENOVACION_ARCHIVO"] = ' . var_export($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO'], true) . ";\n"
+    . 'echo "listo\n"; fflush(STDOUT); $t = microtime(true); wabot_renovacion_sync(' . var_export($filasAdmin2, true) . ', ' . ($hoyC + 60) . '); echo round(microtime(true) - $t, 2);');
+$pipesH = [];
+wabot_estado_con_candado('renovaciones', function () use ($hijo, &$procH, &$pipesH) {
+    $procH = proc_open([PHP_BINARY, $hijo], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipesH);
+    fgets($pipesH[1]);   // el otro proceso ya arrancó y va a pedir el candado
+    usleep(600000);
+    $e = wabot_renovacion_estado();
+    $e['plazos']['clientes:AAA']['prueba_candado'] = 1;   // lo que guarda el cron mientras tiene el candado
+    wabot_renovacion_guardar($e);
+});
+$esperoH = trim((string)stream_get_contents($pipesH[1])); $errH = trim((string)stream_get_contents($pipesH[2]));
+fclose($pipesH[1]); fclose($pipesH[2]); proc_close($procH); @unlink($hijo);
+caso('con el candado tomado, la sincronización del admin (otro proceso) espera', is_numeric($esperoH) && (float)$esperoH >= 0.3, $esperoH . ' ' . $errH);
+$fin2 = wabot_renovacion_estado();
+caso('y escribe después, sobre lo que guardó el cron', !empty($fin2['plazos']['clientes:AAA']['prueba_candado']) && $fin2['sync_ts'] === $hoyC + 60, json_encode([$fin2['sync_ts'], $fin2['plazos']]));
+@unlink($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO']);
+unset($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO'], $GLOBALS['WABOT_TEST_BAJAS']);
+
+echo "\n— Revisión (10-dic): la marca de lista vieja, si el admin sincroniza en el medio —\n";
+$bV = ['lista' => ['L1'], 'sync_ts' => 100, 'aviso_vieja_ts' => 0];
+$mV = $bV; $mV['aviso_vieja_ts'] = 500;                          // el cron vio la lista vieja y avisó
+$dV = $bV; $dV['sync_ts'] = 400; $dV['lista'] = ['L1', 'L2'];    // el admin sincronizó mientras tanto (y la dejó en 0)
+caso('fusión: si el admin sincronizó mientras el cron marcaba la lista vieja, queda en 0', wabot_estado_fusionar($bV, $mV, $dV, WABOT_RENOVACION_MAPAS)['aviso_vieja_ts'] === 0);
+caso('fusión: sin una sincronización en el medio, la marca del cron entra', wabot_estado_fusionar($bV, $mV, $bV, WABOT_RENOVACION_MAPAS)['aviso_vieja_ts'] === 500);
+$GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO'] = sys_get_temp_dir() . '/wabot-test-renov-vieja-' . getmypid() . '.json';
+$GLOBALS['WABOT_TEST_BAJAS'] = [];
+@unlink($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO']);
+$hoyV = $ar('2026-12-20 11:00:00');
+wabot_renovacion_sync($filasAdmin, $hoyV - 40 * 86400);   // la última vez que se abrió el admin: hace 40 días
+$avisos = [];
+$avisarSyncV = function ($t, $l, $c) use (&$avisos, $filasAdmin, $hoyV) {
+    $avisos[] = [$t, implode("\n", $l), $c];
+    wabot_renovacion_sync($filasAdmin, $hoyV);   // Pablo abre el admin justo en ese momento
+    return true;
+};
+$rV = wabot_renovacion_correr($cfg, $hoyV, null, $enviarR, $avisarSyncV);
+$finV = wabot_renovacion_estado();
+caso('el cron avisó la lista vieja y el admin sincronizó en el medio', !empty($rV['lista_vieja']) && ($avisos[0][0] ?? '') === 'Avisos de pago por afuera frenados' && $finV['sync_ts'] === $hoyV);
+caso('la marca queda en 0, como la dejó el admin', $finV['aviso_vieja_ts'] === 0, (string)$finV['aviso_vieja_ts']);
+$avisos = [];
+wabot_renovacion_correr($cfg, $hoyV + 36 * 86400, null, $enviarR, $avisar);
+caso('y cuando la lista vuelve a quedar vieja, el aviso sale otra vez', ($avisos[0][0] ?? '') === 'Avisos de pago por afuera frenados', json_encode($avisos, JSON_UNESCAPED_UNICODE));
+@unlink($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO']);
+unset($GLOBALS['WABOT_TEST_RENOVACION_ARCHIVO'], $GLOBALS['WABOT_TEST_BAJAS']);
 
 todo_ok();

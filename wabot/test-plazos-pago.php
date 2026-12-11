@@ -32,7 +32,8 @@ caso('último intento: pagar por transferencia, sin el plazo (30-nov)', ($p['cob
 caso('aviso de 48 h: nombre, negocio, monto', ($p['aviso_pago_48h']['params'] ?? []) === ['nombre', 'negocio', 'monto']);
 // 30-nov (Pablo: «es muy agresivo… que sea algo más amigable»): el plazo sigue, sin «Tenés 48 hs» ni «se da de baja».
 // Esa tarde: «7 días y que no sean 48hs si no una semana más» → pago_pendiente_una_semana.
-caso('aviso amable: plantilla de una semana, sin amenaza', ($p['aviso_pago_48h']['nombre'] ?? '') === 'pago_pendiente_semana_datos'
+// 10-dic: la oficial es la *_v2, sin «¿» ni «¡» (hasta que Meta la apruebe sigue pago_pendiente_semana_datos).
+caso('aviso amable: plantilla de una semana, sin amenaza', ($p['aviso_pago_48h']['nombre'] ?? '') === 'pago_pendiente_semana_datos_v2'
     && strpos($p['aviso_pago_48h']['texto'], 'en los próximos 7 días') !== false && strpos($p['aviso_pago_48h']['texto'], 'Tenés 48 hs') === false
     && strpos($p['aviso_pago_48h']['texto'], 'se da de baja') === false);
 // 2-dic: los cuatro avisos de cobro llevan los datos de la cuenta en renglones (Alias / CVU / Nombre).
@@ -399,5 +400,97 @@ caso('una persona cargada con una sola palabra se conserva (puede ser el apellid
 $ident10 = ['clientes:CAM' => ['emails' => [], 'cuits' => [], 'palabras' => wabot_chequeo_palabras_nombre(['Camila Fernández', 'Pastelería Dulzura']), 'tel8' => '']];
 caso('la transferencia de otra Camila no es de ella', wabot_chequeo_dueno(['email' => 'camila.gomez88@gmail.com', 'cuit' => '', 'referencia' => ''], $ident10) === '');
 caso('la de su apellido sí', wabot_chequeo_dueno(['email' => 'cami.fernandez@gmail.com', 'cuit' => '', 'referencia' => ''], $ident10) === 'clientes:CAM');
+
+echo "\n=== 10-dic: cada web es individual (dos webs con el mismo teléfono) ===\n";
+// Pablo: «cada web es individual». Antes la baja o la pausa de una frenaba los avisos de pago de la otra.
+$webMG1 = ['id' => 'clientes:MG1', 'dominio' => 'tienda-moni.com.ar', 'tel' => '5491125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Tienda Moni'];
+$webMG2 = ['id' => 'clientes:MG2', 'dominio' => 'estudio-moni.com.ar', 'tel' => '5491125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Estudio Moni'];
+$fMG1 = ['id' => 'clientes:MG1', 'tel' => '11 2514-8369', 'persona' => 'Moni Gramajo', 'negocio' => 'Tienda Moni'];
+$fMG2 = ['id' => 'clientes:MG2', 'tel' => '1125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Estudio Moni'];
+$aviso = function ($f) use ($cfg, $enviar) { return wabot_pagos_plantilla_cliente($f, 'renovacion_por_fuera', [], $cfg, '', $enviar); };
+$GLOBALS['WABOT_TEST_WEBS'] = [$webMG1, $webMG2];
+$GLOBALS['WABOT_TEST_BAJAS'] = [['dominio' => 'tienda-moni.com.ar', 'telefono' => '1125148369', 'reactivada' => '']];
+caso('la baja de una web frena sus avisos de pago', $aviso($fMG1) === 'baja');
+caso('y no los de la otra web del mismo teléfono', $aviso($fMG2) === 'ok');
+$GLOBALS['WABOT_TEST_BAJAS'][0]['tipo'] = 'pausa';
+caso('con una pausa, igual: solo la pausada', $aviso($fMG1) === 'baja' && $aviso($fMG2) === 'ok');
+$GLOBALS['WABOT_TEST_WEBS'] = [$webMG2];   // el admin ya la sacó de la lista de webs
+$GLOBALS['WABOT_TEST_BAJAS'] = [['dominio' => 'tienda-moni.com.ar', 'telefono' => '1125148369', 'reactivada' => '', 'ids' => ['clientes:MG1']]];
+caso('con su ficha anotada en la baja, aunque ya no esté en la lista: frena esa y no la otra', $aviso($fMG1) === 'baja' && $aviso($fMG2) === 'ok');
+$GLOBALS['WABOT_TEST_BAJAS'] = [['dominio' => 'tienda-moni.com.ar', 'telefono' => '1125148369', 'reactivada' => '']];
+caso('una baja de antes (sin ficha anotada): la otra web, que está en la lista, sigue', $aviso($fMG2) === 'ok');
+caso('y la que no se puede identificar queda frenada por el teléfono, como antes', $aviso($fMG1) === 'baja');
+caso('sin la ficha (quien llame sin la fila), por el teléfono como antes', wabot_pagos_en_baja('1125148369'));
+
+$GLOBALS['WABOT_TEST_BAJAS_ARCHIVO'] = tempnam(sys_get_temp_dir(), 'bajas');
+$GLOBALS['WABOT_TEST_WEBS'] = [$webMG1, $webMG2];
+$fa = wabot_bajas_agregar(['web' => 'Tienda Moni', 'dominio' => 'https://www.tienda-moni.com.ar/', 'telefono' => '1125148369', 'fecha' => '2026-12-10', 'avisar' => 'no']);
+caso('al anotar la baja queda la ficha de esa web (sacada de la lista de webs por el dominio)', ($fa['ids'] ?? null) === ['clientes:MG1'], json_encode($fa, JSON_UNESCAPED_UNICODE));
+$fa2 = wabot_bajas_agregar(['dominio' => 'tienda-moni.com.ar', 'id' => 'mantenimiento:XYZ9, cualquiera', 'avisar' => 'no']);
+caso('id= suma otra ficha a mano (lo que no es una ficha no entra) y no se pierde la anterior', ($fa2['ids'] ?? null) === ['clientes:MG1', 'mantenimiento:XYZ9'], json_encode($fa2['ids'] ?? null));
+$bajasAntes = $GLOBALS['WABOT_TEST_BAJAS'];
+unset($GLOBALS['WABOT_TEST_BAJAS']);
+caso('leída del archivo de bajas: frena esa web y no la otra', wabot_pagos_en_baja('1125148369', 'clientes:MG1') && !wabot_pagos_en_baja('1125148369', 'clientes:MG2'));
+$GLOBALS['WABOT_TEST_BAJAS'] = $bajasAntes;
+@unlink($GLOBALS['WABOT_TEST_BAJAS_ARCHIVO']);
+unset($GLOBALS['WABOT_TEST_BAJAS_ARCHIVO']);
+
+// El aviso de baja al cliente: el plazo vencido de la otra web no es de esta.
+$GLOBALS['WABOT_TEST_BAJAS'] = [];
+$GLOBALS['WABOT_TEST_VENCIDOS'] = ['clientes:MG2' => ['id' => 'clientes:MG2', 'tel' => '5491125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Estudio Moni', 'ts' => time(), 'avisado_baja' => 0]];
+$envios = [];
+$rb = wabot_bajas_avisar_cliente(['web' => 'Tienda Moni', 'dominio' => 'tienda-moni.com.ar', 'telefono' => '1125148369', 'fecha' => '2026-12-10'], $enviar);
+$sb = $de('servicio_dado_de_baja');
+caso('la baja de una web no usa (ni marca avisado) el plazo vencido de la otra', $rb === 'ok' && ($sb[0][2]['negocio'] ?? '') === 'Tienda Moni'
+    && empty($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:MG2']['avisado_baja']), json_encode([$envios, $GLOBALS['WABOT_TEST_VENCIDOS']], JSON_UNESCAPED_UNICODE));
+$envios = [];
+$rb2 = wabot_bajas_avisar_cliente(['web' => 'Estudio Moni', 'dominio' => 'estudio-moni.com.ar', 'telefono' => '1125148369', 'fecha' => '2026-12-10'], $enviar);
+caso('la baja de la otra sí usa el suyo y lo marca avisado', $rb2 === 'ok' && ($de('servicio_dado_de_baja')[0][2]['negocio'] ?? '') === 'Estudio Moni'
+    && !empty($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:MG2']['avisado_baja']));
+$GLOBALS['WABOT_TEST_VENCIDOS'] = ['clientes:MG1' => ['id' => 'clientes:MG1', 'tel' => '5491125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Tienda Moni', 'ts' => time(), 'avisado_baja' => 0]];
+$envios = [];
+$rb3 = wabot_bajas_avisar_cliente(['web' => 'Tienda Moni', 'dominio' => '', 'telefono' => '1125148369', 'fecha' => '2026-12-10', 'ids' => ['clientes:MG1']], $enviar);
+caso('una baja sin dominio pero con su ficha anotada encuentra su plazo vencido', $rb3 === 'ok' && !empty($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:MG1']['avisado_baja']));
+
+// pagos-vencidos.json: el aviso de baja marca sobre lo que hay ahora en el archivo, no sobre lo leído antes de mandar.
+$GLOBALS['WABOT_TEST_VENCIDOS'] = ['clientes:MG2' => ['id' => 'clientes:MG2', 'tel' => '5491125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Estudio Moni', 'ts' => time(), 'avisado_baja' => 0]];
+$enviarYAnotar = function ($clave, $f, $valores, $plantilla) use (&$envios, $ar) {
+    $envios[] = [$plantilla, $clave, $valores];
+    // Mientras sale la plantilla, el cron anota otro vencido.
+    wabot_pagos_vencido_anotar(['id' => 'clientes:OTRO', 'tel' => '1199990000', 'persona' => 'Otro', 'negocio' => 'Otro'], 'no pagó', time());
+    return true;
+};
+$envios = [];
+wabot_bajas_avisar_cliente(['web' => 'Estudio Moni', 'dominio' => 'estudio-moni.com.ar', 'telefono' => '', 'fecha' => '2026-12-10'], $enviarYAnotar);
+caso('el vencido que el cron anotó mientras salía el aviso de baja no se pierde', isset($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:OTRO'])
+    && !empty($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:MG2']['avisado_baja']), json_encode(array_keys($GLOBALS['WABOT_TEST_VENCIDOS'])));
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+$GLOBALS['WABOT_TEST_BAJAS'] = [];
+
+echo "\n— Revisión (10-dic): dos webs dadas de baja, ninguna en la lista de webs —\n";
+$GLOBALS['WABOT_TEST_WEBS'] = [];
+$GLOBALS['WABOT_TEST_BAJAS'] = [
+    ['web' => 'Tienda Moni', 'dominio' => 'tienda-moni.com.ar', 'telefono' => '1125148369', 'ids' => ['clientes:MG1'], 'reactivada' => '', 'fecha' => '2026-12-10'],
+    ['web' => 'Estudio Moni', 'dominio' => 'estudio-moni.com.ar', 'telefono' => '1125148369', 'ids' => ['clientes:MG2'], 'reactivada' => '', 'fecha' => '2026-12-10', 'tipo' => 'pausa'],
+];
+$vencidoMG2 = ['clientes:MG2' => ['id' => 'clientes:MG2', 'tel' => '5491125148369', 'persona' => 'Moni Gramajo', 'negocio' => 'Estudio Moni', 'ts' => time(), 'avisado_baja' => 0]];
+$GLOBALS['WABOT_TEST_VENCIDOS'] = $vencidoMG2;
+$envios = [];
+$rr = wabot_bajas_avisar_cliente($GLOBALS['WABOT_TEST_BAJAS'][0], $enviar);
+caso('con su ficha anotada, la baja de una no toma por el teléfono el vencido de la otra (ni lo marca avisado)', $rr === 'ok'
+    && ($de('servicio_dado_de_baja')[0][2]['negocio'] ?? '') === 'Tienda Moni' && empty($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:MG2']['avisado_baja']),
+    json_encode([$rr, $envios, $GLOBALS['WABOT_TEST_VENCIDOS']], JSON_UNESCAPED_UNICODE));
+$GLOBALS['WABOT_TEST_BAJAS'][0]['ids'] = [];
+$envios = [];
+$rr2 = wabot_bajas_avisar_cliente($GLOBALS['WABOT_TEST_BAJAS'][0], $enviar);
+caso('una baja vieja sin ficha tampoco toma el vencido que está anotado en la otra baja', $rr2 === 'ok'
+    && ($de('servicio_dado_de_baja')[0][2]['negocio'] ?? '') === 'Tienda Moni' && empty($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:MG2']['avisado_baja']),
+    json_encode([$rr2, $envios], JSON_UNESCAPED_UNICODE));
+$envios = [];
+$rr3 = wabot_bajas_avisar_cliente($GLOBALS['WABOT_TEST_BAJAS'][1], $enviar);
+caso('y la baja de la otra sí usa el suyo y lo marca avisado', $rr3 === 'ok' && ($de('servicio_dado_de_baja')[0][2]['negocio'] ?? '') === 'Estudio Moni'
+    && !empty($GLOBALS['WABOT_TEST_VENCIDOS']['clientes:MG2']['avisado_baja']));
+$GLOBALS['WABOT_TEST_VENCIDOS'] = [];
+$GLOBALS['WABOT_TEST_BAJAS'] = [];
 
 todo_ok();

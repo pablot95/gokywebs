@@ -87,4 +87,56 @@ try {
     @unlink(WABOT_DATA . '/lock/' . $clave . '.lock');
 }
 
+echo "— Las plantillas sin «¿» / «¡» (10-dic; tres más el 11-dic) —\n";
+$oficiales10 = wabot_textos_default()['plantillas'];
+caso('las oficiales nuevas no tienen signos de apertura',
+    !preg_match('/[¿¡]/u', $oficiales10['aviso_pago_48h']['texto'] . $oficiales10['suscripcion_cancelada']['texto'])
+    && $oficiales10['aviso_pago_48h']['nombre'] === 'pago_pendiente_semana_datos_v2'
+    && $oficiales10['suscripcion_cancelada']['nombre'] === 'suscripcion_baja_consulta_v2');
+caso('el texto es el mismo de antes, solo sin los signos',
+    str_replace(["\r\n", '¿', '¡'], ["\n", '', ''], WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS['aviso_pago_48h']['texto']) === str_replace("\r\n", "\n", $oficiales10['aviso_pago_48h']['texto'])
+    && str_replace('¿', '', WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS['suscripcion_cancelada']['texto']) === $oficiales10['suscripcion_cancelada']['texto']);
+// 11-dic (Pablo): el «¡Gracias!» de las tres de pagos, también.
+$tres11 = ['renovacion_por_fuera' => 'renovacion_plan_mensual_datos_v2', 'recordatorio_pago_pendiente' => 'pago_pendiente_recordatorio_link_v2', 'pago_recibido' => 'pago_recibido_plan_mensual_v2'];
+caso('las tres del 11-dic: *_v2 con el mismo texto, solo sin «¡»',
+    count(array_filter(array_keys($tres11), fn($k) => $oficiales10[$k]['nombre'] === $tres11[$k] && !preg_match('/[¿¡]/u', $oficiales10[$k]['texto'])
+        && str_replace('¡', '', WABOT_PLANTILLAS_SIN_SIGNOS_VIEJAS[$k]['texto']) === str_replace("\r\n", "\n", $oficiales10[$k]['texto']))) === 3);
+// Las marcas de Meta se prueban con archivos de mentira y se dejan como estaban.
+$marcas10 = [WABOT_DATA . '/migrated/cobro-datos-aprobadas.json', WABOT_DATA . '/migrated/sin-signos-aprobadas.json'];
+$antes10 = array_map(fn($f) => is_file($f) ? file_get_contents($f) : null, $marcas10);
+try {
+    @mkdir(WABOT_DATA . '/migrated', 0775, true);
+    file_put_contents($marcas10[0], json_encode(['renovacion_por_fuera' => 'UTILITY', 'cobro_rechazado' => 'UTILITY', 'cobro_rechazado_ultimo' => 'UTILITY', 'aviso_pago_48h' => 'UTILITY']));
+    @unlink($marcas10[1]);
+    $p10 = wabot_config_load(true)['plantillas'];
+    caso('sin aprobar: siguen las de antes, con su nombre y su categoría',
+        $p10['aviso_pago_48h']['nombre'] === 'pago_pendiente_semana_datos' && $p10['suscripcion_cancelada']['nombre'] === 'suscripcion_baja_consulta'
+        && $p10['suscripcion_cancelada']['categoria'] === 'MARKETING' && $p10['aviso_pago_48h']['categoria'] === 'UTILITY',
+        json_encode([$p10['aviso_pago_48h']['nombre'], $p10['suscripcion_cancelada']['nombre'], $p10['suscripcion_cancelada']['categoria']]));
+    caso('sin aprobar: las tres de pagos también siguen con la de antes (la renovación, después de pasar por la de cobro)',
+        $p10['renovacion_por_fuera']['nombre'] === 'renovacion_plan_mensual_datos' && str_contains($p10['renovacion_por_fuera']['texto'], '¡Gracias!')
+        && $p10['recordatorio_pago_pendiente']['nombre'] === 'pago_pendiente_recordatorio_link' && $p10['pago_recibido']['nombre'] === 'pago_recibido_plan_mensual',
+        json_encode([$p10['renovacion_por_fuera']['nombre'], $p10['recordatorio_pago_pendiente']['nombre'], $p10['pago_recibido']['nombre']]));
+    file_put_contents($marcas10[1], json_encode(['aviso_pago_48h' => 'UTILITY']));
+    $p10 = wabot_config_load(true)['plantillas'];
+    caso('aprobada una: pasa esa sola',
+        $p10['aviso_pago_48h']['nombre'] === 'pago_pendiente_semana_datos_v2' && !preg_match('/[¿¡]/u', $p10['aviso_pago_48h']['texto'])
+        && $p10['suscripcion_cancelada']['nombre'] === 'suscripcion_baja_consulta');
+    file_put_contents($marcas10[1], json_encode(['aviso_pago_48h' => 'UTILITY', 'suscripcion_cancelada' => 'MARKETING']));
+    $p10 = wabot_config_load(true)['plantillas'];
+    caso('aprobadas las dos: la nueva, con la categoría que le dio Meta',
+        $p10['suscripcion_cancelada']['nombre'] === 'suscripcion_baja_consulta_v2' && $p10['suscripcion_cancelada']['categoria'] === 'MARKETING'
+        && !preg_match('/[¿¡]/u', $p10['suscripcion_cancelada']['texto']) && $p10['suscripcion_cancelada']['params'] === ['nombre', 'negocio', 'fecha']);
+    file_put_contents($marcas10[1], json_encode(['aviso_pago_48h' => 'UTILITY', 'suscripcion_cancelada' => 'MARKETING', 'renovacion_por_fuera' => 'UTILITY', 'recordatorio_pago_pendiente' => 'UTILITY', 'pago_recibido' => 'UTILITY']));
+    $p10 = wabot_config_load(true)['plantillas'];
+    caso('aprobadas las tres de pagos: las *_v2, y el recordatorio con su botón',
+        count(array_filter(array_keys($tres11), fn($k) => $p10[$k]['nombre'] === $tres11[$k] && !preg_match('/[¿¡]/u', $p10[$k]['texto']))) === 3
+        && $p10['recordatorio_pago_pendiente']['boton_url'] === 'https://www.gokywebs.com/pago/?p={{1}}' && $p10['recordatorio_pago_pendiente']['boton'] === ['pago'],
+        json_encode(array_map(fn($k) => $p10[$k]['nombre'], array_keys($tres11))));
+} finally {
+    foreach ($marcas10 as $i => $f) {
+        if ($antes10[$i] === null) @unlink($f); else file_put_contents($f, $antes10[$i]);
+    }
+}
+
 todo_ok();

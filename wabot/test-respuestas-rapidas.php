@@ -598,5 +598,23 @@ $despues = wabot_rr_webcompleta_12nov($antes, $ruta);
 caso('webpro → webcompleta (con #mensual también); lo demás queda', $despues[0]['items'] === ['Link: https://gokywebs.com/webcompleta', 'gokywebs.com/webcompleta#mensual', 'https://gokywebs.com/webprofesional', 'https://gokywebs.com/sitioweb'], json_encode($despues[0], JSON_UNESCAPED_UNICODE));
 caso('webcompleta: una sola vez', is_file($marcaWc) && wabot_rr_webcompleta_12nov($antes, $ruta) === $antes);
 if ($marcaWcRespaldo === null) @unlink($marcaWc); else file_put_contents($marcaWc, $marcaWcRespaldo);
+// 11-dic (Pablo): «menos de 7 días» y la renovación del .com, en las guardadas, una sola vez.
+$marcaPlazo = WABOT_DATA . '/migrated/respuestas-rapidas-plazo-11dic';
+$marcaPlazoRespaldo = is_file($marcaPlazo) ? file_get_contents($marcaPlazo) : null;
+@unlink($marcaPlazo);
+$anual140 = $abreEnlace . 'Para arrancar con todas las modificaciones son $60.000 y el resto ($80.000) se paga al finalizar la web, que no demora más de 7 días: https://gokywebs.com/pago/anual140';
+$antes = [['ico' => '💳', 'titulo' => 'Planes', 'items' => [$anual140, 'Mi texto']],
+          ['ico' => '🚀', 'titulo' => 'Arranque y pagos', 'oculta' => true, 'items' => ['Para el plan anual arrancamos con una seña de {sena}. Cuando la web esté terminada, en unos 7 días, se abona el resto.']],
+          ['ico' => '🌐', 'titulo' => 'Dominio y hosting', 'items' => ['El plan incluye un dominio .com.ar. Si preferís un .com, tiene un adicional de $15.000 y se renueva cada año.']]];
+$despues = wabot_rr_plazo_11dic($antes, $ruta);
+caso('plazo: «que no demora más de 7 días» y «en unos 7 días» pasan a «menos de 7 días»; lo demás queda',
+    $despues[0]['items'] === [str_replace('que no demora más de 7 días', 'que demora menos de 7 días', $anual140), 'Mi texto']
+    && $despues[1]['items'] === ['Para el plan anual arrancamos con una seña de {sena}. Cuando la web esté terminada, en menos de 7 días, se abona el resto.']
+    && !empty($despues[1]['oculta']), json_encode($despues, JSON_UNESCAPED_UNICODE));
+caso('el .com suma la renovación de $40.000 por año', $despues[2]['items'] === ['El plan incluye un dominio .com.ar. Si preferís un .com, tiene un adicional de $15.000 y se renueva cada año con un adicional de $40.000.']);
+caso('plazo: una sola vez', is_file($marcaPlazo) && wabot_rr_plazo_11dic($antes, $ruta) === $antes);
+caso('los textos de fábrica ya dicen «menos de 7 días» (Planes y pago único)',
+    count(array_filter(array_merge(WABOT_RR_PLANES_17OCT, WABOT_RR_PAGO_UNICO_26OCT), fn($t) => str_contains($t, 'gokywebs.com/pago/') && !str_contains($t, 'mensual') && !str_contains($t, 'que demora menos de 7 días'))) === 0);
+if ($marcaPlazoRespaldo === null) @unlink($marcaPlazo); else file_put_contents($marcaPlazo, $marcaPlazoRespaldo);
 if ($rutaRespaldo === null) @unlink($ruta); else file_put_contents($ruta, $rutaRespaldo);
 todo_ok();

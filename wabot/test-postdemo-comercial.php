@@ -142,7 +142,7 @@ $insPost = wabot_comercial_instrucciones($cfg, true);
 // 9-nov: cinco de las siete respuestas post-demo también van antes de la demo (las preguntaban antes y se derivaban); solo quedan para después las que dan por entregada la demo.
 caso('antes de la demo el prompt no trae el bloque post-demo ni las respuestas que dan por entregada la demo', strpos($insPre, 'DESPUÉS DE LA DEMO') === false
     && strpos($insPre, '- material_web:') === false && strpos($insPre, '- tiempo_entrega:') === false
-    && strpos($insPre, '- google_difusion:') !== false && strpos($insPre, '- cambios_demo:') !== false && mb_strlen($insPre) < 59000,   // 2-dic: 59.000 (respuestas de la florería)
+    && strpos($insPre, '- google_difusion:') !== false && strpos($insPre, '- cambios_demo:') !== false && mb_strlen($insPre) < 61500,   // 2-dic: 59.000 (respuestas de la florería); 10-dic: 61.500 (las siete respuestas oficiales de las preguntas frecuentes)
     (string)mb_strlen($insPre));
 caso('después de la demo el prompt trae el bloque y las respuestas nuevas', strpos($insPost, 'DESPUÉS DE LA DEMO') !== false && strpos($insPost, '- google_difusion:') !== false
     && strpos($insPost, '- dejo_de_pagar:') !== false && strpos($insPost, '- material_web:') !== false);
@@ -291,16 +291,16 @@ caso('«elegiría plan mensual» → se anota la modalidad, se pregunta el model
 $c = cv_demo('ecommerce', ['modelo_elegido' => '1']);
 oa([dc(['mensajes' => []])]);
 $r = turno('plan anual', $c, $cfg);
-caso('«plan anual» → el plan anual con la seña y el resto, como Pablo', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $60.000 y el resto ($150.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/anual210']
+caso('«plan anual» → el plan anual con la seña y el resto, como Pablo', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $60.000 y el resto ($150.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/anual210']
     && ($c['modalidad_elegida'] ?? '') === 'unico', json_encode($r, JSON_UNESCAPED_UNICODE));
 $c = cv_demo('ecommerce', ['modelo_elegido' => '2']);
 oa([dc(['mensajes' => []])]);
 $r = turno('Me quedo con el pago único', $c, $cfg);
-caso('«me quedo con el pago único» → el pago único con su seña ($100.000) y el resto', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $100.000 y el resto ($230.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/unico330'], json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('«me quedo con el pago único» → el pago único con su seña ($100.000) y el resto', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $100.000 y el resto ($230.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/unico330'], json_encode($r, JSON_UNESCAPED_UNICODE));
 $c = cv_demo('landing', ['modelo_elegido' => '1']);
 oa([dc(['solucion' => 'informativa', 'mensajes' => []])]);
 $r = turno('Vamos con el pago único', $c, $cfg);
-caso('sitio profesional: pago único → seña $80.000 y resto $160.000 en unico240', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $80.000 y el resto ($160.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/unico240'], json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('sitio profesional: pago único → seña $80.000 y resto $160.000 en unico240', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $80.000 y el resto ($160.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/unico240'], json_encode($r, JSON_UNESCAPED_UNICODE));
 $c = cv_demo('ecommerce', ['modelo_elegido' => '1']);
 oa([dc(['accion' => 'humano', 'motivo' => 'Quiere pagar: pide el link'])]);
 $r = turno('Cómo te pago? Pasame el link', $c, $cfg);
@@ -426,7 +426,7 @@ $c = cv_demo('ecommerce', ['modelo_elegido' => '2', 'comercial_cotizacion' => ['
                            'precio_cotizado' => '$190.000']);
 oa([dc(['mensajes' => []])]);
 $r = turno('Dale, vamos con el plan anual', $c, $cfg);
-caso('cotizada con el anual viejo ($190.000) → pago/anual190 con seña $60.000 y resto $130.000', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $60.000 y el resto ($130.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/anual190'], json_encode($r, JSON_UNESCAPED_UNICODE));
+caso('cotizada con el anual viejo ($190.000) → pago/anual190 con seña $60.000 y resto $130.000', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $60.000 y el resto ($130.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/anual190'], json_encode($r, JSON_UNESCAPED_UNICODE));
 // La prueba de precios (31-oct): B manda el pago inicial; en A no hay plan anual.
 $c = cv_demo('ecommerce', ['modelo_elegido' => '1', 'ab_grupo' => 'b', 'comercial_cotizacion' => ['origen' => 'bot', 'plan' => 'panel', 'anual' => '', 'mensual' => '$30.000', 'unico' => '$330.000', 'inicial' => '$100.000', 'modelo' => 'b', 'ts' => time() - 7200],
                            'inicial_cotizado' => '$100.000', 'precio_cotizado' => '$100.000', 'precio_modelo' => 'inicial']);
@@ -537,7 +537,7 @@ caso('«Sería el mensual» → el link mensual y queda anotada la modalidad', $
 $ca = $c;
 oa([dc(['mensajes' => []])]);
 $r = turno('anual', $ca, $cfg);
-caso('«anual» → el plan anual con la seña y el resto', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $60.000 y el resto ($150.000) se paga al finalizar la web, que no demora más de 7 días: gokywebs.com/pago/anual210']
+caso('«anual» → el plan anual con la seña y el resto', $r === [ENLACE_PAGO . 'Para arrancar con todas las modificaciones son $60.000 y el resto ($150.000) se paga al finalizar la web, que demora menos de 7 días: gokywebs.com/pago/anual210']
     && ($ca['modalidad_elegida'] ?? '') === 'unico', json_encode($r, JSON_UNESCAPED_UNICODE));
 $cl = $c;
 oa([dc(['pide_pago' => true, 'mensajes' => []])]);

@@ -21,7 +21,7 @@ Validación local sin red: `test-comercial.php` 299/299, `test-sugerencias.php` 
 
 | Solución (`solucion`) | Plan | Mensual | Anual | Pago único | Tipo que guarda la charla |
 |---|---|---:|---:|---:|---|
-| informativa — presentar negocio, profesión o servicios, contacto por WhatsApp. **Sin panel** | informativa | $20.000 | $140.000 | $220.000 | landing |
+| informativa — presentar negocio, profesión o servicios, contacto por WhatsApp. **Sin panel** | informativa | $20.000 | $140.000 | $240.000 | landing |
 | informativa_panel — la misma, con panel para que el cliente cambie el contenido | con panel | $30.000 | $190.000 | $330.000 | landing (con panel) |
 | tienda — vende productos, carrito y cobro con Mercado Pago | con panel | $30.000 | $190.000 | $330.000 | ecommerce |
 | catalogo — productos con fotos y precios, pedido por WhatsApp, sin cobro online | con panel | $30.000 | $190.000 | $330.000 | ecommerce |
@@ -35,7 +35,9 @@ Decisiones de Pablo del 9-oct a la noche: tres mensajes al cotizar; la informati
 panel (con panel va el plan de $30.000); anual $140.000 / $190.000 (seña $60.000, saldos $80.000 /
 $130.000); pago único $220.000 / $330.000 con mantenimiento opcional de $15.000 por mes para todos; se
 pueden cargar miles de productos avisando antes; envíos por provincia con Correo Argentino y Andreani
-integrados; internacional $40.000 por mes; el dominio se transfiere con el primer pago.
+integrados; internacional $40.000 por mes; el dominio se transfiere con el primer pago. Desde el 26-oct
+el pago único del sitio profesional es de **$240.000** (Pablo lo confirmó el 10-dic: «arreglalo»), con
+seña propia desde el 1-nov: $80.000 el sitio y $100.000 el resto (`tipos[].sena_unico`).
 
 Los montos salen de `tipos` en `textos.php` (landing para el plan informativa; ecommerce para el plan
 con panel). Cambios respecto del código anterior, por decisión del plan: el catálogo con pedidos por
@@ -86,7 +88,8 @@ Antes de salir, cada respuesta pasa por el revisor (sección 6).
   un cambio por mes, hosting, dominio .com.ar, actualizaciones y soporte técnico; el plan con panel
   suma el panel de autogestión. Certificado SSL incluido (`seguridad`).
 - **Mensual**: por Mercado Pago, con cualquier tarjeta, sin permanencia, se da de baja desde Mercado
-  Pago; el valor se actualiza una vez al año (`mensual`, `baja_del_plan`, `cuenta_mercado_pago`).
+  Pago; el valor se actualiza una vez al año (`mensual`, `baja_del_plan`, `cuenta_mercado_pago`). Si pide
+  transferencia, también por transferencia (Pablo, 11-dic: «solo lo sacamos del enlace»).
 - **Anual**: seña de $60.000 (`tipos[].sena`), el resto al entregar, renovación anual desde la seña.
   La seña no se devuelve (`devolucion`). Pasar de un plan al otro se coordina con Pablo
   (`cambio_modalidad`); Pablo, 6-oct: "se puede cambiar de plan, pero no se acumula el saldo".
@@ -95,6 +98,9 @@ Antes de salir, cada respuesta pasa por el revisor (sección 6).
   Hosting y dominio incluidos el primer año; a nombre del cliente, aparte (`hosting_pago_unico`).
 - **Propiedad del código**: pago único al abonar el total; anual con el tercer pago (a los 2 años de contratar); mensual a
   los 18 meses (`titularidad`, `entrega_codigo`). Licencias de terceros no se transfieren (`licencias`).
+  «Sin permanencia» quiere decir que puede cancelar cuando quiera; después de 18 meses puede reclamar el
+  código de la web e irse con otro (Pablo, 10-dic: `trasladar_web`, que antes hablaba de «permanencia de 18
+  meses»).
 - **Mantenimiento**: actualizaciones, seguridad, arreglos, soporte y un cambio por mes; incluido en
   mensual y anual (`mantenimiento`, `cambios_plan`). Los textos e imágenes los cambia el cliente desde
   el panel sin costo (`cambios_plan_panel`).
@@ -107,11 +113,13 @@ Antes de salir, cada respuesta pasa por el revisor (sección 6).
 - **Medios de pago de la tienda** (`medios_pago_tienda`, Pablo 9-oct): Mercado Pago, u otra billetera
   virtual si la prefiere; también transferencia o efectivo. **Nombre que figura al cobrar**
   (`mp_nombre_negocio`, Pablo 9-oct): el que configure como nombre del negocio en Mercado Pago.
-- **Plazos**: la web queda lista en unos 7 días desde que se arranca con el plan y se pasa el
-  contenido (`plazos`); la demo, en menos de 24 hs desde el formulario (`prediseno_link`).
-- **Dominio y hosting**: incluidos, .com.ar, en Hostinger (`hosting`, `accesos`); .com con renovación
-  adicional (`dominio_com`, ver pendiente 3); el dominio puede quedar a nombre del cliente
-  (`dominio_a_nombre`).
+- **Plazos**: la web queda lista en **menos de 7 días** desde que se arranca con el plan y se pasa el
+  contenido (`plazos`, `proceso`, `demo_tiempo`, `tiempo_entrega` y los links de pago de después de la
+  demo). Pablo, 10-dic: «Tiene que decir siempre menos de 7 días» (antes había «unos 7 días» y «no
+  demora más de 7 días»). La demo, en menos de 24 hs desde el formulario (`prediseno_link`).
+- **Dominio y hosting**: incluidos, .com.ar, en Hostinger (`hosting`, `accesos`); el .com es un adicional
+  de $15.000 y, al año, una renovación adicional de $40.000 (`dominio_com`; Pablo, 10-dic); el dominio
+  puede quedar a nombre del cliente (`dominio_a_nombre`).
 - **Demo**: gratis y sin compromiso (`demo_gratis`); queda disponible 5 días (`demo_vigencia`); es una
   primera versión, no la web final (`muestra_no_es_final`); dos modelos para elegir.
 - **Funciones estándar** (ver matriz): formularios (`formularios`), mapa (`maps`), hasta 3 idiomas
@@ -123,6 +131,27 @@ Antes de salir, cada respuesta pasa por el revisor (sección 6).
 - **Empresa**: Tigre, Buenos Aires, trabajo remoto (`ubicacion`); Factura C (`facturacion`); sin
   comisión por venta, solo la del medio de pago (`comisiones`); emprendimientos y negocios chicos sí
   (`emprendimientos`).
+
+**Preguntas frecuentes que no tenían respuesta oficial (10-dic, Pablo: «arreglalo!»).** Cada respuesta
+se armó solo con lo que ya estaba dicho:
+- `sena`: anual {sena} y el resto al terminar; pago único $80.000 (sitio) / $100.000 (resto); el mensual
+  arranca con el primer mes (`tipos`, páginas pago/unico240 y unico330, términos).
+- `cuotas`: ver pendiente 2 (resuelto).
+- `mensual_transferencia`: sí, el mensual también por transferencia si la pide; el día que se renueva le
+  pasamos los datos y manda el comprobante (Pablo, 11-dic: «si pide transferencia, sí se hace por
+  transferencia; solo lo sacamos del enlace»). `medios_pago` y `cuotas` lo dicen igual.
+- `mantenimiento_pago_unico`: el mantenimiento del pago único ({mantenimiento_mes}) ya incluye la renovación
+  del hosting y el dominio (respuesta rápida de Pablo del 26-sep y términos).
+- `devolucion`: el texto de siempre (Pablo, 15-sep), ahora también como respuesta oficial.
+- `cambio_mes`: puede ser grande (textos, imágenes, modificar o sumar una sección), no rehacer el diseño
+  desde cero (términos y condiciones).
+- `condiciones`: no se firma contrato (Pablo, 11-dic); quedan por escrito en gokywebs.com/terminos (lo que
+  ya dicen las páginas de pago).
+- `no_renueva_anual`: la web deja de estar publicada y se reactiva con el pago (términos; plantilla de baja
+  del 30-nov).
+Las dos que no tenían dato las contestó Pablo el 11-dic:
+- `horario_atencion`: «de 9 a 22 h, y los fines de semana también».
+- `secciones`: la web «puede tener hasta 10» secciones.
 
 Claves de `info` que este flujo NO ofrece al modelo: `otra` (comodín), `rangos` (duplica
 `precio_sin_rubro`). Las dos claves virtuales que sí suma: `descuento` y `pago_antes_demo`
@@ -238,14 +267,12 @@ El bot no inventa ninguna de estas condiciones: donde hay dos versiones usa la q
 1. ~~Hosting y dominio en el pago único~~ **Resuelto (9-oct):** incluidos el primer año; si los
    quiere a su nombre, aparte. El bot contesta con `hosting_pago_unico`. El texto viejo "corren por
    tu cuenta" quedó solo en el catálogo de respuestas rápidas anterior al 3-oct, ya reemplazado.
-2. **Cuotas.** El plan trata "cuotas sin interés" como fuera de lista; Pablo dijo (4-oct) que el
-   pago único "se puede abonar en cuotas con interés" y una respuesta rápida dice "pagás con tarjeta
-   y elegís las cuotas". `info.cuotas` solo dice que el mensual se paga con cualquier tarjeta. El bot
-   usa `cuotas` y no promete cuotas del anual ni del pago único.
-3. **Dominio .com.** `info.dominio_com`: renovación adicional de $40.000 por año; la respuesta rápida
-   anterior decía $15.000 (pendiente desde el 2-oct); Pablo, 6-oct: "tienen un valor extra, no hay
-   tanta diferencia"; en una charla del 8-oct cotizó $40.000 mensual con dominio .com incluido. El bot
-   usa `dominio_com` ($40.000).
+2. ~~**Cuotas.**~~ **Resuelto (10-dic, Pablo: «arreglalo!»):** `info.cuotas` dice lo que ya estaba en sus
+   mensajes del 26-sep, en los términos y en las páginas de pago: el pago único se puede pagar en cuotas
+   con intereses, con tarjeta; el anual, por transferencia o con tarjeta; el mensual es una suscripción de
+   Mercado Pago. Las cuotas sin interés siguen siendo para Pablo.
+3. ~~**Dominio .com.**~~ **Resuelto (10-dic):** Pablo: «.com es un adicional de $15.000 y al año renovación
+   adicional de $40.000». Es lo que ya decía `info.dominio_com` desde el 12-nov.
 4. **Carga inicial de productos.** En parte resuelto (9-oct): "se pueden cargar todos ustedes?"
    se contesta con las palabras de Pablo del 22-sep (`carga_nosotros`: algunos los cargamos; todos,
    con costo adicional según la cantidad). Sigue abierto el monto: `catalogo_carga` dice $500 por

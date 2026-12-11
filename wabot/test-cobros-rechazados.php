@@ -417,4 +417,29 @@ caso('la función: otra activa sí, la misma o una pausada no', wabot_cobro_rech
     && !wabot_cobro_rech_otra_activa($baseResub, 'clientes:EEE', 'S5eeeeee', ['S7gggggg' => 'paused'])
     && !wabot_cobro_rech_otra_activa($baseResub, '', 'S5eeeeee', ['S7gggggg' => 'authorized']));
 
+echo "\n--- 10-dic: el admin sincroniza mientras el cron le pregunta a Mercado Pago ---\n";
+$GLOBALS['WABOT_TEST_COBRO_RECH_ARCHIVO'] = sys_get_temp_dir() . '/wabot-test-cobros-' . getmypid() . '.json';
+@unlink($GLOBALS['WABOT_TEST_COBRO_RECH_ARCHIVO']);
+$filasC = [['id' => 'clientes:AAA', 'pre' => 'S1aaaaaa', 'tel' => '1144445555', 'persona' => 'Juan Pérez', 'negocio' => 'Panadería Sol', 'seguro' => true],
+           ['id' => 'mantenimiento:BBB', 'pre' => 'S2bbbbbb', 'tel' => '1155556666', 'persona' => 'Ana', 'negocio' => '', 'seguro' => true]];
+wabot_cobro_rech_sync($filasC, $dia1 - 3600);
+$filasC2 = array_merge($filasC, [['id' => 'clientes:NEW', 'pre' => 'S8hhhhhh', 'tel' => '1177778888', 'persona' => 'Nuevo', 'negocio' => 'Nueva', 'seguro' => true]]);
+$sincronizoC = false; $avisos = [];
+$avisarSync = function ($t, $l, $c) use (&$avisos, &$sincronizoC, $filasC2, $dia1) {
+    $avisos[] = [$t, implode("\n", $l), $c];
+    if (!$sincronizoC) { $sincronizoC = true; wabot_cobro_rech_sync($filasC2, $dia1); }   // el admin, en el medio de la pasada
+    return true;
+};
+$rS = wabot_cobro_rech_correr($cfgSin, $dia1, null, $mpDatos(), null, $avisarSync);
+$finC = wabot_cobro_rech_estado();
+caso('el admin sincronizó en el medio de la pasada', $sincronizoC && $rS['enviados'] === 2, json_encode($rS));
+caso('la lista nueva del admin no se pierde (ni lo que anotó de ella)', in_array('clientes:NEW', array_column($finC['lista'], 'id'), true) && isset($finC['conocidos']['S8hhhhhh']) && $finC['sync_ts'] === $dia1,
+    json_encode(array_column($finC['lista'], 'id')));
+caso('y lo que hizo el cron tampoco: los dos avisos anotados por cobro', isset($finC['enviados']['7033861876']) && isset($finC['enviados']['7033783651']), json_encode(array_keys($finC['enviados'])));
+$avisos = [];
+wabot_cobro_rech_correr($cfgSin, $dia1 + 1800, null, $mpDatos(), null, $avisar);
+caso('la pasada siguiente no los repite', !$avisos);
+@unlink($GLOBALS['WABOT_TEST_COBRO_RECH_ARCHIVO']);
+unset($GLOBALS['WABOT_TEST_COBRO_RECH_ARCHIVO']);
+
 todo_ok();

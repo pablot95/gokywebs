@@ -24,6 +24,10 @@
  *   php wabot/webs-bajas.php pausar web="Bernal Fleet Consulting" dominio=bernalfleetconsulting.com.ar …(los mismos campos)
  * Para volverla a prender, `reactivar` como con las bajas.
  *
+ * Cada baja guarda `ids`: la ficha del admin de esa web ("coleccion:docId"), sacada de la lista de webs por el dominio
+ * (10-dic, Pablo: «cada web es individual»: frena los avisos de pago de esa web y no los de otra web del mismo
+ * teléfono). Si la web no está en la lista (sin dominio, o ya la sacaron), id=clientes:XXXX la agrega a mano.
+ *
  * El admin la muestra en Mantenimiento → Bajas (wabot/admin.php accion=webs_bajas). webs.php no
  * monitorea los dominios dados de baja (si no, la página de mantenimiento cuenta como caída y al
  * reactivarla el cliente recibiría «tu web volvió a funcionar»).
@@ -63,6 +67,13 @@ function wabot_bajas_dominio($raw) {
     return preg_match('/^[\p{L}\p{N}][\p{L}\p{N}.-]*\.[\p{L}]{2,}$/u', $d) ? $d : '';
 }
 
+/** La lista de webs que manda el admin (webs.json: {id, tel, persona, negocio, dominio…}); los tests la pasan en WABOT_TEST_WEBS. */
+function wabot_bajas_webs_lista() {
+    if (isset($GLOBALS['WABOT_TEST_WEBS'])) return array_values(array_filter((array)$GLOBALS['WABOT_TEST_WEBS'], 'is_array'));
+    $archivo = function_exists('wabot_webs_archivo') ? wabot_webs_archivo() : WABOT_DATA . '/webs.json';
+    return array_values(array_filter((array)(json_decode((string)@file_get_contents($archivo), true)['lista'] ?? []), 'is_array'));
+}
+
 /** Los dominios dados de baja que siguen así (para que webs.php no los monitoree). */
 function wabot_bajas_dominios_activos() {
     $out = [];
@@ -89,6 +100,20 @@ function wabot_bajas_agregar(array $d) {
         if (($dominio !== '' && ($b['dominio'] ?? '') === $dominio) || ($dominio === '' && mb_strtolower($b['web'] ?? '') === mb_strtolower($web))) { $i = $k; break; }
     }
     $previa = $i !== null ? $lista[$i] : [];
+    /* 10-dic (Pablo: «cada web es individual»): qué ficha del admin es esta web ("coleccion:docId"), sacado de la
+     * lista de webs por el dominio en el momento de la baja (después el admin la saca de esa lista). Con eso los
+     * avisos de pago frenan solo esta web y no la otra web del mismo cliente (renovacion.php, wabot_pagos_en_baja).
+     * id= lo agrega a mano (una web sin dominio, o que ya no está en la lista). */
+    $ids = array_map('strval', (array)($previa['ids'] ?? []));
+    if ($dominio !== '') {
+        foreach (wabot_bajas_webs_lista() as $w) {
+            if (wabot_bajas_dominio($w['dominio'] ?? '') === $dominio && (string)($w['id'] ?? '') !== '') $ids[] = (string)$w['id'];
+        }
+    }
+    foreach (preg_split('/[\s,]+/', trim((string)($d['id'] ?? ''))) ?: [] as $x) {
+        if (preg_match('/^(mantenimiento|clientes):[A-Za-z0-9_-]{1,64}$/', $x)) $ids[] = $x;
+    }
+    $ids = array_values(array_unique($ids));
     $fila = [
         'web'        => $limpio($web !== '' ? $web : ($previa['web'] ?? $dominio), 80),
         'dominio'    => $dominio !== '' ? $dominio : ($previa['dominio'] ?? ''),
@@ -100,6 +125,7 @@ function wabot_bajas_agregar(array $d) {
         'como'       => $limpio($d['como'] ?? ($previa['como'] ?? ''), 200),
         'repo'       => $limpio($d['repo'] ?? ($previa['repo'] ?? ''), 80),
         'tipo'       => wabot_bajas_tipo($d['tipo'] ?? ($previa['tipo'] ?? '')),
+        'ids'        => $ids,
         'reactivada' => '',
         'ts'         => time(),
     ];
@@ -122,38 +148,77 @@ function wabot_bajas_tipo($t) {
  * reactivar cuando desee haciendo el pago»). Antes (23-nov) salía solo si el cliente estaba en
  * pagos-vencidos.json; ese registro se sigue marcando para no repetirlo.
  *
- * El cliente se busca: 1) en pagos-vencidos (por teléfono o por el dominio de webs.json); 2) en la
+ * El cliente se busca: 1) en pagos-vencidos (el de esta web; por teléfono solo si no es de otra web, 10-dic); 2) en la
  * lista de webs (webs.json) por el dominio; 3) con el teléfono y el nombre anotados en la baja.
  * Una vez por baja (marca 'web_baja:<dominio>:<fecha>' en el chat). Devuelve el resultado
  * ('ok', 'ya', 'sin_chat'…) o '' si no hay ningún teléfono.
  */
 function wabot_bajas_avisar_cliente(array $fila, $enviar = null) {
     require_once __DIR__ . '/renovacion.php';
-    $webs = $GLOBALS['WABOT_TEST_WEBS'] ?? (array)(json_decode((string)@file_get_contents(WABOT_DATA . '/webs.json'), true)['lista'] ?? []);
+    $webs = wabot_bajas_webs_lista();
     $web = null;
     $idsDominio = [];
-    if (($fila['dominio'] ?? '') !== '') {
-        foreach ($webs as $w) {
-            if (!is_array($w) || wabot_bajas_dominio($w['dominio'] ?? '') !== $fila['dominio']) continue;
-            $idsDominio[(string)($w['id'] ?? '')] = true;
-            if ($web === null) $web = $w;
-        }
+    $dominioDe = [];
+    foreach ($webs as $w) {
+        $dominioDe[(string)($w['id'] ?? '')] = wabot_bajas_dominio($w['dominio'] ?? '');
+        if (($fila['dominio'] ?? '') === '' || wabot_bajas_dominio($w['dominio'] ?? '') !== $fila['dominio']) continue;
+        $idsDominio[(string)($w['id'] ?? '')] = true;
+        if ($web === null) $web = $w;
+    }
+    // Las fichas anotadas al darla de baja (10-dic): sirven aunque el admin ya la haya sacado de la lista de webs.
+    $idsBaja = array_values(array_filter(array_map('strval', (array)($fila['ids'] ?? []))));
+    foreach ($idsBaja as $x) $idsDominio[$x] = true;
+    unset($idsDominio['']);
+    // Las fichas anotadas en las OTRAS bajas o pausas (10-dic, revisión): un vencido de esas es de esa otra web.
+    $idsOtras = [];
+    $mismaBaja = function ($b) use ($fila) {
+        $d = (string)($fila['dominio'] ?? '');
+        return $d !== '' ? (string)($b['dominio'] ?? '') === $d
+            : (string)($b['dominio'] ?? '') === '' && mb_strtolower(trim((string)($b['web'] ?? ''))) === mb_strtolower(trim((string)($fila['web'] ?? '')));
+    };
+    foreach ((isset($GLOBALS['WABOT_TEST_BAJAS']) ? (array)$GLOBALS['WABOT_TEST_BAJAS'] : wabot_bajas_leer()) as $b) {
+        if (!is_array($b) || $mismaBaja($b)) continue;
+        foreach ((array)($b['ids'] ?? []) as $x) $idsOtras[(string)$x] = true;
     }
     $t8 = wabot_pagos_tel8($fila['telefono'] ?? '');
     $marcaBaja = 'web_baja:' . (($fila['dominio'] ?? '') !== '' ? $fila['dominio'] : mb_strtolower((string)($fila['web'] ?? ''))) . ':' . ($fila['fecha'] ?? '');
 
-    // 1) Se le venció el plazo de 48 h para pagar.
+    /* 1) Se le venció el plazo para pagar. 10-dic (Pablo: «cada web es individual»): primero el vencido de ESTA web
+     * (su ficha); por el teléfono solo si no es otra web identificada del mismo cliente. Antes, con dos webs, la baja
+     * de una tomaba el vencido de la otra y lo marcaba avisado: la baja de la otra ya no le avisaba nada. */
     $vencidos = wabot_pagos_vencidos_leer();
+    $elegido = null;
     foreach ($vencidos as $id => $v) {
-        if (!is_array($v)) continue;
-        $porTel = strlen($t8) === 8 && wabot_pagos_tel8($v['tel'] ?? '') === $t8;
-        if (!$porTel && !isset($idsDominio[(string)$id])) continue;
+        if (is_array($v) && isset($idsDominio[(string)$id])) { $elegido = (string)$id; break; }
+    }
+    /* Por el teléfono, solo si la baja no tiene sus fichas anotadas (10-dic, revisión: con dos webs dadas de baja,
+     * ninguna en la lista de webs, la de una tomaba el vencido de la otra y lo marcaba avisado). */
+    if ($elegido === null && !$idsBaja && strlen($t8) === 8) {
+        foreach ($vencidos as $id => $v) {
+            if (!is_array($v) || wabot_pagos_tel8($v['tel'] ?? '') !== $t8) continue;
+            if (isset($idsOtras[(string)$id])) continue;   // anotado en otra baja: es de esa web
+            // Su ficha está en la lista de webs y es otra web (otro dominio, o no es ninguna de las fichas de esta baja).
+            if (isset($dominioDe[(string)$id])) {
+                $suDominio = $dominioDe[(string)$id];
+                $otroDominio = $suDominio !== '' && (string)($fila['dominio'] ?? '') !== '' && $suDominio !== (string)$fila['dominio'];
+                if ($otroDominio || $idsDominio) continue;
+            }
+            $elegido = (string)$id;
+            break;
+        }
+    }
+    if ($elegido !== null) {
+        $id = $elegido;
+        $v = $vencidos[$id];
         if (!empty($v['avisado_baja'])) return '';
         $r = wabot_pagos_plantilla_cliente($v, 'servicio_dado_de_baja', wabot_pagos_nombre_negocio($v), wabot_config_load(), $marcaBaja, $enviar);
         if (wabot_pagos_resultado_final($r)) {
-            $vencidos[$id]['avisado_baja'] = time();
-            $vencidos[$id]['avisado_res'] = $r;
-            wabot_pagos_vencidos_guardar($vencidos);
+            // 10-dic: se marca sobre lo que hay ahora en el archivo (bajo su candado), no sobre lo leído antes de mandar.
+            wabot_pagos_vencidos_modificar(function (array &$vs) use ($id, $r) {
+                if (!is_array($vs[$id] ?? null)) return;
+                $vs[$id]['avisado_baja'] = time();
+                $vs[$id]['avisado_res'] = $r;
+            });
         }
         wabot_log('servicio_baja_cliente', ['id' => $id, 'tel' => $v['tel'] ?? '', 'dominio' => $fila['dominio'] ?? '', 'resultado' => $r]);
         return $r;

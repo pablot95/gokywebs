@@ -85,8 +85,19 @@ const WABOT_WEBS_UA = 'Mozilla/5.0 (compatible; GokywebsMonitor/1.0; +https://go
 
 /* ─────────────────── Estado en disco ─────────────────── */
 
+// Los tests las apuntan a archivos temporales (10-dic, la prueba de la carrera admin ↔ cron).
+function wabot_webs_archivo() {
+    return (string)($GLOBALS['WABOT_TEST_WEBS_ARCHIVO'] ?? WABOT_WEBS_ARCHIVO);
+}
+function wabot_webs_monitor_archivo() {
+    return (string)($GLOBALS['WABOT_TEST_WEBS_MONITOR'] ?? WABOT_WEBS_MONITOR);
+}
+
+// Los campos {id: registro} de webs.json, para guardar fusionando (wabot_estado_fusionar, 10-dic).
+const WABOT_WEBS_MAPAS = ['reportes', 'cambios'];
+
 function wabot_webs_estado() {
-    $j = json_decode((string)@file_get_contents(WABOT_WEBS_ARCHIVO), true);
+    $j = json_decode((string)@file_get_contents(wabot_webs_archivo()), true);
     if (!is_array($j)) $j = [];
     return [
         'lista'    => array_values(array_filter((array)($j['lista'] ?? []), 'is_array')),
@@ -98,16 +109,16 @@ function wabot_webs_estado() {
 }
 
 function wabot_webs_guardar(array $estado) {
-    return wabot_json_guardar_atomico(WABOT_WEBS_ARCHIVO, $estado);
+    return wabot_json_guardar_atomico(wabot_webs_archivo(), $estado);
 }
 
 function wabot_webs_monitor() {
-    $j = json_decode((string)@file_get_contents(WABOT_WEBS_MONITOR), true);
+    $j = json_decode((string)@file_get_contents(wabot_webs_monitor_archivo()), true);
     return is_array($j) ? $j : [];
 }
 
 function wabot_webs_monitor_guardar(array $monitor) {
-    return wabot_json_guardar_atomico(WABOT_WEBS_MONITOR, $monitor);
+    return wabot_json_guardar_atomico(wabot_webs_monitor_archivo(), $monitor);
 }
 
 /** "https://www.Panadería.com.ar/inicio" → "panadería.com.ar"; '' si no parece un dominio. */
@@ -146,16 +157,19 @@ function wabot_webs_fila($f) {
 
 /** Lo que manda el admin. Devuelve el estado guardado. */
 function wabot_webs_sync(array $lista, $ahora = null) {
-    $estado = wabot_webs_estado();
-    $estado['lista'] = array_values(array_filter(array_map('wabot_webs_fila', $lista)));
-    $estado['sync_ts'] = $ahora ?? time();
-    $estado['aviso_vieja_ts'] = 0;
-    // Los reportes de los que ya no están en la lista no hacen falta.
-    $ids = array_column($estado['lista'], 'id');
-    $estado['reportes'] = array_intersect_key($estado['reportes'], array_flip($ids));
-    $estado['cambios'] = array_intersect_key((array)($estado['cambios'] ?? []), array_flip($ids));
-    wabot_webs_guardar($estado);
-    return $estado;
+    // 10-dic: bajo el mismo candado que el cron (renovacion.php, wabot_estado_con_candado).
+    return wabot_estado_con_candado('webs', function () use ($lista, $ahora) {
+        $estado = wabot_webs_estado();
+        $estado['lista'] = array_values(array_filter(array_map('wabot_webs_fila', $lista)));
+        $estado['sync_ts'] = $ahora ?? time();
+        $estado['aviso_vieja_ts'] = 0;
+        // Los reportes de los que ya no están en la lista no hacen falta.
+        $ids = array_column($estado['lista'], 'id');
+        $estado['reportes'] = array_intersect_key($estado['reportes'], array_flip($ids));
+        $estado['cambios'] = array_intersect_key((array)($estado['cambios'] ?? []), array_flip($ids));
+        wabot_webs_guardar($estado);
+        return $estado;
+    });
 }
 
 /* ─────────────────── Fechas (hora argentina) ─────────────────── */
@@ -423,7 +437,11 @@ function wabot_webs_enviar(array $f, $plantilla, array $valores, $cfg, $enviar =
     try {
         $conv = wabot_conv_load($clave);
         if (trim((string)($conv['nombre_negocio'] ?? '')) === '' && $f['negocio'] !== '') $conv['nombre_negocio'] = $f['negocio'];
-        if (wabot_cola_tiene($clave) || !empty($conv['humano_pedido_ts'])) return 'ocupado';
+        /* 10-dic (Pablo, «sí sí»: como con los avisos de pago, renovacion.php): que el cliente haya pedido hablar con una
+         * persona (humano_pedido_ts) ya no frena el reporte mensual ni el aviso de cambios del mes; antes quedaban en
+         * 'ocupado' hasta que Pablo le escribiera. Un mensaje suyo sin procesar en la cola sí. El aviso de caída sigue
+         * apagado al cliente (WABOT_WEBS_AVISO_CAIDA_CLIENTE). */
+        if (wabot_cola_tiene($clave)) return 'ocupado';
         if (!wabot_enviar_plantilla($conv, $plantilla, $cfg, $valores)) return 'error';
         $conv[$plantilla . '_ts'] = time();
         wabot_conv_save($conv);
@@ -769,7 +787,21 @@ function wabot_webs_correr($cfg, $ahora = null, array $deps = []) {
     // Las webs dadas de baja (webs-bajas.php, 16-nov) muestran la página de mantenimiento: no se monitorean
     // ni se reportan (si no, cuentan como caídas y al volver el cliente recibiría «tu web volvió a funcionar»).
     $bajas = $deps['bajas'] ?? wabot_bajas_dominios_activos();
-    if ($bajas) $estado['lista'] = array_values(array_filter($estado['lista'], function ($f) use ($bajas) { return empty($bajas[$f['dominio'] ?? '']); }));
+    $filtrar = function (array $e) use ($bajas) {
+        if ($bajas) $e['lista'] = array_values(array_filter($e['lista'], function ($f) use ($bajas) { return empty($bajas[$f['dominio'] ?? '']); }));
+        return $e;
+    };
+    /* 10-dic: la pasada no guarda su copia entera: la había leído al arrancar y, después de pedir todas las webs,
+     * pisaba la lista que el admin hubiera sincronizado mientras tanto. Bajo el candado del archivo aplica sobre lo
+     * que haya en disco solo lo suyo (reportes, avisos de cambios, marca de lista vieja) y, como antes, le saca a
+     * esa lista las webs dadas de baja o en pausa (guias.php y los demás leen webs.json «sin bajas ni pausados»). */
+    $base = $estado;
+    $estado = $filtrar($estado);
+    $guardar = function () use (&$estado, &$base, $filtrar) {
+        $base = wabot_estado_guardar_fusionado('webs', $base, ['lista' => $base['lista']] + $estado, WABOT_WEBS_MAPAS, 'wabot_webs_estado',
+            function (array $e) use ($filtrar) { return wabot_webs_guardar($filtrar($e)); });
+        $estado = $filtrar($base);
+    };
 
     $res = [];
     if ($ahora - (int)$estado['sync_ts'] > WABOT_WEBS_LISTA_VIEJA && !$estado['aviso_vieja_ts']) {
@@ -777,7 +809,7 @@ function wabot_webs_correr($cfg, $ahora = null, array $deps = []) {
         $av = $avisar ?? function ($t, $c) { return wabot_push_enviar($t, $c, ['link' => 'https://www.gokywebs.com/admin/dashboard.html']); };
         $av('Lista de webs sin actualizar', 'El bot monitorea y reporta con una lista de hace más de 35 días. Abrí el admin para actualizarla.');
         $estado['aviso_vieja_ts'] = $ahora;
-        if ($enDisco) wabot_webs_guardar($estado);
+        if ($enDisco) $guardar();
         $res['lista_vieja'] = true;
     }
 
@@ -795,7 +827,7 @@ function wabot_webs_correr($cfg, $ahora = null, array $deps = []) {
     $cambios = wabot_webs_cambios_correr($cfg, $ahora, $estado, $deps['enviar'] ?? null, $avisar, $deps['cambios_marcas'] ?? null);
     $estado = $cambios['estado'];
     unset($cambios['estado']);
-    if ($enDisco) wabot_webs_guardar($estado);
+    if ($enDisco) $guardar();
 
     $res += ['chequeo' => $chequeo, 'avisos' => $avisos, 'reporte' => $reporte, 'cambios' => $cambios];
     if (!$enDisco) $res += ['estado' => $estado, 'monitor' => $monitor];
