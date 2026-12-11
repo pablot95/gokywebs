@@ -1943,4 +1943,84 @@ caso('«Contrato el mensual» y «Me quedo con el anual que tiene los 2 meses de
     && wabot_comercial_elige_plan('Me quedo con el anual que tiene los 2 meses de regalo', $cPlan2) !== null && wabot_comercial_elige_plan('mensual tiene algun contrato', $cPlan2) === null);
 caso('«Los turnos tienen costo extra?» / «Y los turnos cómo funcionan?» no contestan la pregunta', !wabot_comercial_contesta_turnos('Los turnos tienen costo extra?') && !wabot_comercial_contesta_turnos('Y los turnos cómo funcionan?'));
 
+echo "\n— 30 charlas reales re-corridas (11-dic) —\n";
+// 11-dic, charla 4: «Lo pienso y te escribo» → «Dale, pensalo con calma 🙂» → «👍 si»: el modelo esperó y la charla quedaba pendiente para Pablo.
+$c = cv_cotizada();
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'intencion' => 'posterga', 'mensajes' => ['Dale, pensalo con calma 🙂']])]);
+turno('Lo pienso y te escribo.', $c, $cfg);
+oa([dc(['accion' => 'esperar', 'solucion' => 'tienda'])]);
+$r = turno('👍 si', $c, $cfg);
+caso('11-dic: «👍 si» a «pensalo con calma» → nada, sin formulario y sin dejarle nada a Pablo', $r === [] && !con_form($r) && empty($c['link_form_enviado']) && empty($c['handoff_pendiente']),
+    json_encode([$r, $c['handoff_pendiente'] ?? null], JSON_UNESCAPED_UNICODE));
+// 11-dic, charla 7: «sería para más adelante pero quiero el contacto» → «podés guardar este contacto…» → «❤️ si».
+$c = cv();
+oa([dc(['accion' => 'responder', 'intencion' => 'posterga', 'mensajes' => ['Claro, podés guardar este contacto y escribirnos cuando quieras avanzar']])]);
+turno('Hola sería para más adelante pero quiero el contacto. Soy profe de yoga y quisiera vender clases online', $c, $cfg);
+oa([dc(['accion' => 'esperar'])]);
+$r = turno('❤️ si', $c, $cfg);
+caso('11-dic: «❤️ si» a «podés guardar este contacto» → nada y nada pendiente', $r === [] && empty($c['handoff_pendiente']), json_encode([$r, $c['handoff_pendiente'] ?? null], JSON_UNESCAPED_UNICODE));
+// El mismo «si» cuando lo último nuestro le preguntó algo sí queda para Pablo si el modelo no contestó nada.
+$c = cv();
+oa([dc(['accion' => 'responder', 'mensajes' => ['Las clases son presenciales o virtuales?']])]);
+turno('Doy clases de yoga', $c, $cfg);
+oa([dc(['accion' => 'esperar'])]);
+$r = turno('si', $c, $cfg);
+caso('11-dic: un «si» que contesta una pregunta nuestra y quedó sin respuesta sigue pendiente para Pablo', $r === [] && !empty($c['handoff_pendiente']));
+// 11-dic, charla 11: le dijimos que publicidad no hacemos y se despidió; quedaba pendiente para Pablo.
+caso('11-dic: «me vuelvo a comunicar» / «cualquier cosa te escribo» postergan', wabot_comercial_texto_posterga('Bueno cualquier cosa me vuelvo a comunicar gracias')
+    && wabot_comercial_texto_posterga('cualquier cosa te escribo') && wabot_comercial_texto_posterga('nos volvemos a contactar más adelante') && !wabot_comercial_texto_posterga('me vuelvo loco con las fotos'));
+$c = cv();
+oa([dc(['accion' => 'responder', 'mensajes' => ['Esa parte de publicidad y difusión no la hacemos']])]);
+turno('Quiero que mis talleres se den a publicidad en internet y me contacten por WhatsApp', $c, $cfg);
+oa([dc(['accion' => 'esperar'])]);
+$r = turno('Bueno cualquier cosa me vuelvo a comunicar gracias', $c, $cfg);
+caso('11-dic: la despedida «cualquier cosa me vuelvo a comunicar» no queda pendiente para Pablo', $r === [] && empty($c['handoff_pendiente']), json_encode([$r, $c['handoff_pendiente'] ?? null], JSON_UNESCAPED_UNICODE));
+$c = cv_cotizada();
+oa([dc(['accion' => 'esperar', 'solucion' => 'tienda'])]);
+$r = turno('Lo pienso, el dominio va aparte?', $c, $cfg);
+caso('11-dic: si posterga pero pregunta algo y no se le contestó, sigue pendiente', $r === [] && !empty($c['handoff_pendiente']));
+// 11-dic, charla 28: después de la oferta le aclaramos lo de las fotos caseras y contestó «Decime»: quedaba en silencio y para Pablo.
+$c = cv_cotizada();
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'mensajes' => ['No hay problema si las fotos que publicás son caseras, podemos usarlas igual']])]);
+turno('La q público son muy caseras', $c, $cfg);
+oa([dc(['accion' => 'esperar', 'solucion' => 'tienda'])]);
+$r = turno('Decime', $c, $cfg);
+caso('11-dic: «Decime» con la oferta de la demo abierta es aceptarla', con_form($r) && in_array('si_claro_formulario', (array)($c['comercial_ultimo']['ajustes'] ?? []), true),
+    json_encode([$r, $c['comercial_ultimo']['ajustes'] ?? null], JSON_UNESCAPED_UNICODE));
+// 11-dic, charla 11: flyers + publicidad en Facebook → no_hacemos y marketing en dos mensajes que decían lo mismo.
+$c = cv();
+oa([dc(['accion' => 'responder', 'info_claves' => ['no_hacemos', 'marketing'], 'mensajes' => ['Podemos armarte una web para mostrar tus masajes y tus talleres']])]);
+$r = turno('Quiero armar flyers para mis talleres y que se publiquen en Facebook', $c, $cfg);
+$todo11 = implode("\n", $r);
+caso('11-dic: no_hacemos y marketing juntos → sale uno solo', mb_substr_count($todo11, 'nos dedicamos a la web') === 1 && mb_strpos($todo11, 'Eso no lo hacemos') !== false, json_encode($r, JSON_UNESCAPED_UNICODE));
+// 11-dic, charla 27: el revisor no conocía la pregunta «grabadas o en vivo» del asistente y la marcaba hasta derivar a Pablo.
+// 11-dic, charla 29: «Esto es lo que no entendí. ¿La web queda permanente o no?» → solo «Gracias por el logo…»: la respuesta
+// oficial del mensual ya había salido y el filtro de repetidas la sacaba porque el modelo además agradecía el material.
+$c = cv_cotizada('informativa');
+oa([dc(['accion' => 'responder', 'solucion' => 'informativa', 'info_claves' => ['mensual']])]);
+turno('Pagaría por mes, 20 todos los meses, les parece?', $c, $cfg);
+oa([dc(['accion' => 'responder', 'solucion' => 'informativa', 'mensajes' => ['Gracias por el logo, lo usamos para armar la demo'], 'info_claves' => ['mensual']])]);
+$r = turno("[foto] Mandó el logo de su marca\n[audio] Esto es lo que no entendí. ¿La web queda permanente o no?", $c, $cfg);
+caso('11-dic: si dice que no entendió, la respuesta oficial va aunque ya haya salido', in_array($cfg['info']['mensual'], $r, true) || mb_strpos(implode("\n", $r), (string)$cfg['info']['mensual']) !== false, json_encode($r, JSON_UNESCAPED_UNICODE));
+oa([dc(['accion' => 'responder', 'solucion' => 'informativa', 'mensajes' => ['Gracias por el logo, lo usamos para armar la demo'], 'info_claves' => ['mensual']])]);
+$r = turno('[foto] Mandó otra foto del local', $c, $cfg);
+caso('11-dic: sin eso, la misma respuesta oficial no se repite al toque', mb_strpos(implode("\n", $r), (string)$cfg['info']['mensual']) === false, json_encode($r, JSON_UNESCAPED_UNICODE));
+// 11-dic, charla 15: dejo_de_pagar («…Después de 18 meses con el plan activo podés pedir la titularidad del código») y
+// titularidad («…con el mensual a los 18 meses») salían juntas en el mismo mensaje.
+$c = cv_cotizada('informativa');
+oa([dc(['accion' => 'responder', 'solucion' => 'informativa', 'info_claves' => ['dejo_de_pagar', 'titularidad']])]);
+$r = turno('Si en algún momento dejo de pagar el mensual, qué pasa con la web? Queda a mi nombre?', $c, $cfg);
+$todo15 = implode("\n", $r);
+caso('11-dic: dejo_de_pagar y titularidad juntas → sale dejo_de_pagar sola', mb_strpos($todo15, (string)$cfg['info']['dejo_de_pagar']) !== false && mb_strpos($todo15, (string)$cfg['info']['titularidad']) === false, json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = cv_cotizada('informativa');
+oa([dc(['accion' => 'responder', 'solucion' => 'informativa', 'info_claves' => ['dejo_de_pagar', 'titularidad']])]);
+$r = turno('Qué pasa si dejo de pagar? Y con el pago único la web es mía?', $c, $cfg);
+caso('11-dic: si además pregunta por el pago único, van las dos', mb_strpos(implode("\n", $r), (string)$cfg['info']['titularidad']) !== false, json_encode($r, JSON_UNESCAPED_UNICODE));
+// 11-dic, charla 9: la academia de artes marciales que quería «subir el ranking de los chicos» iba a Pablo como función no aprobada
+// (en las dos corridas reales): es contenido que carga él desde el panel. La anécdota del pastor se acortó para no agrandar el prompt.
+caso('11-dic: rankings o resultados que carga él van con el plan con panel, no a Pablo', mb_stripos(wabot_comercial_instrucciones_comportamiento(), 'rankings o resultados que carga él') !== false
+    && mb_strlen(wabot_comercial_instrucciones($cfg)) <= 61232, (string)mb_strlen(wabot_comercial_instrucciones($cfg)));
+$resumen11 = wabot_comercial_reglas_resumen();
+caso('11-dic: el resumen de reglas del revisor incluye la pregunta de cursos grabados o clases en vivo', mb_stripos($resumen11, 'cursos grabados') !== false && mb_stripos($resumen11, 'en vivo') !== false);
+
 todo_ok();

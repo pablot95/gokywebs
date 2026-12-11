@@ -1565,7 +1565,9 @@ function wabot_comercial_si_claro($texto) {
     if (function_exists('wabot_oferta_diseno_frena') && wabot_oferta_diseno_frena($t)) return false;
     if (function_exists('wabot_oferta_diseno_si_corto') && wabot_oferta_diseno_si_corto($t)) return true;
     return (bool)preg_match('/^(si+|sip|dale|ok dale|si dale|dale si+|si+ dale|de una|obvio|si+ claro|si+ obvio|me interesa|si+ me interesa'
-        . '|armala|armalo|armenla|armenlo|dale armala|dale armalo|si+ armala|si+ armalo|quiero|si+ quiero|me gustaria|si+ me gustaria|listo|vamos|si+ vamos)$/u', $t);
+        . '|armala|armalo|armenla|armenlo|dale armala|dale armalo|si+ armala|si+ armalo|quiero|si+ quiero|me gustaria|si+ me gustaria|listo|vamos|si+ vamos'
+        // 11-dic: «Decime» a la oferta abierta (le habíamos aclarado lo de las fotos caseras) quedaba en silencio y para Pablo.
+        . '|decime|si+ decime|dale decime|ok decime)$/u', $t);
 }
 
 /**
@@ -1584,7 +1586,9 @@ function wabot_comercial_texto_posterga($texto) {
         . '|\b(lo|la) (pienso|pensamos|analiz\w*|convers\w*|charl\w*|consulto|consultamos|hablo|hablamos)\b'
         . '|\b(dejame|dejeme|dejenme|dame|denme) (que|q|ver|pensar\w*|armar|preparar|analizar|consultar|unos dias|un tiempo)\b'
         . '|\bcuando (me decida|lo decida|lo tenga|lo tengamos|tenga|pueda|junte|cobre)\b|\b(mas adelante|otro dia|otro momento|la semana que viene|el mes que viene)\b'
-        . '|\bme (comunico|contacto)\b|\bte vuelvo\b/u', $t);
+        . '|\bme (comunico|contacto)\b|\bte vuelvo\b'
+        // 11-dic: «Bueno cualquier cosa me vuelvo a comunicar gracias».
+        . '|\b(me|nos) (vuelvo|volvemos) a (comunicar|contactar|escribir|poner en contacto)\b|\bcualquier cosa (te|les) (escribo|hablo|aviso)\b/u', $t);
 }
 
 /**
@@ -1800,6 +1804,17 @@ function wabot_comercial_textos_recientes($conv, $n = 12) {
 function wabot_comercial_pide_repetir($texto) {
     $t = wabot_normalizar_frase((string)$texto);
     return $t !== '' && (bool)preg_match('/\b(de nuevo|otra vez|de vuelta|nuevamente|repet\w*|volv\w* a (pasar|mandar|decir|explicar)|pasame|mandame|me lo pasas|me lo mandas|lo que me dijiste)\b/u', $t);
+}
+
+/**
+ * ¿Dice que no entendió? (11-dic, charla 29: «Esto es lo que no entendí. ¿La web queda permanente
+ * o no?» recibió solo «Gracias por el logo…»: la respuesta oficial del mensual ya había salido y el
+ * filtro de repetidas la sacaba, tres intentos seguidos.) Vuelve a preguntar lo mismo: la respuesta
+ * oficial va aunque ya haya salido, como cuando pide que se la repitamos.
+ */
+function wabot_comercial_no_entendio($texto) {
+    $t = wabot_normalizar_frase((string)$texto);
+    return $t !== '' && (bool)preg_match('/\bno (lo |la |te |les )?(entendi|entiendo|entendimos|comprendo|comprendi)\b|\bno me (quedo|queda) claro\b/u', $t);
 }
 
 /** Cuándo le ofrecimos la demo (el flujo nuevo, el motor de antes o el texto en la charla); 0 si nunca. */
@@ -3072,6 +3087,16 @@ function wabot_comercial_info_textos(array $claves, $conv, $cfg, $sinMontos, $te
     $claves = array_values(array_unique($claves));
     if (in_array('trasladar_web', $claves, true)) $claves = array_values(array_diff($claves, ['titularidad', 'entrega_codigo']));
     if (in_array('renovacion_pago_unico', $claves, true)) $claves = array_values(array_diff($claves, ['hosting_pago_unico']));
+    /* 11-dic (la masajista que quería flyers y publicidad en Facebook): no_hacemos («Eso no lo
+     * hacemos, nos dedicamos a la web…») y marketing («Publicidad y redes no hacemos, nos dedicamos
+     * a la web…») salían en dos mensajes seguidos diciendo lo mismo. El «Eso no lo hacemos» ya
+     * cubre las dos cosas: queda ese. */
+    if (in_array('no_hacemos', $claves, true) && in_array('marketing', $claves, true)) $claves = array_values(array_diff($claves, ['marketing']));
+    /* 11-dic (el consultor de comercio exterior: «si dejo de pagar el mensual, qué pasa con la web?»):
+     * dejo_de_pagar ya cierra con la titularidad del código a los 18 meses y titularidad lo repetía
+     * en el mismo mensaje. Queda la segunda solo si pregunta por el pago único o el anual. */
+    if (in_array('dejo_de_pagar', $claves, true) && in_array('titularidad', $claves, true)
+        && !preg_match('/\b(unico|anual)\b/u', wabot_normalizar_frase((string)$texto))) $claves = array_values(array_diff($claves, ['titularidad']));
     $soloMp = in_array('pedidos_aviso', $claves, true) && in_array('cobros_tienda', $claves, true);
     $tipo = (string)($conv['tipo'] ?? '');
     $extra = wabot_comercial_info_extra($cfg);
@@ -3119,7 +3144,7 @@ function wabot_comercial_info_textos(array $claves, $conv, $cfg, $sinMontos, $te
     /* Una respuesta oficial que ya le mandamos hace poco no se repite tal cual
      * (26-oct, Tomás: el texto del pago único dos veces en tres minutos), salvo
      * que pida que se la repitamos o que sea lo único que hay para decirle. */
-    if ($out && !wabot_comercial_pide_repetir($texto)) {
+    if ($out && !wabot_comercial_pide_repetir($texto) && !wabot_comercial_no_entendio($texto)) {
         $recientes = wabot_comercial_textos_recientes($conv, 12);
         $nuevas = array_values(array_filter($out, function ($t) use ($recientes) {
             return !in_array(wabot_normalizar_frase($t), $recientes, true);
@@ -3617,7 +3642,8 @@ function wabot_comercial_efectos_aplicar(&$conv, array $mensajes, array $resumen
         // Un acuse no deja nada pendiente; otra cosa sin respuesta, sí. Armando la demo, nada
         // nuevo para Pablo (11-nov); lo que ya tuviera pendiente queda como estaba.
         if (!wabot_comercial_armando_demo($conv)) {
-            $conv['handoff_pendiente'] = !(function_exists('wabot_es_acuse') && wabot_es_acuse($texto));
+            $conv['handoff_pendiente'] = !(function_exists('wabot_es_acuse') && wabot_es_acuse($texto))
+                && !wabot_comercial_cierre_sin_pendiente($texto, $conv);
         }
     } elseif ($mensajes) {
         $conv['handoff_pendiente'] = false;
@@ -3631,6 +3657,21 @@ function wabot_comercial_efectos_aplicar(&$conv, array $mensajes, array $resumen
         $conv['handoff_pendiente'] = true;
         $conv['comercial_ultimo']['motivo'] = (string)$resumen['pendiente_pablo'];
     }
+}
+
+/**
+ * 11-dic (30 charlas reales re-corridas): «👍 si» a «Dale, pensalo con calma 🙂», «❤️ si» a
+ * «podés guardar este contacto y escribirnos cuando quieras» y «Bueno cualquier cosa me vuelvo a
+ * comunicar gracias» quedaban pendientes para Pablo: wabot_es_acuse no cuenta el «si» ni una
+ * despedida larga. Un sí suelto cuando lo último nuestro no le preguntó nada, o un «te escribo
+ * más adelante» sin ninguna pregunta, no dejan nada que contestar.
+ */
+function wabot_comercial_cierre_sin_pendiente($texto, $conv) {
+    $crudo = trim((string)$texto);
+    if ($crudo === '' || strpos($crudo, '?') !== false || strpos($crudo, '¿') !== false) return false;
+    $t = wabot_normalizar_frase($crudo);
+    if (preg_match('/^(si+|sip|claro|si+ claro|dale si+|si+ dale|ok si+|si+ ok|si+ gracias|si+ obvio)$/u', $t)) return !wabot_comercial_ultimo_pregunta($conv);
+    return wabot_comercial_texto_posterga($crudo);
 }
 
 /* ─────────────────────────────── El turno automático ─────────────────────────────── */
