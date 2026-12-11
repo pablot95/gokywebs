@@ -1,0 +1,293 @@
+{
+  "nota": "Fotos de Pexels para la demo; images/ llegó vacía (sin zip de ChatGPT). Son ilustrativas: no muestran a la veterinaria, al local ni a productos de Animalia. El logo (logo-animalia.webp) es el que mandó la clienta por WhatsApp, recortado y con el fondo pasado a transparente.",
+  "imagenes": [
+    {
+      "file": "logo-animalia.webp",
+      "source": "Clienta (WhatsApp)",
+      "sourceUrl": "",
+      "author": "Animalia",
+      "license": "Logo de la marca",
+      "usage": "Logo en header, portada y pie",
+      "size": "882x466"
+    },
+    {
+      "file": "retrato-vet.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/smiling-woman-holding-small-dog-17084273/",
+      "author": "Marina Photos",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 1 y cierre Modelo 2 (retrato con su perro)",
+      "size": "1200x1500"
+    },
+    {
+      "file": "retrato-perro.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-a-fluffy-pomeranian-9649679/",
+      "author": "Ricardo Pérez-Sarabia",
+      "license": "Pexels License",
+      "usage": "Comprá por especie: Perros (M1) y portada Modelo 2, mitad izquierda",
+      "size": "1200x1500"
+    },
+    {
+      "file": "retrato-gato.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/calico-cat-portrait-3777622/",
+      "author": "Just a Couple Photography",
+      "license": "Pexels License",
+      "usage": "Comprá por especie: Gatos (M1) y portada Modelo 2, mitad derecha",
+      "size": "1200x1500"
+    },
+    {
+      "file": "retrato-gato-2.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/calico-cat-portrait-27959368/",
+      "author": "Gustavo Denuncio",
+      "license": "Pexels License",
+      "usage": "Cierre Modelo 1 y preguntas Modelo 2",
+      "size": "1200x1500"
+    },
+    {
+      "file": "srv-consulta.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/veterinarian-examining-orange-cat-with-stethoscope-39550277/",
+      "author": "Ali Merchant",
+      "license": "Pexels License",
+      "usage": "Servicio: consulta veterinaria",
+      "size": "900x1200"
+    },
+    {
+      "file": "srv-vacunas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/little-cat-getting-a-vaccine-6816857/",
+      "author": "Gustavo Fring",
+      "license": "Pexels License",
+      "usage": "Servicio: vacunas y controles",
+      "size": "900x1200"
+    },
+    {
+      "file": "srv-peluqueria.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/woman-grooming-a-yorkshire-terrier-using-blow-dryer-6131580/",
+      "author": "Tima Miroshnichenko",
+      "license": "Pexels License",
+      "usage": "Servicio: peluquería canina",
+      "size": "900x1200"
+    },
+    {
+      "file": "p-alimento-perro-adulto.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/dog-food-on-a-bowl-8434635/",
+      "author": "MART PRODUCTION",
+      "license": "Pexels License",
+      "usage": "Producto alimento-perro-adulto",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-alimento-cachorro.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/golden-puppy-enjoying-a-meal-outdoors-in-sunlight-36948039/",
+      "author": "分 参",
+      "license": "Pexels License",
+      "usage": "Producto alimento-cachorro",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-alimento-gato-adulto.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cat-with-food-16618557/",
+      "author": "Eduardo López",
+      "license": "Pexels License",
+      "usage": "Producto alimento-gato-adulto",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-alimento-gato-castrado.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/black-cat-head-over-bowl-of-food-16618549/",
+      "author": "Eduardo López",
+      "license": "Pexels License",
+      "usage": "Producto alimento-gato-castrado",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-galletitas-horneadas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/dog-food-in-a-stainless-steel-bowl-8434641/",
+      "author": "MART PRODUCTION",
+      "license": "Pexels License",
+      "usage": "Producto galletitas-horneadas",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-alimento-raza-pequena.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-dog-eating-6568950/",
+      "author": "cottonbro studio",
+      "license": "Pexels License",
+      "usage": "Producto alimento-raza-pequena",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-pipeta-perro.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-pomeranian-getting-a-medical-checkup-6235227/",
+      "author": "Tima Miroshnichenko",
+      "license": "Pexels License",
+      "usage": "Producto pipeta-perro",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-comprimido-antipulgas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/person-holding-silver-blister-pack-3923165/",
+      "author": "cottonbro studio",
+      "license": "Pexels License",
+      "usage": "Producto comprimido-antipulgas",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-antiparasitario-interno.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/white-medication-pill-on-persons-hand-8637070/",
+      "author": "Ahsanjaya",
+      "license": "Pexels License",
+      "usage": "Producto antiparasitario-interno",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-collar-antiparasitario.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/furry-dog-in-side-view-16254917/",
+      "author": "Sudhir Sangwan",
+      "license": "Pexels License",
+      "usage": "Producto collar-antiparasitario",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-suplemento-articular.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-pile-of-yellow-vitamin-tablets-on-light-background-30385883/",
+      "author": "Waskyria Miranda",
+      "license": "Pexels License",
+      "usage": "Producto suplemento-articular",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-limpiador-oidos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cat-getting-ears-cleaned-by-a-vet-6816836/",
+      "author": "Gustavo Fring",
+      "license": "Pexels License",
+      "usage": "Producto limpiador-oidos",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-pipeta-gato.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cat-at-the-veterinarian-6816859/",
+      "author": "Gustavo Fring",
+      "license": "Pexels License",
+      "usage": "Producto pipeta-gato",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-shampoo-piel-sensible.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cute-wet-dog-in-bathtub-during-bath-time-39166817/",
+      "author": "Solé Gomez",
+      "license": "Pexels License",
+      "usage": "Producto shampoo-piel-sensible",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-piedras-sanitarias.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/white-and-orange-cat-walking-out-of-a-litter-box-13705497/",
+      "author": "Nadiye Odabaşı",
+      "license": "Pexels License",
+      "usage": "Producto piedras-sanitarias",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-cepillo-deslanador.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/person-brushing-a-dog-s-fur-8498858/",
+      "author": "Yaroslav Shuraev",
+      "license": "Pexels License",
+      "usage": "Producto cepillo-deslanador",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-cortaunas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-close-up-shot-of-a-person-cutting-a-dog-s-nail-12612095/",
+      "author": "Mirko Fabian",
+      "license": "Pexels License",
+      "usage": "Producto cortaunas",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-pretal-acolchado.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-dog-in-close-up-shot-15347387/",
+      "author": "Stephanie Casanova",
+      "license": "Pexels License",
+      "usage": "Producto pretal-acolchado",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-cama-acolchada.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/alert-brown-dog-relaxing-in-striped-dog-bed-31493301/",
+      "author": "thiago japyassu",
+      "license": "Pexels License",
+      "usage": "Producto cama-acolchada",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-rascador-con-plataforma.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/relaxed-ginger-cat-on-scratching-post-indoors-33855551/",
+      "author": "Camilo Ospina",
+      "license": "Pexels License",
+      "usage": "Producto rascador-con-plataforma",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-transportadora.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/chihuahua-in-a-pet-carrier-against-white-background-35651203/",
+      "author": "Ros NL",
+      "license": "Pexels License",
+      "usage": "Producto transportadora",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-aro-de-arrastre.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/poodle-running-with-a-lilac-ring-on-green-grass-22133530/",
+      "author": "Natalia Sevruk",
+      "license": "Pexels License",
+      "usage": "Producto aro-de-arrastre",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-juguete-plumas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-the-paw-of-a-cat-playing-with-a-toy-19237486/",
+      "author": "František Čaník",
+      "license": "Pexels License",
+      "usage": "Producto juguete-plumas",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-mordillo-de-goma.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/boston-terrier-dog-chewing-yellow-toy-indoors-30401679/",
+      "author": "Sean Brannon",
+      "license": "Pexels License",
+      "usage": "Producto mordillo-de-goma",
+      "size": "960x1200"
+    }
+  ]
+}
