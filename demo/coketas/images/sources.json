@@ -1,0 +1,293 @@
+{
+  "nota": "Fotos de Pexels para la demo; images/ llegó vacía (sin zip de ChatGPT). Son ilustrativas: no muestran el local ni los productos reales de Reino Natural. El logo (logo-reino-natural.webp) es el avatar público de @reinonatural21 en Instagram, recortado en círculo: es provisorio y de baja resolución, conviene pedir el archivo original.",
+  "imagenes": [
+    {
+      "file": "granel.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/wide-selection-of-various-dried-fruits-and-nuts-11135641/",
+      "author": "Кайрат Сатдиков",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 1: el mostrador a granel",
+      "size": "1600x900"
+    },
+    {
+      "file": "vitrina.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/candies-in-plastic-containers-10323347/",
+      "author": "Valeria Boltneva",
+      "license": "Pexels License",
+      "usage": "Banda de fotos Modelo 2",
+      "size": "1200x800"
+    },
+    {
+      "file": "local.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/colorful-organic-produce-display-in-grocery-store-31858793/",
+      "author": "Sarah O'Shea",
+      "license": "Pexels License",
+      "usage": "Cierre Modelo 1 y portada Modelo 2",
+      "size": "900x1200"
+    },
+    {
+      "file": "frasco.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-nuts-jar-and-flower-5507656/",
+      "author": "Jess Loiterton",
+      "license": "Pexels License",
+      "usage": "Banda «Cómo pedimos» Modelo 1",
+      "size": "1200x800"
+    },
+    {
+      "file": "frutas-puesto.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/vibrant-display-of-dried-fruits-at-market-28650315/",
+      "author": "Leo Photography",
+      "license": "Pexels License",
+      "usage": "Dietas Modelo 1",
+      "size": "800x1200"
+    },
+    {
+      "file": "dietas-frutas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/assorted-dried-fruits-in-a-market-display-38806965/",
+      "author": "Kosart Studio",
+      "license": "Pexels License",
+      "usage": "Dietas Modelo 2",
+      "size": "900x1200"
+    },
+    {
+      "file": "p-mix-frutos-secos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/assorted-mixed-nuts-in-clear-bowl-on-white-background-38727565/",
+      "author": "Ilona Jurtschenko-Roelofs",
+      "license": "Pexels License",
+      "usage": "Producto mix-frutos-secos",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-almendras.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/fallen-glass-with-crunchy-almonds-near-milk-4958153/",
+      "author": "Pegah Sharifi",
+      "license": "Pexels License",
+      "usage": "Producto almendras",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-nueces-pecan.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-nuts-5507691/",
+      "author": "Jess Loiterton",
+      "license": "Pexels License",
+      "usage": "Producto nueces-pecan",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-mix-con-semillas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-mixed-nuts-and-seeds-35339143/",
+      "author": "Rajani33",
+      "license": "Pexels License",
+      "usage": "Producto mix-con-semillas",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-damascos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-fresh-dried-apricots-in-a-market-29060107/",
+      "author": "Engin Akyurt",
+      "license": "Pexels License",
+      "usage": "Producto damascos",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-higos-secos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/delicious-pastry-in-bowl-4499217/",
+      "author": "Antoni Shkraba",
+      "license": "Pexels License",
+      "usage": "Producto higos-secos",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-mix-frutas-secas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/assorted-dried-fruits-in-a-market-display-38806965/",
+      "author": "Kosart Studio",
+      "license": "Pexels License",
+      "usage": "Producto mix-frutas-secas",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-papaya-abrillantada.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-candies-6843737/",
+      "author": "Mikhail Maslov",
+      "license": "Pexels License",
+      "usage": "Producto papaya-abrillantada",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-goji-arandanos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/colorful-variety-of-dried-fruits-and-nuts-displayed-31896555/",
+      "author": "Joel Camelot",
+      "license": "Pexels License",
+      "usage": "Producto goji-arandanos",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-chia.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/chia-seeds-27468397/",
+      "author": "Jubair Bin Iqbal",
+      "license": "Pexels License",
+      "usage": "Producto chia",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-sesamo.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-bowl-of-black-and-white-seeds-8951051/",
+      "author": "Ivan S",
+      "license": "Pexels License",
+      "usage": "Producto sesamo",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-girasol.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-close-up-shot-of-peeled-sunflower-seeds-7421114/",
+      "author": "Vie Studio",
+      "license": "Pexels License",
+      "usage": "Producto girasol",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-quinoa.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/small-quinoa-grains-7421202/",
+      "author": "Vie Studio",
+      "license": "Pexels License",
+      "usage": "Producto quinoa",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-avena-arrollada.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/black-pot-with-oats-11112771/",
+      "author": "Karyna Panchenko",
+      "license": "Pexels License",
+      "usage": "Producto avena-arrollada",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-granola-frutos-secos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cereal-in-a-jar-5505463/",
+      "author": "Jess Loiterton",
+      "license": "Pexels License",
+      "usage": "Producto granola-frutos-secos",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-granola-crocante.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/hand-holding-bowl-with-cereals-19143771/",
+      "author": "Sulav Jung Hamal",
+      "license": "Pexels License",
+      "usage": "Producto granola-crocante",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-galletas-de-avena.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cookies-in-a-glass-jar-8750737/",
+      "author": "Anton Uniqueton",
+      "license": "Pexels License",
+      "usage": "Producto galletas-de-avena",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-cookies-de-avena.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/homemade-chocolate-chip-cookies-14839146/",
+      "author": "Sarah Films",
+      "license": "Pexels License",
+      "usage": "Producto cookies-de-avena",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-miel-pura.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/clear-glass-jar-filled-with-honey-5634212/",
+      "author": "Adonyi Gábor",
+      "license": "Pexels License",
+      "usage": "Producto miel-pura",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-miel-en-panal.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/pieces-of-honeycomb-in-a-jar-4921856/",
+      "author": "Ekaterina Belinskaya",
+      "license": "Pexels License",
+      "usage": "Producto miel-en-panal",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-pasta-de-almendras.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-jars-on-a-a-shelf-13253598/",
+      "author": "Ephraim Koay",
+      "license": "Pexels License",
+      "usage": "Producto pasta-de-almendras",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-cacao-amargo.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/textured-cocoa-powder-surface-close-up-36280937/",
+      "author": "Any Melnic",
+      "license": "Pexels License",
+      "usage": "Producto cacao-amargo",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-hierbas-infusion.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-herbal-medicines-on-wooden-spoons-6694166/",
+      "author": "Tara Winstead",
+      "license": "Pexels License",
+      "usage": "Producto hierbas-infusion",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-manzanilla.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/bunches-of-fresh-white-chamomile-flowers-29659796/",
+      "author": "Afiqah Ct",
+      "license": "Pexels License",
+      "usage": "Producto manzanilla",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-omega-3-vegetal.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/container-of-capsule-pills-17820733/",
+      "author": "Jonathan Borba",
+      "license": "Pexels License",
+      "usage": "Producto omega-3-vegetal",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-magnesio.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/vitamins-and-drugs-of-different-sizes-on-various-tableware-on-marble-board-3850749/",
+      "author": "ready made",
+      "license": "Pexels License",
+      "usage": "Producto magnesio",
+      "size": "960x1200"
+    }
+  ]
+}
