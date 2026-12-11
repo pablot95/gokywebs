@@ -802,5 +802,590 @@
     "rubro": "belleza",
     "que": "Estética y tratamientos faciales",
     "tags": "estética facial tratamientos spa belleza"
+  },
+  {
+    "id": "acompanarte",
+    "nombre": "Acompañar(te)",
+    "url": "https://xn--espacioacompaarte-rxb.com.ar/",
+    "tipo": "elearning",
+    "rubro": "educacion",
+    "que": "Talleres, seminarios y acompañamiento | Psicología Social y AT",
+    "tags": "Acompañar(te) · Talleres, seminarios y acompañamiento | Psicología Social y AT"
+  },
+  {
+    "id": "ahorramismo",
+    "nombre": "Ahorra Mismo",
+    "url": "https://ahorramismo.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "comercios",
+    "que": "Electrodomésticos y motos online, con convenios con mutuales",
+    "tags": "Ahorra Mismo — Electrodomésticos y motos online, con convenios con mutuales"
+  },
+  {
+    "id": "analuz",
+    "nombre": "Ana Luz",
+    "url": "https://analuz.com.ar/",
+    "tipo": "elearning",
+    "rubro": "salud",
+    "que": "Mentora de soberanía espiritual",
+    "tags": "Ana Luz — Mentora de soberanía espiritual"
+  },
+  {
+    "id": "antomodestiayestilo",
+    "nombre": "Anto Modestia & Estilo",
+    "url": "https://antomodestiayestilo.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "moda",
+    "que": "Moda modesta para mujer",
+    "tags": "Anto Modestia & Estilo — Moda modesta para mujer"
+  },
+  {
+    "id": "artesaniasmiuniverso",
+    "nombre": "Artesanías Mi Universo",
+    "url": "https://artesaniasmiuniverso.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "hogar",
+    "que": "Velas decoradas y deco en yeso",
+    "tags": "Artesanías Mi Universo — Velas decoradas y deco en yeso"
+  },
+  {
+    "id": "autoesteticadr",
+    "nombre": "Autoestética DR",
+    "url": "https://www.autoesteticadr.com.ar/",
+    "tipo": "landing",
+    "rubro": "automotor",
+    "que": "Chapa, pintura y restauración de autos",
+    "tags": "Autoestética DR | Chapa, pintura y restauración de autos"
+  },
+  {
+    "id": "avanza",
+    "nombre": "Avanza Más",
+    "url": "https://xn--avanzams-fza.com.ar/",
+    "tipo": "elearning",
+    "rubro": "educacion",
+    "que": "Método Jesica Gómez | Formación para trabajar con personas mayores",
+    "tags": "AVANZA+ (Avanza Más) · Método Jesica Gómez | Formación para trabajar con personas mayores"
+  },
+  {
+    "id": "beamls",
+    "nombre": "Bea M.L.S",
+    "url": "https://beamls.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "hogar",
+    "que": "Tejidos, costura y deco textil hechos a mano",
+    "tags": "Bea M.L.S — Tejidos, costura y deco textil hechos a mano"
+  },
+  {
+    "id": "bgherreriaycarpinteria",
+    "nombre": "BG Herrería y Carpintería",
+    "url": "https://www.bgherreriaycarpinteria.com.ar/",
+    "tipo": "landing",
+    "rubro": "industria",
+    "que": "Cerramientos, techos y muebles de hierro en Luján",
+    "tags": "BG Herrería y carpintería metálica | Cerramientos, techos y muebles de hierro en Luján"
+  },
+  {
+    "id": "byfridacase",
+    "nombre": "Byfridacase",
+    "url": "https://byfridacase.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "tecnologia",
+    "que": "Fundas, accesorios y tecnología para tu celu",
+    "tags": "Byfridacase — Fundas, accesorios y tecnología para tu celu"
+  },
+  {
+    "id": "cemotos",
+    "nombre": "CE Motos",
+    "url": "https://cemotos.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "automotor",
+    "que": "Tu próxima moto, tu forma de moverte",
+    "tags": "CE MOTOS — Tu próxima moto, tu forma de moverte"
+  },
+  {
+    "id": "chavaturismo",
+    "nombre": "Chava Turismo",
+    "url": "https://www.chavaturismo.com.ar/",
+    "tipo": "landing",
+    "rubro": "turismo",
+    "que": "Excursiones en Tucumán: City tour, Tafí del Valle y Quilmes",
+    "tags": "Chava Turismo | Excursiones en Tucumán: City tour, Tafí del Valle y Quilmes"
+  },
+  {
+    "id": "chunanails",
+    "nombre": "ChuNaNails",
+    "url": "https://www.chunanails.com.ar/",
+    "tipo": "landing",
+    "rubro": "belleza",
+    "que": "Uñas gelificadas y alisados en Liniers, CABA",
+    "tags": "ChuNaNails · Uñas gelificadas y alisados en Liniers, CABA"
+  },
+  {
+    "id": "delacabezaalospies",
+    "nombre": "De la cabeza a los pies",
+    "url": "https://www.delacabezalospies.com.ar/",
+    "tipo": "landing",
+    "rubro": "belleza",
+    "que": "Masajes y manicuría en Piñeyro",
+    "tags": "De la cabeza a los pies — Masajes y manicuría en Piñeyro"
+  },
+  {
+    "id": "drhooks",
+    "nombre": "Dr. Hooks",
+    "url": "https://drhooks.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "deportes",
+    "que": "Moscas de autor para pescadores exigentes",
+    "tags": "Dr. Hooks — Moscas de autor para pescadores exigentes"
+  },
+  {
+    "id": "espaciocreativo",
+    "nombre": "Espacio Creativo",
+    "url": "https://espacio-creativo.com.ar/",
+    "tipo": "elearning",
+    "rubro": "arte",
+    "que": "Membresía de proyectos de artesanías",
+    "tags": "Espacio Creativo — Membresía de proyectos de artesanías"
+  },
+  {
+    "id": "estudiozalazar",
+    "nombre": "Estudio Zalazar",
+    "url": "https://estudiozalazar.ar/",
+    "tipo": "landing",
+    "rubro": "legales",
+    "que": "Estudio jurídico integral para particulares y empresas | CABA y PBA",
+    "tags": "Estudio Zalazar · Estudio jurídico integral para particulares y empresas | CABA y PBA"
+  },
+  {
+    "id": "eventoatodopulmon",
+    "nombre": "A todo pulmón",
+    "url": "https://www.eventoatodopulmon.com.ar/",
+    "tipo": "landing",
+    "rubro": "salud",
+    "que": "Evento de desarrollo personal en Pinamar",
+    "tags": "A todo pulmón — Evento de desarrollo personal en Pinamar"
+  },
+  {
+    "id": "fatimapanificadora",
+    "nombre": "Fátima Panificadora",
+    "url": "https://fatimapanificadora.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "gastronomia",
+    "que": "Sándwiches de miga, pernil y catering",
+    "tags": "Fatima Panificadora — Sándwiches de miga, pernil y catering"
+  },
+  {
+    "id": "fletespavon",
+    "nombre": "Fletes Pavón",
+    "url": "https://www.fletespavon.com.ar/",
+    "tipo": "landing",
+    "rubro": "servicios",
+    "que": "Fletes y mudanzas en Córdoba",
+    "tags": "Fletes Pavón | Fletes y mudanzas en Córdoba"
+  },
+  {
+    "id": "francoalegre",
+    "nombre": "Franco Alegre",
+    "url": "https://www.faestrategias.com.ar/",
+    "tipo": "landing",
+    "rubro": "legales",
+    "que": "Contador público y asesor financiero en Resistencia",
+    "tags": "Franco Alegre | Contador público y asesor financiero en Resistencia"
+  },
+  {
+    "id": "georgibeautycenter",
+    "nombre": "Georgi Beauty Center",
+    "url": "https://georgibeautycenter.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "belleza",
+    "que": "Insumos de estética en Bell Ville",
+    "tags": "Georgi Beauty Center — Insumos de estética en Bell Ville"
+  },
+  {
+    "id": "gestoriabernardon",
+    "nombre": "Gestoría Bernardon",
+    "url": "https://www.gestoriabernardon.com.ar/",
+    "tipo": "landing",
+    "rubro": "servicios",
+    "que": "Trámites del automotor y naval en Monte Grande",
+    "tags": "Gestoría Bernardon — Trámites del automotor y naval en Monte Grande"
+  },
+  {
+    "id": "giselariffel",
+    "nombre": "Gisela Riffel",
+    "url": "https://www.giselariffelcoach.com.ar/",
+    "tipo": "landing",
+    "rubro": "salud",
+    "que": "Coach de vida y desarrollo personal · Sesiones 1:1",
+    "tags": "Gisela Riffel | Coach de vida y desarrollo personal · Sesiones 1:1"
+  },
+  {
+    "id": "hizteriktienda",
+    "nombre": "Hizteriktienda",
+    "url": "https://hizteriktienda.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "moda",
+    "que": "Ropa de fiesta y de vestir en tu color y talle",
+    "tags": "Hizteriktienda — Ropa de fiesta y de vestir en tu color y talle"
+  },
+  {
+    "id": "jorgemartinezcoaching",
+    "nombre": "Jorge Martinez Coaching",
+    "url": "https://www.jorgemartinezcoaching.com.ar/",
+    "tipo": "landing",
+    "rubro": "salud",
+    "que": "Coach ontológico profesional · Sesiones virtuales",
+    "tags": "Jorge Martinez | Coach ontológico profesional · Sesiones virtuales"
+  },
+  {
+    "id": "joseomarleon",
+    "nombre": "José Omar León",
+    "url": "https://www.joseomarleon.com.ar/",
+    "tipo": "landing",
+    "rubro": "arte",
+    "que": "Cantante y compositor de Catamarca | Nueva Luz",
+    "tags": "José Omar León — Cantante y compositor de Catamarca | Nueva Luz"
+  },
+  {
+    "id": "kinedeportesok",
+    "nombre": "Kinedeportes",
+    "url": "https://www.kinedeportesok.com.ar/",
+    "tipo": "landing",
+    "rubro": "salud",
+    "que": "Kinesiología deportiva en Núñez, Belgrano y Campana",
+    "tags": "Kinedeportes | Kinesiología deportiva en Núñez, Belgrano y Campana"
+  },
+  {
+    "id": "malhablados",
+    "nombre": "Malhablados",
+    "url": "https://malhablados.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "moda",
+    "que": "Indumentaria urbana oversize",
+    "tags": "MALHABLADOS — Indumentaria urbana oversize"
+  },
+  {
+    "id": "marketpremium",
+    "nombre": "Market Premium",
+    "url": "https://marketpremium.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "comercios",
+    "que": "Hogar, accesorios y tecnología para tu día a día",
+    "tags": "Market Premium 2025 — Hogar, accesorios y tecnología para tu día a día"
+  },
+  {
+    "id": "marmoleriaymueblerialg",
+    "nombre": "Marmolería LG",
+    "url": "https://marmolerialg.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "hogar",
+    "que": "Mármoles y granitos a medida, directo de fábrica",
+    "tags": "Marmolería LG — Mármoles y granitos a medida, directo de fábrica"
+  },
+  {
+    "id": "megabazardistribuciones",
+    "nombre": "Mega Bazar Distribuciones",
+    "url": "https://megabazar369.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "comercios",
+    "que": "Bazar, librería, limpieza y descartables por mayor",
+    "tags": "Mega Bazar Distribuciones — Bazar, librería, limpieza y descartables por mayor"
+  },
+  {
+    "id": "mensajeriaemes",
+    "nombre": "Mensajería EMES",
+    "url": "https://www.emesmensajeria.com.ar/",
+    "tipo": "landing",
+    "rubro": "servicios",
+    "que": "Envíos, retiros y logística en CABA y GBA",
+    "tags": "Mensajería EMES | Envíos, retiros y logística en CABA y GBA"
+  },
+  {
+    "id": "metalurgicafamiliafriesen",
+    "nombre": "Metalúrgica Familia Friesen",
+    "url": "https://www.metalurgicafamiliafriesen.com.ar/",
+    "tipo": "landing",
+    "rubro": "industria",
+    "que": "Tinglados y galpones · Colonia Menonita, La Pampa",
+    "tags": "Metalúrgica Familia Friesen — Tinglados y galpones · Colonia Menonita, La Pampa"
+  },
+  {
+    "id": "missrubi",
+    "nombre": "Miss Rubi",
+    "url": "https://missrubi.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "moda",
+    "que": "Ropa de mujer en tendencia, en 3 cuotas sin interés",
+    "tags": "Miss Rubi — Ropa de mujer en tendencia, en 3 cuotas sin interés"
+  },
+  {
+    "id": "mluxury",
+    "nombre": "MLuxury",
+    "url": "https://mluxury.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "moda",
+    "que": "Joyas enchapadas en oro en Moreno | Aros, collares, pulseras y anillos",
+    "tags": "MLuxury — Joyas enchapadas en oro en Moreno | Aros, collares, pulseras y anillos"
+  },
+  {
+    "id": "mmconstrucciones",
+    "nombre": "M&M Construcciones",
+    "url": "https://www.mmconstrucciones.com.ar/",
+    "tipo": "landing",
+    "rubro": "industria",
+    "que": "Construcción en seco y tradicional en Mendoza",
+    "tags": "M&M Construcciones | Construcción en seco y tradicional en Mendoza"
+  },
+  {
+    "id": "molinagames",
+    "nombre": "Molina Games",
+    "url": "https://molinagames.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "tecnologia",
+    "que": "Tecnología, gaming y servicio técnico en Rosario",
+    "tags": "Molina Games — Tecnología, gaming y servicio técnico en Rosario"
+  },
+  {
+    "id": "mundoconfronteras",
+    "nombre": "Mundo con Fronteras",
+    "url": "https://www.mundoconfronteras.com.ar/",
+    "tipo": "landing",
+    "rubro": "turismo",
+    "que": "Traslados turísticos a Cataratas y Minas de Wanda",
+    "tags": "Mundo con Fronteras | Traslados turísticos a Cataratas y Minas de Wanda"
+  },
+  {
+    "id": "natykimu",
+    "nombre": "Kimu",
+    "url": "https://natykimu.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "hogar",
+    "que": "Piezas en MDF e impresiones 3D a tu medida",
+    "tags": "Kimu — Piezas en MDF e impresiones 3D a tu medida"
+  },
+  {
+    "id": "neurotest",
+    "nombre": "Neuro Test",
+    "url": "https://www.neurotest.com.ar/",
+    "tipo": "landing",
+    "rubro": "salud",
+    "que": "Neuro Test",
+    "tags": "Electroencefalograma en Flores y Floresta, CABA | Neuro Test"
+  },
+  {
+    "id": "pinturasgalfa",
+    "nombre": "Pinturas Galfa",
+    "url": "https://pinturasgalfa.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "hogar",
+    "que": "Pinturas para tu hogar y tu obra",
+    "tags": "Pinturas Galfa — Pinturas para tu hogar y tu obra"
+  },
+  {
+    "id": "primadonnaestetica",
+    "nombre": "Primadonna Estética",
+    "url": "https://www.primadonnaestetica.com.ar/",
+    "tipo": "landing",
+    "rubro": "belleza",
+    "que": "Estética facial y corporal en San Miguel",
+    "tags": "Primadonna Estética — Estética facial y corporal en San Miguel"
+  },
+  {
+    "id": "redmundialdesaludmental",
+    "nombre": "Red Mundial de Salud Mental y Suicidio",
+    "url": "https://redmundialdesaludmentalysuicidio.org/",
+    "tipo": "elearning",
+    "rubro": "salud",
+    "que": "Cursos y congresos",
+    "tags": "Red Mundial de Salud Mental y Suicidio — Cursos y congresos"
+  },
+  {
+    "id": "sanacionconsciente",
+    "nombre": "Sanación Consciente",
+    "url": "https://sanacionconsciente.com.ar/",
+    "tipo": "elearning",
+    "rubro": "salud",
+    "que": "Yoga, Ayurveda y Biorecodificación online",
+    "tags": "Sanación Consciente — Yoga, Ayurveda y Biorecodificación online"
+  },
+  {
+    "id": "serviceplus",
+    "nombre": "Service Plus",
+    "url": "https://www.serviceplusreparaciones.com.ar/",
+    "tipo": "landing",
+    "rubro": "servicios",
+    "que": "Service de heladeras, aires y calderas",
+    "tags": "Service Plus — Service de heladeras, aires y calderas"
+  },
+  {
+    "id": "serviciodestapacioncanerias",
+    "nombre": "MM Destapaciones",
+    "url": "https://www.mmdestapaciones.com.ar/",
+    "tipo": "landing",
+    "rubro": "servicios",
+    "que": "Destapación de cañerías 24 hs en CABA y AMBA",
+    "tags": "MM Destapaciones — Destapación de cañerías 24 hs en CABA y AMBA"
+  },
+  {
+    "id": "sinchi",
+    "nombre": "Sinchi",
+    "url": "https://sinchijoyasyaccesorios.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "moda",
+    "que": "Aros de plata 925 con envío a todo el país",
+    "tags": "SINCHI — Aros de plata 925 con envío a todo el país"
+  },
+  {
+    "id": "soeli",
+    "nombre": "Soeli",
+    "url": "https://soelicarteras.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "moda",
+    "que": "Carteras que van con vos",
+    "tags": "SOELI — Carteras que van con vos"
+  },
+  {
+    "id": "sosahnos",
+    "nombre": "Sosa Hnos.",
+    "url": "https://www.sosahnos.com.ar/",
+    "tipo": "landing",
+    "rubro": "industria",
+    "que": "Construcción, albañilería y piletas de hormigón en CABA y GBA",
+    "tags": "SOSA Hnos. | Construcción, albañilería y piletas de hormigón en CABA y GBA"
+  },
+  {
+    "id": "tiendadebotinesarg",
+    "nombre": "Tienda de Botines ARG",
+    "url": "https://tiendadebotinesarg.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "deportes",
+    "que": "Botines de fútbol en stock y por encargue",
+    "tags": "TIENDADEBOTINES_ARG — Botines de fútbol en stock y por encargue"
+  },
+  {
+    "id": "todopernil",
+    "nombre": "Todo Pernil",
+    "url": "https://todopernil.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "gastronomia",
+    "que": "Pernil de cerdo, ternera y cordero con pancitos y salsas",
+    "tags": "Todo Pernil — Pernil de cerdo, ternera y cordero con pancitos y salsas"
+  },
+  {
+    "id": "todovinilosmr",
+    "nombre": "Todovinilosmr",
+    "url": "https://todovinilosmr.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "comercios",
+    "que": "Regalos personalizados en láser, vinilo y sublimado",
+    "tags": "Todovinilosmr — Regalos personalizados en láser, vinilo y sublimado"
+  },
+  {
+    "id": "universoresilientepsico",
+    "nombre": "Universo Resiliente",
+    "url": "https://www.universoresilientepsico.com.ar/",
+    "tipo": "landing",
+    "rubro": "salud",
+    "que": "Consultoría psicológica presencial y online",
+    "tags": "Universo Resiliente — Consultoría psicológica presencial y online"
+  },
+  {
+    "id": "vitamov",
+    "nombre": "Vitamov",
+    "url": "https://vitamov.com.ar/",
+    "tipo": "elearning",
+    "rubro": "deportes",
+    "que": "Clases online y a domicilio con la Prof. Natalia Cardozo | Reservá tu horario",
+    "tags": "Vitamov · Clases online y a domicilio con la Prof. Natalia Cardozo | Reservá tu horario"
+  },
+  {
+    "id": "yogantralove",
+    "nombre": "Yogatantralove",
+    "url": "https://www.yogantralove.com.ar/",
+    "tipo": "landing",
+    "rubro": "salud",
+    "que": "Tantra yoga en Belgrano y virtual",
+    "tags": "Yogatantralove — Tantra yoga en Belgrano y virtual"
+  },
+  {
+    "id": "cansuarempresas",
+    "nombre": "Cansuar Empresas",
+    "url": "https://cansuarempresas.com.ar/",
+    "tipo": "landing",
+    "rubro": "legales",
+    "que": "Liquidación de sueldos, IVA, Ganancias y balances",
+    "tags": "Cansuar Empresas — Liquidación de sueldos, IVA, Ganancias y balances"
+  },
+  {
+    "id": "ecopissis2",
+    "nombre": "EcoPissis",
+    "url": "https://ecopissis.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "salud",
+    "que": "EcoPissis",
+    "tags": "Camillas para masajes de fábrica | EcoPissis"
+  },
+  {
+    "id": "estudiocontablecondepriscila",
+    "nombre": "Estudio Contable Conde Priscila",
+    "url": "https://www.estudiocontablecondepriscila.com.ar/",
+    "tipo": "landing",
+    "rubro": "legales",
+    "que": "Impuestos, sueldos y balances al día",
+    "tags": "Estudio Contable Conde Priscila — Impuestos, sueldos y balances al día"
+  },
+  {
+    "id": "estudiocontableimpositivonn",
+    "nombre": "Estudio Contable NN",
+    "url": "https://estudiocontablenn.com.ar/",
+    "tipo": "landing",
+    "rubro": "legales",
+    "que": "Estudio Contable & Impositivo",
+    "tags": "Nadia Abigail Neira | Estudio Contable & Impositivo"
+  },
+  {
+    "id": "funescerca",
+    "nombre": "Funes Cerca",
+    "url": "https://home.funescerca.com.ar/",
+    "tipo": "landing",
+    "rubro": "comercios",
+    "que": "Guía de comercios y servicios en Funes, Santa Fe",
+    "tags": "Funes Cerca · Guía de comercios y servicios en Funes, Santa Fe"
+  },
+  {
+    "id": "nattrainingstudio",
+    "nombre": "NAT Training Studio",
+    "url": "https://nattraining.com.ar/",
+    "tipo": "elearning",
+    "rubro": "deportes",
+    "que": "Entrenamiento personalizado online",
+    "tags": "NAT Training Studio — Entrenamiento personalizado online"
+  },
+  {
+    "id": "piscioneinmobiliaria",
+    "nombre": "Piscione Inmobiliaria",
+    "url": "https://piscioneinmobiliaria.com.ar/",
+    "tipo": "inmobiliaria",
+    "rubro": "inmobiliaria",
+    "que": "Propiedades en Azul",
+    "tags": "Piscione Inmobiliaria — Propiedades en Azul"
+  },
+  {
+    "id": "superrifas",
+    "nombre": "Super Rifas",
+    "url": "https://superrifas.com.ar/",
+    "tipo": "ecommerce",
+    "rubro": "comercios",
+    "que": "Venta online de números para rifas",
+    "tags": "Super Rifas — Rifa de un Samsung Galaxy A06"
+  },
+  {
+    "id": "delaiinmobiliaria",
+    "nombre": "DELAI Administración Inmobiliaria",
+    "url": "https://delaiinmobiliaria.com.ar/",
+    "tipo": "inmobiliaria",
+    "rubro": "inmobiliaria",
+    "que": "Propiedades y administración inmobiliaria en Rosario",
+    "tags": "Inmobiliaria en Rosario | DELAI Administración Inmobiliaria"
   }
 ]
