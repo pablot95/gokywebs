@@ -2909,8 +2909,14 @@ function wabot_wa_adjunto($msg, $tipo) {
             'keep_in_chat' => 'un mensaje guardado en el chat', 'order' => 'un pedido', 'product' => 'un producto',
             'view_once' => 'una foto o video de "ver una vez"', 'album' => 'un álbum de fotos',
         ][$sub] ?? 'un tipo de mensaje';
+        /* 11-dic (Pablo: «no deja ver los mensajes que son de una sola vez, porque ?»): Meta
+         * ya no marca el «ver una vez» como view_once sino como "unknown", y la API no trae
+         * la foto: solo se ve en el celular. Casi siempre es eso, así que se dice. */
+        $etiqueta = $sub === 'unknown'
+            ? 'mandó algo que WhatsApp no deja ver acá (seguramente una foto o video de "ver una vez"): miralo en el celular'
+            : "mandó $que que WhatsApp no deja ver acá: miralo en el celular";
         return ['clase' => 'unsupported', 'ref' => '', 'caption' => '', 'sub' => $sub, 'codigo' => $codigo,
-                'etiqueta' => "mandó $que que WhatsApp no deja ver acá: miralo en el celular"];
+                'etiqueta' => $etiqueta];
     }
     return $tipo && $tipo !== 'text' ? ['clase' => $tipo, 'ref' => '', 'caption' => ''] : null;
 }

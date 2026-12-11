@@ -539,4 +539,7 @@ caso('el álbum de fotos se ignora (las fotos llegan después) y lo demás no so
 $alb = wabot_wa_adjunto(['type' => 'unsupported', 'unsupported' => ['type' => 'album'], 'errors' => [['code' => 131051]]], 'unsupported');
 caso('si igual se mostrara, dice que es un álbum', ($alb['sub'] ?? '') === 'album' && strpos((string)($alb['etiqueta'] ?? ''), 'álbum') !== false, json_encode($alb, JSON_UNESCAPED_UNICODE));
 caso('el webhook corta antes de encolar el álbum', strpos((string)file_get_contents(__DIR__ . '/webhook.php'), "wabot_wa_unsupported_ignorado((string)(\$media['sub'] ?? ''))) return;") !== false);
+// 11-dic: Meta manda el «ver una vez» como "unknown"; la etiqueta lo dice.
+$vu = wabot_wa_adjunto(['type' => 'unsupported', 'unsupported' => ['type' => 'unknown'], 'errors' => [['code' => 131051]]], 'unsupported');
+caso('el "unknown" dice que seguramente es un "ver una vez"', strpos((string)($vu['etiqueta'] ?? ''), 'ver una vez') !== false && !wabot_wa_unsupported_ignorado('unknown'), json_encode($vu, JSON_UNESCAPED_UNICODE));
 todo_ok();
