@@ -1,0 +1,275 @@
+{
+  "nota": "Fotos de bancos libres (Unsplash y Pexels) para la demo; images/ llegó vacía (sin zip de ChatGPT). Son ilustrativas: no muestran cortinas fabricadas por Roller Aura.",
+  "imagenes": [
+    {
+      "file": "hero-ventana.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/DhVAndFPb3k",
+      "author": "Caroline Badran",
+      "license": "Unsplash License",
+      "usage": "Portada Modelo 1 (la ventana)",
+      "size": "1200x1500"
+    },
+    {
+      "file": "hero-living.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/light-room-with-big-windows-6077368/",
+      "author": "Max Vakhtbovych",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 2 (foto a sangre)",
+      "size": "1920x1080"
+    },
+    {
+      "file": "hero-living-m.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/light-room-with-big-windows-6077368/",
+      "author": "Max Vakhtbovych",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 2 en celular",
+      "size": "960x1200"
+    },
+    {
+      "file": "amb-living.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/DhVAndFPb3k",
+      "author": "Caroline Badran",
+      "license": "Unsplash License",
+      "usage": "Ambiente Living y comedor",
+      "size": "900x1200"
+    },
+    {
+      "file": "amb-dormitorio.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/YWroOeZ5lbg",
+      "author": "Monaz Hastam",
+      "license": "Unsplash License",
+      "usage": "Ambiente Dormitorio",
+      "size": "900x1200"
+    },
+    {
+      "file": "amb-cocina.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/kitchen-interior-with-cabinet-and-shiny-chandelier-in-flat-6956847/",
+      "author": "Max Vakhtbovych",
+      "license": "Pexels License",
+      "usage": "Ambiente Cocina y baño",
+      "size": "900x1200"
+    },
+    {
+      "file": "amb-oficina.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/serene-office-corner-with-vibrant-plant-37609127/",
+      "author": "PANORINA.",
+      "license": "Pexels License",
+      "usage": "Ambiente Oficina y estudio",
+      "size": "900x1200"
+    },
+    {
+      "file": "luz-traslucida.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/9dJmkOtASKE",
+      "author": "Sebastian Herrmann",
+      "license": "Unsplash License",
+      "usage": "Escala de luz: Traslúcidas",
+      "size": "900x1200"
+    },
+    {
+      "file": "luz-sunscreen.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/F9pRsWFFNmw",
+      "author": "Liang Huang",
+      "license": "Unsplash License",
+      "usage": "Escala de luz: Sunscreen",
+      "size": "900x1200"
+    },
+    {
+      "file": "luz-duo.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/iVV4hWlatKA",
+      "author": "Hardik P",
+      "license": "Unsplash License",
+      "usage": "Escala de luz: Duo",
+      "size": "900x1200"
+    },
+    {
+      "file": "luz-blackout.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/Idkyufswn1A",
+      "author": "Monaz Hastam",
+      "license": "Unsplash License",
+      "usage": "Escala de luz: Blackout",
+      "size": "900x1200"
+    },
+    {
+      "file": "calc-detalle.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/SQdBSZ2YIbo",
+      "author": "Hongjin Wang",
+      "license": "Unsplash License",
+      "usage": "Calculadora (detalle de la cortina)",
+      "size": "960x1200"
+    },
+    {
+      "file": "cierre.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/Q_g_D4OMqjg",
+      "author": "Welldone Izere",
+      "license": "Unsplash License",
+      "usage": "Cierre",
+      "size": "1920x1080"
+    },
+    {
+      "file": "p-traslucida-lino.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/9dJmkOtASKE",
+      "author": "Sebastian Herrmann",
+      "license": "Unsplash License",
+      "usage": "Producto traslucida-lino",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-traslucida-shantung.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/kitchen-interior-with-cabinet-and-shiny-chandelier-in-flat-6956847/",
+      "author": "Max Vakhtbovych",
+      "license": "Pexels License",
+      "usage": "Producto traslucida-shantung",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-traslucida-lisa.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/row-of-plants-on-the-window-sill-12351706/",
+      "author": "Prashant Singh",
+      "license": "Pexels License",
+      "usage": "Producto traslucida-lisa",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-sunscreen-5-perla.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/F9pRsWFFNmw",
+      "author": "Liang Huang",
+      "license": "Unsplash License",
+      "usage": "Producto sunscreen-5-perla",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-sunscreen-5-arena.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/Q_g_D4OMqjg",
+      "author": "Welldone Izere",
+      "license": "Unsplash License",
+      "usage": "Producto sunscreen-5-arena",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-sunscreen-3-grafito.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/glDC3t_ZQLs",
+      "author": "Yue WU",
+      "license": "Unsplash License",
+      "usage": "Producto sunscreen-3-grafito",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-sunscreen-1-privacidad.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/_IY1W2Ektts",
+      "author": "Cari Kolipoki",
+      "license": "Unsplash License",
+      "usage": "Producto sunscreen-1-privacidad",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-blackout-carbon.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/Idkyufswn1A",
+      "author": "Monaz Hastam",
+      "license": "Unsplash License",
+      "usage": "Producto blackout-carbon",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-blackout-lino.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/ZHGvS9orV-w",
+      "author": "Koen Sweers",
+      "license": "Unsplash License",
+      "usage": "Producto blackout-lino",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-blackout-termico.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/SQdBSZ2YIbo",
+      "author": "Hongjin Wang",
+      "license": "Unsplash License",
+      "usage": "Producto blackout-termico",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-blackout-arena.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/light-room-with-big-windows-6077368/",
+      "author": "Max Vakhtbovych",
+      "license": "Pexels License",
+      "usage": "Producto blackout-arena",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-duo-blanco.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/interior-of-modern-kitchen-in-light-colors-6580229/",
+      "author": "Max Vakhtbovych",
+      "license": "Pexels License",
+      "usage": "Producto duo-blanco",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-duo-lino.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/serene-office-corner-with-vibrant-plant-37609127/",
+      "author": "PANORINA.",
+      "license": "Pexels License",
+      "usage": "Producto duo-lino",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-duo-tostado.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/7r44spckvXM",
+      "author": "Hari's Court Hotel",
+      "license": "Unsplash License",
+      "usage": "Producto duo-tostado",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-duo-texturada.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/fK_KwYvnTvo",
+      "author": "Mikhail Seleznev",
+      "license": "Unsplash License",
+      "usage": "Producto duo-texturada",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-duo-humo.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/vDc-D1kC7aw",
+      "author": "Olivier Amyot",
+      "license": "Unsplash License",
+      "usage": "Producto duo-humo",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-doble-blackout-sunscreen.webp",
+      "source": "Unsplash",
+      "sourceUrl": "https://unsplash.com/photos/YWroOeZ5lbg",
+      "author": "Monaz Hastam",
+      "license": "Unsplash License",
+      "usage": "Producto doble-blackout-sunscreen",
+      "size": "960x1200"
+    }
+  ]
+}
