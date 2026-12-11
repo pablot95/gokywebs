@@ -1,0 +1,270 @@
+{
+  "nota": "images/ llegó vacía (sin zip de ChatGPT). El logo, las pizzas listas sobre la mesada, el pan dulce decorado y las dos portadas de guías son fotos reales que mandó el cliente por WhatsApp. El resto son fotos ilustrativas de Pexels: no muestran productos de El Taller de Hernán; conviene reemplazarlas por fotos propias.",
+  "imagenes": [
+    {
+      "file": "logo-eltallerdehernan.webp",
+      "source": "Cliente (WhatsApp)",
+      "original": "02-imagen.jpg",
+      "usage": "Logo (sello circular), recortado en círculo con fondo transparente",
+      "size": "760x760"
+    },
+    {
+      "file": "portada-manos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-hands-adding-cheese-to-a-homemade-pizza-base-5903456/",
+      "author": "ROMAN ODINTSOV",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 1 (manos que ponen la muzzarella)",
+      "size": "1200x1500"
+    },
+    {
+      "file": "portada-bandeja.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/pizzas-on-a-baking-tray-9993754/",
+      "author": "Diamond Multimedia Films",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 2 a sangre (pizzas caseras en la bandeja)",
+      "size": "2340x1316"
+    },
+    {
+      "file": "portada-bandeja-movil.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/pizzas-on-a-baking-tray-9993754/",
+      "author": "Diamond Multimedia Films",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 2 en celular (recorte vertical de la misma foto)",
+      "size": "900x1125"
+    },
+    {
+      "file": "taller-masa.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/hands-crafting-pizza-dough-34413653/",
+      "author": "Anhelina Vasylyk",
+      "license": "Pexels License",
+      "usage": "Talleres a domicilio (manos que estiran la masa)",
+      "size": "1200x900"
+    },
+    {
+      "file": "mate.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/yerba-mate-gourd-on-a-wooden-surface-25436250/",
+      "author": "Walter Spiess",
+      "license": "Pexels License",
+      "usage": "Categoría Hora del mate",
+      "size": "1000x1250"
+    },
+    {
+      "file": "taller-pizzas-listas.webp",
+      "source": "Cliente (WhatsApp)",
+      "original": "09-imagen.jpg",
+      "usage": "Así salen del taller: las pizzas listas de Hernán sobre la mesada (foto del cliente)",
+      "size": "1240x930"
+    },
+    {
+      "file": "p-pizza-muzzarella.webp",
+      "source": "Cliente (WhatsApp)",
+      "original": "09-imagen.jpg",
+      "usage": "Producto pizza de muzzarella (foto del cliente)",
+      "size": "817x817"
+    },
+    {
+      "file": "p-pan-dulce.webp",
+      "source": "Cliente (WhatsApp)",
+      "original": "10-imagen.jpg",
+      "usage": "Producto pan dulce artesanal (foto del cliente)",
+      "size": "896x896"
+    },
+    {
+      "file": "fiestas-pan-dulce.webp",
+      "source": "Cliente (WhatsApp)",
+      "original": "10-imagen.jpg",
+      "usage": "Bloque de las fiestas (pan dulce decorado, foto del cliente)",
+      "size": "960x1200"
+    },
+    {
+      "file": "p-guia-pizzas.webp",
+      "source": "Cliente (WhatsApp)",
+      "original": "03-imagen.jpg",
+      "usage": "Portada real de la guía PDF «Pizzas caseras y pizzas listas», recortada de la captura",
+      "size": "491x746"
+    },
+    {
+      "file": "p-guia-pan-dulce.webp",
+      "source": "Cliente (WhatsApp)",
+      "original": "04-imagen.jpg",
+      "usage": "Portada real de la guía PDF «Cómo fabricar pan dulce en casa», recortada de la captura",
+      "size": "375x453"
+    },
+    {
+      "file": "p-pizza-fugazza.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cheese-and-onion-pizza-on-a-wooden-board-11485254/",
+      "author": "Rahul Sapra",
+      "license": "Pexels License",
+      "usage": "Producto pizza-fugazza (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pizza-napolitana.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/pizza-with-tomato-slices-26968409/",
+      "author": "Pexels",
+      "license": "Pexels License",
+      "usage": "Producto pizza-napolitana (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pizza-con-huevo.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/pizza-topped-with-eggs-onions-and-tomatoes-33457563/",
+      "author": "pedro furtado",
+      "license": "Pexels License",
+      "usage": "Producto pizza-con-huevo (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pizza-jamon.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/ham-and-cheese-pizza-on-a-wooden-board-20300403/",
+      "author": "Melissa Ayala",
+      "license": "Pexels License",
+      "usage": "Producto pizza-jamon (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pizza-jamon-morrones.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/pizza-with-ham-and-peppers-27582715/",
+      "author": "Pexels",
+      "license": "Pexels License",
+      "usage": "Producto pizza-jamon-morrones (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-torta-matera.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/yerba-mate-gourd-with-cake-33183922/",
+      "author": "Nour Alhoda",
+      "license": "Pexels License",
+      "usage": "Producto torta-matera (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-trenza-pastelera.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/braided-bread-with-sugar-crystals-36863590/",
+      "author": "Maria Hötzel",
+      "license": "Pexels License",
+      "usage": "Producto trenza-pastelera (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-bizcochitos-trenzados.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/braided-pastries-on-a-blue-plate-41211805/",
+      "author": "The_a DoTe",
+      "license": "Pexels License",
+      "usage": "Producto bizcochitos-trenzados (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-cuernitos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/golden-croissants-on-a-silver-tray-11675765/",
+      "author": "Jana Ohajdova",
+      "license": "Pexels License",
+      "usage": "Producto cuernitos (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pepas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/jam-filled-thumbprint-cookies-7451530/",
+      "author": "Meggy Kadam Aryanto",
+      "license": "Pexels License",
+      "usage": "Producto pepas (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-galletitas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/heart-shaped-jam-cookies-10338828/",
+      "author": "Istvan Szabo",
+      "license": "Pexels License",
+      "usage": "Producto galletitas (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-figacitas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/dinner-rolls-baking-in-the-oven-38314235/",
+      "author": "Kally Dru",
+      "license": "Pexels License",
+      "usage": "Producto figacitas (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pan-relleno.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/chicken-stromboli-40867486/",
+      "author": "Henny Wiyanti",
+      "license": "Pexels License",
+      "usage": "Producto pan-relleno (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pan-molde-blanco.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/sliced-bread-on-a-wooden-surface-12284683/",
+      "author": "Towfiqu barbhuiya",
+      "license": "Pexels License",
+      "usage": "Producto pan-molde-blanco (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pan-molde-integral.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/sliced-multigrain-bread-with-seeds-14547031/",
+      "author": "Towfiqu barbhuiya",
+      "license": "Pexels License",
+      "usage": "Producto pan-molde-integral (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pebetes.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/golden-brown-buns-on-a-wooden-board-28219383/",
+      "author": "Baran Robin",
+      "license": "Pexels License",
+      "usage": "Producto pebetes (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-budin-chico.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/fruit-loaf-on-a-white-plate-14979840/",
+      "author": "mohamed abdelghaffar",
+      "license": "Pexels License",
+      "usage": "Producto budin-chico (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-budin-grande.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/vanilla-pound-cake-with-glaze-30632225/",
+      "author": "Natalia Olivera",
+      "license": "Pexels License",
+      "usage": "Producto budin-grande (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pan-dulce-salado.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/rustic-olive-loaf-on-a-wooden-board-38765136/",
+      "author": "Feyza Daştan",
+      "license": "Pexels License",
+      "usage": "Producto pan-dulce-salado (foto ilustrativa)",
+      "size": "900x900"
+    }
+  ]
+}
