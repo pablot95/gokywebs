@@ -1,0 +1,50 @@
+[
+  {
+    "file": "conversacion.webp",
+    "source": "Pexels",
+    "page_url": "https://www.pexels.com/photo/8344698/",
+    "download_url": "https://images.pexels.com/photos/8344698/pexels-photo-8344698.jpeg?auto=compress&cs=tinysrgb&w=1920&q=85&fm=webp",
+    "author": "Henri Mathieu-Saint-Laurent",
+    "license": "https://www.pexels.com/license/",
+    "dimensions": [
+      1920,
+      1280
+    ],
+    "reviewed": "2026-12-11: abierta individualmente, sin marcas ajenas ni texto incrustado visible; fotografía ilustrativa, no identifica a Eneven ni a alumnos reales."
+  },
+  {
+    "file": "encuentro.webp",
+    "source": "Pexels",
+    "page_url": "https://www.pexels.com/photo/5722870/",
+    "download_url": "https://images.pexels.com/photos/5722870/pexels-photo-5722870.jpeg?auto=compress&cs=tinysrgb&w=1920&q=85&fm=webp",
+    "author": "Anete Lusina",
+    "license": "https://www.pexels.com/license/",
+    "dimensions": [
+      1920,
+      2876
+    ],
+    "reviewed": "2026-12-11: abierta individualmente, sin marcas ajenas ni texto incrustado visible; fotografía ilustrativa, no identifica a Eneven ni a alumnos reales."
+  },
+  {
+    "file": "aprendizaje.webp",
+    "source": "Pexels",
+    "page_url": "https://www.pexels.com/photo/5756656/",
+    "download_url": "https://images.pexels.com/photos/5756656/pexels-photo-5756656.jpeg?auto=compress&cs=tinysrgb&w=1920&q=85&fm=webp",
+    "author": "RDNE Stock project",
+    "license": "https://www.pexels.com/license/",
+    "dimensions": [
+      1920,
+      1280
+    ],
+    "reviewed": "2026-12-11: abierta individualmente, sin marcas ajenas ni texto incrustado visible; fotografía ilustrativa, no identifica a Eneven ni a alumnos reales."
+  },
+  {
+    "file": "og.webp",
+    "derived_from": "conversacion.webp",
+    "dimensions": [
+      1200,
+      630
+    ],
+    "use": "Open Graph"
+  }
+]
