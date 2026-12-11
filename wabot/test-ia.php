@@ -576,6 +576,7 @@ caso('"Hola !! Bien vos ?" se contesta antes de seguir',
 caso('con un nombre de perfil sin confirmar no lo usa', wabot_saludo_eco('hola', ['nombre' => 'negro brian']) === 'Hola!');
 caso('sin nombre saluda igual', wabot_saludo_eco('buenas noches', []) === 'Hola, buenas noches!');
 caso('si no saluda, no se agrega nada', wabot_saludo_eco('Vendo ropa', ['nombre' => 'Marta']) === '');
+caso('si el modelo ya dijo «Buenos días!», no se antepone «Hola, buen día!» (Vane, 11-dic 08:04)', (function () { $c = []; $s = wabot_saludo_devolver('Buenos días ! Tengo un centro de estética', ['Buenos días! Podemos armarte una web'], $c); return $s[0] === 'Buenos días! Podemos armarte una web'; })());
 caso('la pregunta de los cursos también arranca con "Te consulto,"',
     strpos((string)file_get_contents(__DIR__ . '/ia.php'), "'De qué son tus cursos, y los das online o presenciales?'") === false);
 

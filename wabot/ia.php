@@ -1000,7 +1000,7 @@ function wabot_saludo_devolver($texto, $salida, &$conv) {
      * "Bien, gracias Tomás!"), no se le antepone otro: salía "Muy bien, gracias.
      * Bien, gracias!" y el revisor lo frenaba por repetido, con una llamada de
      * corrección cada vez (26-oct: 8 de las 13 correcciones del día). */
-    if (preg_match('/^\s*[¡!]?\s*(hola|buen d[ií]a|buenas|muy bien|todo bien|bien[,!]|bien gracias|genial|excelente|joya|barbaro|bárbaro|todo (tranqui|en orden|ok|joya))\b/iu', $primero)) return $salida;
+    if (preg_match('/^\s*[¡!]?\s*(hola|buen d[ií]a|buenos d[ií]as|buenas|muy bien|todo bien|bien[,!]|bien gracias|genial|excelente|joya|barbaro|bárbaro|todo (tranqui|en orden|ok|joya))\b/iu', $primero)) return $salida;
     $salida[0] = $eco . ' ' . ltrim($primero);
     return $salida;
 }
