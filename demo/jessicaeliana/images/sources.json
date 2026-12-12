@@ -1,0 +1,275 @@
+{
+  "nota": "images/ llegó vacía (sin zip de ChatGPT ni fotos de la clienta). Todas son fotos ilustrativas de Pexels (licencia Pexels), elegidas sin marcas ni texto: no muestran productos de Jessica Eliana ni envases Nu Skin; conviene reemplazarlas por fotos propias o las oficiales de cada producto.",
+  "imagenes": [
+    {
+      "file": "portada-mano.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/person-holding-white-plastic-container-6476115/",
+      "author": "Hanna Pad",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 1 (mano con un envase blanco sobre rosa)",
+      "size": "1200x1500"
+    },
+    {
+      "file": "portada-rosa.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cosmetic-products-on-a-pink-background-27544682/",
+      "author": "Deepa Nishad",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 2 panorámica (envases blancos sobre fondo rosa)",
+      "size": "2400x1350"
+    },
+    {
+      "file": "portada-rosa-movil.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cosmetic-products-on-a-pink-background-27544682/",
+      "author": "Deepa Nishad",
+      "license": "Pexels License",
+      "usage": "Portada Modelo 2 en celular (recorte vertical de la misma foto)",
+      "size": "900x1125"
+    },
+    {
+      "file": "cat-rostro.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/woman-using-cream-9774854/",
+      "author": "SHVETS production",
+      "license": "Pexels License",
+      "usage": "Categoría Rostro",
+      "size": "960x1200"
+    },
+    {
+      "file": "cat-cuerpo.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-lotion-beside-a-woman-in-a-bikini-8070273/",
+      "author": "Ksenia Chernaya",
+      "license": "Pexels License",
+      "usage": "Categoría Cuerpo y cuidado diario",
+      "size": "960x1200"
+    },
+    {
+      "file": "cat-bienestar.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/pink-and-white-capsules-spilled-from-bottle-31406911/",
+      "author": "Deise Elen",
+      "license": "Pexels License",
+      "usage": "Categoría Bienestar",
+      "size": "960x1200"
+    },
+    {
+      "file": "cat-kits.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/presents-wrapped-in-glitter-paper-5725887/",
+      "author": "kaboompics",
+      "license": "Pexels License",
+      "usage": "Categoría Kits y regalos",
+      "size": "960x1200"
+    },
+    {
+      "file": "asesora.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-woman-holding-a-cup-of-coffee-while-using-her-smartphone-7680203/",
+      "author": "kaboompics",
+      "license": "Pexels License",
+      "usage": "Bloque de asesoría (emprendedora con celular; foto ilustrativa, no es Jessica)",
+      "size": "1000x1250"
+    },
+    {
+      "file": "pedido.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-person-packing-an-order-into-a-cardboard-box-7857523/",
+      "author": "Kampus Production",
+      "license": "Pexels License",
+      "usage": "Cómo comprar (pedido que se prepara en su caja)",
+      "size": "1200x900"
+    },
+    {
+      "file": "p-leche-limpiadora.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-tube-of-cosmetic-cream-on-a-pink-background-27544683/",
+      "author": "Deepa Nishad",
+      "license": "Pexels License",
+      "usage": "Producto leche-limpiadora (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-gel-limpiador.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-white-tube-of-cream-and-a-green-plant-on-a-pink-background-27544691/",
+      "author": "Deepa Nishad",
+      "license": "Pexels License",
+      "usage": "Producto gel-limpiador (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-tonico-equilibrante.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-woman-cleaning-her-face-with-cotton-pads-9775108/",
+      "author": "SHVETS production",
+      "license": "Pexels License",
+      "usage": "Producto tonico-equilibrante (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-serum-hidratante.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/person-holding-clear-glass-dropper-bottle-4735937/",
+      "author": "kaboompics",
+      "license": "Pexels License",
+      "usage": "Producto serum-hidratante (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-serum-iluminador.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-cosmetic-product-8903263/",
+      "author": "RDNE Stock project",
+      "license": "Pexels License",
+      "usage": "Producto serum-iluminador (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-serum-renovador.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/white-and-brown-bottles-on-pink-textile-8101149/",
+      "author": "Polina ⠀",
+      "license": "Pexels License",
+      "usage": "Producto serum-renovador (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-crema-dia.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/woman-putting-her-fingers-into-a-jar-with-a-skincare-product-7321497/",
+      "author": "kaboompics",
+      "license": "Pexels License",
+      "usage": "Producto crema-dia (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-crema-noche.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/crop-person-with-smear-of-face-cream-5217926/",
+      "author": "Anna Shvets",
+      "license": "Pexels License",
+      "usage": "Producto crema-noche (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-gel-hidratante.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/cream-on-marble-and-in-glass-jar-4857800/",
+      "author": "Vie Studio",
+      "license": "Pexels License",
+      "usage": "Producto gel-hidratante (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-cepillo-facial.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/woman-holding-a-facial-cleanser-9775068/",
+      "author": "SHVETS production",
+      "license": "Pexels License",
+      "usage": "Producto cepillo-facial (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-locion-corporal.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-lotion-bottle-on-pink-surface-8533228/",
+      "author": "Hanna Pad",
+      "license": "Pexels License",
+      "usage": "Producto locion-corporal (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-gel-ducha.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/white-and-black-pump-bottle-8054407/",
+      "author": "Ksenia Chernaya",
+      "license": "Pexels License",
+      "usage": "Producto gel-ducha (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-shampoo-acondicionador.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/white-dispenser-pumps-and-brown-sponge-8015784/",
+      "author": "Cup of  Couple",
+      "license": "Pexels License",
+      "usage": "Producto shampoo-acondicionador (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-crema-manos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/bathroom-accessories-with-sponge-8015811/",
+      "author": "Cup of  Couple",
+      "license": "Pexels License",
+      "usage": "Producto crema-manos (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-exfoliante-corporal.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-a-cosmetic-product-7795653/",
+      "author": "Alesia  Kozik",
+      "license": "Pexels License",
+      "usage": "Producto exfoliante-corporal (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-pasta-dental.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/white-toothpaste-tube-and-bamboo-toothbrush-on-wooden-surface-4465126/",
+      "author": "kaboompics",
+      "license": "Pexels License",
+      "usage": "Producto pasta-dental (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-multivitaminico.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/medicines-on-the-white-surface-13779102/",
+      "author": "Supplements On Demand",
+      "license": "Pexels License",
+      "usage": "Producto multivitaminico (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-gomitas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/a-gummies-supplement-in-plastic-bottle-14433549/",
+      "author": "Supplements On Demand",
+      "license": "Pexels License",
+      "usage": "Producto gomitas (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-batido-proteico.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/strawberry-shake-103566/",
+      "author": "AS Photography",
+      "license": "Pexels License",
+      "usage": "Producto batido-proteico (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-kit-rutina.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/blank-white-perfume-bottles-8167186/",
+      "author": "Daria Liudnaya",
+      "license": "Pexels License",
+      "usage": "Producto kit-rutina (foto ilustrativa)",
+      "size": "900x900"
+    },
+    {
+      "file": "p-caja-regalo.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/envelope-with-bow-on-pink-studio-background-5713550/",
+      "author": "kaboompics",
+      "license": "Pexels License",
+      "usage": "Producto caja-regalo (foto ilustrativa)",
+      "size": "900x900"
+    }
+  ]
+}
