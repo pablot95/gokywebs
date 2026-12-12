@@ -15,7 +15,8 @@ require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/textos.php';
 require_once __DIR__ . '/plantillas-cobro-datos.php';   // cobro_datos_meta: el mismo pedido a la Graph API
 
-const CAMBIOS_MES_CLAVE = 'aviso_cambios_mes';
+// Con `navidad` al final (`crear navidad`, `estado navidad`; 12-dic): la de diciembre con el diseño navideño.
+define('CAMBIOS_MES_CLAVE', ($cambiosCli && ($argv[2] ?? '') === 'navidad') ? 'aviso_cambios_navidad' : 'aviso_cambios_mes');
 const CAMBIOS_MES_EJEMPLOS = ['nombre' => 'Juan', 'negocio' => 'Panadería Sol'];
 
 /** El cuerpo como lo pide Meta: {campo} → {{n}}, con los ejemplos. */

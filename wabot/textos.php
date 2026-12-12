@@ -983,6 +983,18 @@ Cualquier cosa, escribinos por acá. Gracias!",
             'params' => ['nombre', 'negocio'],
             'texto' => "Hola {nombre}, este mes todavía no pediste ningún cambio en la web de {negocio}. Tu plan incluye uno por mes: textos, fotos, precios, horarios, lo que necesites. Si querés hacer alguna modificación, escribime por acá y lo vemos, saludos!",
         ],
+        // 12-dic (Pablo: «que también diga si quieren poner algún diseño navideño»): la misma con la oferta del
+        // diseño navideño. La usa wabot_webs_cambios_correr del 1 al WABOT_WEBS_CAMBIOS_NAVIDAD_HASTA de diciembre
+        // si está activa; si no, sale la de siempre. Se crea con `php wabot/plantillas-cambios-mes.php crear navidad`.
+        'aviso_cambios_navidad' => [
+            'nombre' => 'aviso_cambios_navidad',
+            'idioma' => 'es_AR',
+            'categoria' => 'UTILITY',
+            'activa' => false,
+            'automatico' => true,
+            'params' => ['nombre', 'negocio'],
+            'texto' => "Hola {nombre}, este mes todavía no pediste ningún cambio en la web de {negocio}. Tu plan incluye uno por mes: textos, fotos, precios, horarios, lo que necesites. Y si querés, para estas fiestas le podemos poner un diseño navideño 🎄. Si querés hacer alguna modificación, escribime por acá y lo vemos, saludos!",
+        ],
         // Utilidad (29-oct): cuando una web que estuvo caída vuelve a responder (webs.php).
         'web_caida_resuelta' => [
             'nombre' => 'web_caida_resuelta',

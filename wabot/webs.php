@@ -71,6 +71,8 @@ const WABOT_WEBS_AVISO_CAIDA_CLIENTE = false;
 // mensual (el mismo ciclo de «Cambio del mes» del admin), si el cambio incluido sigue sin usarse, sale
 // `aviso_cambios_mes`. Con 20 todavía le quedan unos 10 días para pedirlo. Una vez por ciclo y por cliente.
 const WABOT_WEBS_CAMBIOS_DIAS = 20;
+// 12-dic: del 1 a este día de diciembre el aviso sale con la oferta del diseño navideño (`aviso_cambios_navidad`), si está activa.
+const WABOT_WEBS_CAMBIOS_NAVIDAD_HASTA = 22;
 // «Ya tuvo su cambio» lo da la casilla «Cambio del mes» del admin o, desde el mismo 10-dic (Pablo: «yo no
 // marco esas casillas, marcalas vos con cada cambio que hacemos»), una marca de webs-cambios.php, que
 // Claude anota por SSH con cada cambio que le hace a la web de un cliente.
@@ -737,6 +739,10 @@ function wabot_webs_cambios_correr($cfg, $ahora, array $estado, $enviar = null, 
 
     $hoy = wabot_webs_dia($ahora);
     $hoyTs = strtotime($hoy . ' 00:00:00 UTC');
+    // Del 1 al 22 de diciembre, con la oferta del diseño navideño si esa plantilla está activa (12-dic).
+    $plantilla = 'aviso_cambios_mes';
+    if (substr($hoy, 5, 2) === '12' && (int)substr($hoy, 8, 2) <= WABOT_WEBS_CAMBIOS_NAVIDAD_HASTA
+        && wabot_plantilla_config('aviso_cambios_navidad', $cfg) !== null) $plantilla = 'aviso_cambios_navidad';
     $fallas = [];
     foreach ($estado['lista'] as $f) {
         if ($f['plan'] === 'anual' || $f['ciclo'] === '' || $f['ciclo_fin'] === '') continue;
@@ -750,11 +756,11 @@ function wabot_webs_cambios_correr($cfg, $ahora, array $estado, $enviar = null, 
             'nombre'  => wabot_webs_nombre($f),
             'negocio' => $f['negocio'] !== '' ? $f['negocio'] : 'tu negocio',
         ];
-        $r = wabot_webs_enviar($f, 'aviso_cambios_mes', $valores, $cfg, $enviar);
+        $r = wabot_webs_enviar($f, $plantilla, $valores, $cfg, $enviar);
         if ($r === 'ocupado') continue;   // otro proceso tiene el chat: la próxima pasada
         $estado['cambios'][$f['id']] = ['ciclo' => $f['ciclo'], 'ts' => $ahora, 'ok' => $r === 'ok', 'resultado' => $r];
         $res['detalle'][] = ['id' => $f['id'], 'resultado' => $r];
-        wabot_log('web_cambios_aviso', ['id' => $f['id'], 'resultado' => $r, 'ciclo' => $f['ciclo']]);
+        wabot_log('web_cambios_aviso', ['id' => $f['id'], 'resultado' => $r, 'ciclo' => $f['ciclo'], 'plantilla' => $plantilla]);
         if ($r === 'ok') {
             $res['enviados']++;
         } else {
