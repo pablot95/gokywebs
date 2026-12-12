@@ -4958,6 +4958,7 @@ function wabot_escribiendo($conv, $msgId) {
 }
 
 function wabot_ig_send_text($igsid, $texto) {
+    $texto = wabot_texto_sin_invisibles($texto);
     /* Instagram rechaza los textos de más de 1000 bytes (28-sep): el precio,
      * que en Instagram va escrito porque la imagen sale solo por WhatsApp,
      * mide ~1090 y no llegaba nunca; el cliente recibía la oferta del diseño
@@ -5138,8 +5139,22 @@ function wabot_envio_resultado($canal, $ok, $http = 0, $res = '') {
     return $aviso;
 }
 
+/**
+ * Saca los caracteres invisibles o rotos que se pegan al copiar un texto (12-dic, Amarte: el link
+ * de /sitioweb le llegó con U+2060 y U+FFFD pegados detrás de «https://gokywebs.com/sitioweb»).
+ * El U+200D (une emojis compuestos) queda. También pasa la negrita de Markdown a la de WhatsApp: la
+ * sugerencia del panel del 11-dic a Roller Aura salió con «**$30.000 por mes:**», que en WhatsApp
+ * se ve con los asteriscos.
+ */
+function wabot_texto_sin_invisibles($texto) {
+    $texto = (string)$texto;
+    if ($texto === '') return $texto;
+    $texto = preg_replace('/[\x{2060}\x{200B}\x{FEFF}\x{FFFD}]/u', '', $texto) ?? $texto;
+    return preg_replace('/\*\*(\S(?:[^*\n]*?\S)?)\*\*/u', '*$1*', $texto) ?? $texto;
+}
+
 function wabot_wa_send_text($tel, $texto) {
-    $texto = wabot_links_https($texto);
+    $texto = wabot_links_https(wabot_texto_sin_invisibles($texto));
     if (!empty($GLOBALS['WABOT_TEST_SIN_RED'])) { $GLOBALS['WABOT_TEST_ENVIADOS'][] = [$tel, $texto]; return true; }
     if (WABOT_META_TOKEN === 'COMPLETAR' || WABOT_PHONE_NUMBER_ID === 'COMPLETAR') {
         wabot_log('error', ['donde' => 'wa_send', 'msg' => 'config sin completar']);

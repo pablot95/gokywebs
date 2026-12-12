@@ -382,7 +382,10 @@ function wabot_textos_default() {
         /* 2-dic: la florería de Lolo (5491149480527) mandó 7 preguntas al aceptar la demo y el bot la
          * pasó a Pablo porque la renovación del pago único y la fecha de entrega no tenían respuesta
          * aprobada. Las que faltaban, con lo que le contestó Pablo, tal cual. */
-        'renovacion_pago_unico' => 'El pago único incluye el primer año de hosting y dominio. Después hay que renovarlos: el hosting es el alojamiento de la web y el dominio, su dirección. El importe depende del proveedor y de los valores vigentes al renovar; hoy ronda los $70.000.',
+        /* 12-dic: con lo que le contestó Pablo a Eneven Grey (11-dic, «A qué se refieren con "después se
+         * renuevan"»), con sus palabras y corto (260 como mucho, regla del 2-oct): para qué son los
+         * {precio_unico}, qué es cada servicio y cuánto sale renovarlos. */
+        'renovacion_pago_unico' => 'Los {precio_unico} del pago único son por crear la web y entregártela. Incluye el primer año de hosting (donde se guarda la web) y dominio (su dirección, como tunombre.com.ar). Después se renuevan para mantenerla online: hoy unos $70.000 por año entre los dos.',
         'zonas_envio' => 'Sí, podemos configurar zonas de envío con sus respectivos costos.',
         'pedidos_aviso' => 'Los pedidos quedan registrados en tu panel y te llegan por mail.',
         /* 10-dic (Pablo): «lo de sin permanencia es que pueden cancelar cuando quieren, luego de 18 meses
@@ -505,16 +508,27 @@ function wabot_textos_default() {
          * aparte por crearla, el primer pago arranca el desarrollo, qué incluye cada modalidad). */
         'planes_orden' => 'mensual',
         'planes_mensual' => [
+            /* 12-dic (Pablo: «lo que más me preocupa es que la gente no entiende los precios»): el último
+             * párrafo decía «o con un pago único de $240.000, que incluye el primer año de hosting y dominio
+             * (después se renuevan y el mantenimiento es opcional)». Lo leían como un pago por la página más
+             * el mensual («Entonces sería 240.000 por la página?», «hay un precio de 15 mil y otro de 30 mil»),
+             * o como lo mismo que el anual («330.000 es el mismo servicio que pagar 190.000»), y preguntaban
+             * qué se renueva. Ahora las otras dos van como opciones en lugar de esa, que no se suman, y el
+             * pago único dice qué se renueva y cuánto, con lo que contestó Pablo a mano (11-dic). */
             'mensual' => "Tu {web} sale {mensual} por mes, sin permanencia mínima.
 
 Incluye {incluye}. No hay un cargo aparte por crearla: con el primer pago arrancamos con la personalización y el desarrollo completo.
 
-Si preferís, también podés pagarla {anual} por año, con lo mismo incluido, o con un pago único de {unico}, que incluye el primer año de hosting y dominio (después se renuevan y el mantenimiento es opcional).",
+En lugar del mensual también podés elegir una de estas opciones (no se suman):
+• Plan anual: {anual} por año, con lo mismo incluido
+• Pago único: {unico} una sola vez y la web queda tuya. Incluye el primer año de hosting y dominio; después se renuevan, hoy unos $70.000 por año entre los dos, y el mantenimiento con nosotros es opcional",
             'anual' => "Tu {web} con el plan anual sale {anual} por año.
 
 Incluye {incluye}. Con el primer pago arrancamos con la personalización y el desarrollo completo.
 
-También podés pagar {mensual} por mes y sin permanencia mínima, o con un pago único de {unico}, que incluye el primer año de hosting y dominio (después se renuevan y el mantenimiento es opcional).",
+En lugar del anual también podés elegir una de estas opciones (no se suman):
+• Plan mensual: {mensual} por mes, sin permanencia mínima, con lo mismo incluido
+• Pago único: {unico} una sola vez y la web queda tuya. Incluye el primer año de hosting y dominio; después se renuevan, hoy unos $70.000 por año entre los dos, y el mantenimiento con nosotros es opcional",
             'incluye_informativa' => 'desarrollo completo, adaptada para celulares, preparada para Google, hosting, dominio, mantenimiento, soporte y un cambio por mes',
             'incluye_panel' => 'desarrollo completo, panel para autogestionar contenido, hosting, dominio, mantenimiento, soporte y un cambio por mes',
         ],
@@ -1192,9 +1206,23 @@ Cualquier cosa, escribinos por acá. Gracias!",
                     'pago' => 'Hay 2 modalidades: pago único de {precio_unico}, que arranca con una seña y el resto va al entregar, o suscripción de {mensualidad} por mes, por Mercado Pago y sin permanencia, o de {precio} por año.',
                     'pago_generico' => 'Hay 2 modalidades: pago único o suscripción, mensual o anual. El valor depende del tipo de web: contame a qué te dedicás y te lo paso.',
                     'pago_sin_precio' => 'Hay 2 modalidades: pago único, con el primer año de hosting y dominio incluido, o suscripción mensual o anual, que incluye hosting, dominio, mantenimiento y soporte.',
-                    'mantenimiento' => 'El mantenimiento es lo que mantiene la web funcionando: actualizaciones, seguridad, arreglos, soporte y un cambio por mes. Va incluido en la suscripción, mensual o anual; con el pago único es opcional, por {mantenimiento_mes}.',
-                    'plan_es_servicio' => 'Entonces te conviene el pago único{precio_web_propia}: pagás la web una sola vez. Incluye el primer año de hosting y dominio; el mantenimiento es aparte y opcional.',
-                    'un_solo_pago' => 'Sí: con el pago único{precio_web_propia}, pagás la web una sola vez. Incluye el primer año de hosting y dominio; después se renuevan, y el mantenimiento es aparte y opcional.',
+                    /* 12-dic: decía «con el pago único es opcional, por $15.000 por mes» y salía también al que
+                     * estaba con el mensual: «Hay un precio que es 15mil mensuales y otro 30mil me explicas
+                     * esto?» (Roller Aura), y Jose Gómez creyó que eran $15.000 más. Ahora sin el monto (como lo
+                     * contestó Pablo a Gabii el 10-dic): el del pago único sale con mantenimiento_pago_unico. */
+                    'mantenimiento' => 'El mantenimiento mantiene la web funcionando: actualizaciones, seguridad, arreglos, soporte y un cambio por mes. En el plan mensual y en el anual ya está incluido, aunque ese mes no nos pidas cambios: no se paga aparte. Solo con el pago único es opcional.',
+                    'plan_es_servicio' => 'Entonces te conviene el pago único{precio_web_propia}: pagás la web una sola vez. Incluye el primer año de hosting y dominio; después se renuevan, hoy unos $70.000 por año entre los dos, y el mantenimiento con nosotros es opcional.',
+                    /* 12-dic: arrancaba con «Sí:» y confirmaba lo que el cliente había entendido mal («Entonces
+                     * sería 240.000 por la página?», «330.000 es el mismo servicio que pagar 190.000»). */
+                    'un_solo_pago' => 'Con el pago único{precio_web_propia}, pagás la web una sola vez, en lugar del mensual o el anual: no se suman. Incluye el primer año de hosting y dominio; después se renuevan, hoy unos $70.000 por año entre los dos, y el mantenimiento con nosotros es opcional.',
+                    // 12-dic: decía «Las dos incluyen el mantenimiento», que con el pago único no es así.
+                    'alternativas' => 'Son alternativas, elegís una sola: no se suman. El mensual y el anual ya incluyen el mantenimiento; con el pago único es opcional.',
+                    /* 12-dic: Jose Gómez, con el precio y la demo ya dados: «cuanto de dinero es el pago inicial y
+                     * luego mensualmente? no entiendo de esto». Lo que le contestó Pablo, tal cual. */
+                    'primer_pago' => 'Si elegís el plan mensual, pagás {mensualidad} para empezar y después {mensualidad} una vez por mes, no hay otro pago inicial ni un cargo aparte por crear la web.',
+                    /* 12-dic: «ahora entendí, 330.000 es el mismo servicio que pagar 190.000» (Orlando) recibió
+                     * «Sí: con el pago único…». La diferencia, con lo que Pablo le contestó a Jose Gómez (11-dic). */
+                    'diferencia_unico_suscripcion' => 'No es lo mismo. Con el pago único{precio_web_propia}, comprás la web y queda tuya; hosting y dominio se renuevan al año (hoy unos $70.000). Con la suscripción, {mensualidad} por mes o {precio} por año, no pagás la web aparte y ya incluye hosting, dominio y mantenimiento.',
                     'recomendar_plan' => 'Si querés arrancar con poca inversión, la suscripción mensual; si preferís pagar una vez por año, la anual, que sale menos que doce meses; y si querés pagar la web una sola vez, el pago único.',
                     // 11-dic (Pablo): el mensual también por transferencia si la pide; solo se sacó del enlace de pago.
                     'medios_pago' => 'El pago único y el anual los podés pagar por transferencia, con tarjeta o por Mercado Pago. El mensual es una suscripción de Mercado Pago, con cualquier tarjeta, o por transferencia.',

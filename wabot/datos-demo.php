@@ -83,8 +83,32 @@ function wabot_datos_demo_sabido($conv) {
     $f = function_exists('wabot_ficha') ? wabot_ficha($conv) : [];
     $descripcion = trim((string)($conv['descripcion'] ?? ''));
     $rubro = ($descripcion !== '' && !(function_exists('wabot_descripcion_generica') && wabot_descripcion_generica($descripcion)))
-        || trim((string)($f['que_vende'] ?? '')) !== '' || trim((string)($f['rubro'] ?? '')) !== '';
+        || trim((string)($f['que_vende'] ?? '')) !== '' || trim((string)($f['rubro'] ?? '')) !== ''
+        || wabot_datos_demo_respuesta_rubro($conv) !== '';
     return ['nombre' => $nombre !== '', 'rubro' => $rubro, 'instagram' => wabot_datos_demo_instagram_charla($conv) !== ''];
+}
+
+/**
+ * Lo que contestó el cliente a «a qué te dedicás» (la bienvenida o la pregunta del precio), si dice
+ * algo concreto. 12-dic (Ale, 5493548507641): contestó «Tengo un bar conedor», la ficha del precio
+ * quedó sin rubro y el pedido de datos y su recordatorio le preguntaron «qué ofrecés». Solo esa
+ * respuesta: un «Ok, ahí te paso» suelto de más adelante no es un rubro.
+ */
+function wabot_datos_demo_respuesta_rubro($conv) {
+    if (!function_exists('wabot_descripcion_desde_contexto')) return '';
+    $preguntamos = false;
+    foreach ((array)($conv['transcript'] ?? []) as $fila) {
+        $q = (string)($fila['q'] ?? '');
+        $t = trim((string)($fila['t'] ?? ''));
+        if ($q === 'bot' || $q === 'humano') {
+            $preguntamos = (bool)preg_match('/\b(a que te dedicas|que vendes|para que necesitarias una web)\b/u', wabot_datos_demo_norm($t));
+            continue;
+        }
+        if ($q !== 'cliente' || !$preguntamos) continue;
+        $desc = wabot_descripcion_desde_contexto(['transcript' => [$fila]]);
+        if ($desc !== '') return $desc;
+    }
+    return '';
 }
 
 /**
@@ -241,6 +265,7 @@ function wabot_datos_demo_instrucciones() {
         . "- resumen: lo que ofrece con sus palabras; podés juntar varios mensajes en un párrafo. Sin colores, Instagram, referencia ni pedidos de funciones: esos van en su campo.\n"
         . "- Si dice que los colores los elijamos nosotros o que no tiene, colores vacío. Si dice que no tiene Instagram o referencia, vacío.\n"
         . "- LO QUE SE VE EN SUS FOTOS lo describimos nosotros: tomá de ahí el nombre del negocio solo si se lee en SU logo, flyer o cartel, y qué ofrece si está escrito en una imagen suya con sus servicios o productos. Una captura de otra web o de otra cuenta es una referencia, no su nombre. Si su logo o flyer trae el nombre o los servicios, es_datos es true.\n"
+        . "- Si cambia de negocio a mitad (\"mejor hacé la de este otro que ya está funcionando\"), todos los campos son del último: no mezcles el nombre de uno con el Instagram o el rubro del otro. Si del último solo pasó el Instagram, el nombre puede salir de ese usuario (\"@reinonatural21\" → \"Reino Natural\").\n"
         . "- pide_ejemplo: true si pide que la demo se arme con contenido de ejemplo o inventado en vez de sus datos.\n"
         . "- Si nos deja elegir a nosotros (\"elijan ustedes\", \"como quieran\") o nos manda a su Instagram o su web (\"en el ig está todo\"), es_datos es true; si el Instagram ya lo pasó en la charla, va en instagram.";
 }
@@ -463,6 +488,37 @@ function wabot_datos_demo_instagram_usuario($texto) {
     return preg_match('/^[A-Za-z0-9._]{1,30}$/', $t) && !in_array(strtolower($t), ['p', 'reel', 'reels', 'stories', 'explore', 'no', 'no tengo'], true) ? $t : '';
 }
 
+/**
+ * El nombre que escribió junto a su Instagram, cuando el extractor no lo tomó. 12-dic (El Taller de
+ * Hernán, 5491140412639): a «Nombre de tu negocio o marca» contestó «El taller de Hernán pizzas
+ * listas\n@eltallerdehernan» y la ficha quedó «Negocio: (no lo dijo)». Solo si las primeras palabras
+ * de una línea suya forman exactamente su usuario de Instagram: el nombre son esas palabras, como las
+ * escribió. Si no calza justo, '' (no se adivina).
+ */
+function wabot_datos_demo_nombre_por_instagram($texto, $usuario = '') {
+    $plano = function ($s) { return preg_replace('/[^a-z0-9]+/', '', str_replace(' ', '', wabot_datos_demo_norm((string)$s))); };
+    $usuarios = [];
+    $u = wabot_datos_demo_instagram_usuario((string)$usuario);
+    if ($u !== '') $usuarios[] = $plano($u);
+    if (preg_match_all('~(?:instagram\.com/|(?<![\w.])@)([A-Za-z0-9._]{3,30})~i', (string)$texto, $m)) {
+        foreach ($m[1] as $h) $usuarios[] = $plano($h);
+    }
+    $usuarios = array_values(array_unique(array_filter($usuarios, function ($h) { return strlen($h) >= 4; })));
+    if (!$usuarios) return '';
+    foreach (preg_split('/\R/u', (string)$texto) as $linea) {
+        $linea = trim($linea);
+        if ($linea === '' || strpos($linea, '?') !== false || preg_match('~@|instagram\.com|https?://~i', $linea)) continue;
+        $palabras = preg_split('/\s+/u', $linea);
+        $acum = '';
+        foreach ($palabras as $i => $p) {
+            $acum .= $plano($p);
+            if ($i >= 6) break;
+            if (in_array($acum, $usuarios, true)) return trim(implode(' ', array_slice($palabras, 0, $i + 1)), " \t,.;:-");
+        }
+    }
+    return '';
+}
+
 /** Lo que falta para arrancar: el nombre y qué ofrece (lo mismo que exigía el formulario). */
 function wabot_datos_demo_faltan($conv, array $d) {
     // Leído por reglas (sin IA) el texto entero ya quedó como resumen: pedirle «el nombre» que acaba de escribir sería absurdo; lo ve Pablo en la ficha.
@@ -484,13 +540,16 @@ function wabot_datos_demo_faltan($conv, array $d) {
 function wabot_datos_demo_completar(&$conv, array $d, $cfg, $ahora = null) {
     $ahora = $ahora ?? time();
     $negocio = $d['nombre_negocio'] !== '' && function_exists('wabot_nombre_negocio_limpiar') ? wabot_nombre_negocio_limpiar($d['nombre_negocio']) : $d['nombre_negocio'];
+    if ($negocio === '' && trim((string)($conv['nombre_negocio'] ?? '')) === '') {
+        $negocio = wabot_datos_demo_nombre_por_instagram(wabot_datos_demo_texto_cliente($conv), (string)$d['instagram'] ?: wabot_datos_demo_instagram_charla($conv));
+    }
     if ($negocio !== '') $conv['nombre_negocio'] = $negocio;
     if ($d['resumen'] !== '') {
         $conv['descripcion'] = $d['resumen'];
     } elseif (trim((string)($conv['descripcion'] ?? '')) === '') {
         // No contó qué ofrece en estos mensajes, pero la charla ya lo sabe (la ficha del precio).
         $f = function_exists('wabot_ficha') ? wabot_ficha($conv) : [];
-        $desde = trim((string)($f['que_vende'] ?? '')) ?: trim((string)($f['rubro'] ?? ''));
+        $desde = trim((string)($f['que_vende'] ?? '')) ?: trim((string)($f['rubro'] ?? '')) ?: wabot_datos_demo_respuesta_rubro($conv);
         if ($desde !== '') $conv['descripcion'] = $desde;
     }
     $ig = wabot_datos_demo_instagram_usuario($d['instagram']);
@@ -827,6 +886,10 @@ function wabot_datos_demo_espera_vencida($conv, $cfg, $ahora) {
 function wabot_datos_demo_resolver(array $d, &$conv, $cfg, $ahora = null) {
     unset($conv['datos_demo_espera_ts'], $conv['datos_demo_leido_filas'], $conv['datos_demo_espera_hasta_ts']);
     wabot_datos_demo_espera_quitar(wabot_conversation_key($conv));
+    // El nombre escrito junto a su Instagram que el extractor no tomó (12-dic): no se le vuelve a pedir.
+    if ($d['nombre_negocio'] === '' && trim((string)($conv['nombre_negocio'] ?? '')) === '') {
+        $d['nombre_negocio'] = wabot_datos_demo_nombre_por_instagram(wabot_datos_demo_texto_cliente($conv), (string)$d['instagram'] ?: wabot_datos_demo_instagram_charla($conv));
+    }
 
     $faltan = wabot_datos_demo_faltan($conv, $d);
     if ($faltan) {

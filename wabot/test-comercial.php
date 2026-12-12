@@ -2019,8 +2019,67 @@ caso('11-dic: si además pregunta por el pago único, van las dos', mb_strpos(im
 // 11-dic, charla 9: la academia de artes marciales que quería «subir el ranking de los chicos» iba a Pablo como función no aprobada
 // (en las dos corridas reales): es contenido que carga él desde el panel. La anécdota del pastor se acortó para no agrandar el prompt.
 caso('11-dic: rankings o resultados que carga él van con el plan con panel, no a Pablo', mb_stripos(wabot_comercial_instrucciones_comportamiento(), 'rankings o resultados que carga él') !== false
-    && mb_strlen(wabot_comercial_instrucciones($cfg)) <= 61232, (string)mb_strlen(wabot_comercial_instrucciones($cfg)));
+    && mb_strlen(wabot_comercial_instrucciones($cfg)) < 61500, (string)mb_strlen(wabot_comercial_instrucciones($cfg)));   // 12-dic: +230 por cómo contestar al que no entiende los precios (Pablo: «lo que más me preocupa es que la gente no entiende los precios»)
 $resumen11 = wabot_comercial_reglas_resumen();
 caso('11-dic: el resumen de reglas del revisor incluye la pregunta de cursos grabados o clases en vivo', mb_stripos($resumen11, 'cursos grabados') !== false && mb_stripos($resumen11, 'en vivo') !== false);
+
+echo "— 12-dic: los precios que no se entienden —\n";
+// La psicóloga de 5491123669430: a «WhatsApp o reservar desde la página?» contestó «Ambas cosas» y le llegaron los dos precios mezclados.
+foreach (['Ambas cosas' => true, 'las dos' => true, 'Ambas' => true, 'Las dos cosas' => true, 'Ambas opciones son buenas' => false,
+          'Cualquiera de las dos' => false, 'Las dos me dan igual' => false, 'Las dos están bien' => false] as $m => $esperado) {
+    caso("12-dic: ¿quiere las dos cosas (WhatsApp y reservas)? «{$m}» → " . ($esperado ? 'sí' : 'no'), wabot_comercial_quiere_las_dos_cosas($m) === $esperado);
+}
+$c = cv_masajista();
+oa([dc(['accion' => 'cotizar', 'solucion' => 'informativa', 'mensajes' => ['Perfecto, entonces'], 'ficha' => ['rubro' => 'tu actividad como masajista']])]);
+$r = turno('Ambas cosas', $c, $cfg);
+$todoR = implode("\n", $r);
+caso('12-dic: «Ambas cosas» a la pregunta de los turnos → reservas, con un solo precio (el del plan con panel) y la oferta',
+    ($c['comercial_solucion'] ?? '') === 'reservas' && empty($c['comercial_dos_planes_ts']) && strpos($todoR, '$190.000') !== false && strpos($todoR, '$140.000') === false
+    && mb_stripos((string)end($r), 'demo gratis') !== false, json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = cv_masajista();
+oa([dc(['accion' => 'cotizar', 'solucion' => 'informativa', 'mensajes' => ['Perfecto, entonces'], 'ficha' => ['rubro' => 'tu actividad como masajista']])]);
+$r = turno('Ambas opciones son buenas', $c, $cfg);
+caso('12-dic: «Ambas opciones son buenas» sigue dando los dos precios', !empty($c['comercial_dos_planes_ts']) && strpos(implode("\n", $r), '$140.000') !== false, json_encode($r, JSON_UNESCAPED_UNICODE));
+
+// Roller Aura: el mantenimiento salía antes del precio («con el pago único es opcional, por $15.000 por mes») y al otro día
+// «Hay un precio que es 15mil mensuales y otro 30mil me explicas esto?».
+$c = cv('5491100009031TEST');
+oa([dc(['accion' => 'cotizar', 'solucion' => 'tienda', 'info_claves' => ['mantenimiento'], 'mensajes' => ['Podemos armarte una tienda online de rollers'],
+        'ficha' => ['que_vende' => 'rollers']])]);
+$r = turno('Vendo rollers, cuánto sale la página?', $c, $cfg);
+caso('12-dic: el mantenimiento que el modelo suma solo no sale junto con el precio (el bloque ya lo dice)', mb_strpos(implode("\n", $r), (string)$cfg['info']['mantenimiento']) === false
+    && strpos(implode("\n", $r), '$15.000') === false, json_encode($r, JSON_UNESCAPED_UNICODE));
+
+// La oferta de la demo que no llegó a salir (5491158252813, Amarte): el cliente escribió en el medio y se descartó.
+$c = cv_cotizada('tienda');
+$c['transcript'] = array_values(array_filter($c['transcript'], fn($f) => !wabot_comercial_texto_es_oferta((string)($f['t'] ?? ''), $cfg)));
+foreach (['comercial_oferta_ts', 'comercial_reoferta_ts', 'oferta_diseno_ts', 'cta_muestra'] as $k) unset($c[$k]);
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'mensajes' => ['Sí, hacemos envíos a todo el país']])]);
+$r = turno('Hacen envíos?', $c, $cfg);
+caso('12-dic: si la oferta quedó sin salir detrás del precio, va al final del turno siguiente', count($r) === 2 && mb_stripos((string)$r[1], 'demo') !== false
+    && !empty($c['comercial_oferta_ts']), json_encode($r, JSON_UNESCAPED_UNICODE));
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'mensajes' => ['Perfecto']])]);
+$r = turno('ok', $c, $cfg);
+caso('12-dic: y no se repite', mb_stripos(implode("\n", $r), 'demo gratis') === false, json_encode($r, JSON_UNESCAPED_UNICODE));
+$c = cv_cotizada('tienda');
+$c['transcript'] = array_values(array_filter($c['transcript'], fn($f) => !wabot_comercial_texto_es_oferta((string)($f['t'] ?? ''), $cfg)));
+foreach (['comercial_oferta_ts', 'comercial_reoferta_ts', 'oferta_diseno_ts', 'cta_muestra'] as $k) unset($c[$k]);
+oa([dc(['accion' => 'responder', 'solucion' => 'tienda', 'mensajes' => ['Sí, hacemos envíos. Los productos los cargás vos o te los cargamos?']])]);
+$r = turno('Hacen envíos?', $c, $cfg);
+caso('12-dic: con otra pregunta nuestra en el turno, la oferta espera', mb_stripos(implode("\n", $r), 'demo gratis') === false, json_encode($r, JSON_UNESCAPED_UNICODE));
+
+// Los textos de la prueba a2 (todas las charlas): sin «Sí:» que confirme lo que entendió, sin el monto del mantenimiento, sin «¿».
+$a2 = (array)($cfg['ab_precios']['modelos']['a2']['info'] ?? []);
+caso('12-dic: a2 trae primer_pago, diferencia_unico_suscripcion y alternativas', !empty($a2['primer_pago']) && !empty($a2['diferencia_unico_suscripcion']) && !empty($a2['alternativas']));
+caso('12-dic: primer_pago es el texto de Pablo', str_starts_with((string)($a2['primer_pago'] ?? ''), 'Si elegís el plan mensual, pagás {mensualidad} para empezar y después {mensualidad} una vez por mes'));
+caso('12-dic: un_solo_pago no arranca con «Sí» y diferencia_unico_suscripcion arranca con «No es lo mismo»', !preg_match('/^s[ií]\b/iu', (string)($a2['un_solo_pago'] ?? ''))
+    && str_starts_with((string)($a2['diferencia_unico_suscripcion'] ?? ''), 'No es lo mismo'));
+caso('12-dic: el mantenimiento de a2 no da un monto y dice que en el mensual y el anual ya está incluido', strpos((string)($a2['mantenimiento'] ?? ''), '$') === false
+    && mb_stripos((string)($a2['mantenimiento'] ?? ''), 'ya está incluido') !== false);
+caso('12-dic: ningún texto de precios nuevo usa «¿» ni «¡»', (function () use ($a2, $cfg) {
+    foreach (['primer_pago', 'diferencia_unico_suscripcion', 'alternativas', 'un_solo_pago', 'mantenimiento', 'plan_es_servicio'] as $k) if (preg_match('/[¿¡]/u', (string)($a2[$k] ?? ''))) return false;
+    foreach ((array)($cfg['comercial']['planes_mensual'] ?? []) as $t) if (preg_match('/[¿¡]/u', (string)$t)) return false;
+    return !preg_match('/[¿¡]/u', (string)($cfg['info']['renovacion_pago_unico'] ?? ''));
+})());
 
 todo_ok();

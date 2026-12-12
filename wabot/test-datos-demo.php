@@ -1162,4 +1162,23 @@ caso('sin ficha, lo de siempre', wabot_form_entrega_frase_pendiente([], $h10('20
 
 caso('la pregunta pegada a un link sí cuenta («algo como zapas.com.ar?»)', count(wabot_datos_demo_preguntas('Quiero algo como zapas.com.ar?')) === 1 && wabot_datos_demo_preguntas('instagram.com/zapaslanus?igsh=MWx1') === []);
 
+// 12-dic (Ale, 5493548507641): a «a qué te dedicás» contestó «Tengo un bar conedor» y el pedido de datos le preguntó qué ofrecía.
+$c = cv('5491100009331TEST');
+wabot_conv_transcript($c, 'bot', 'Hola cómo estás? Para poder asesorarte mejor, contame a qué te dedicás');
+wabot_conv_transcript($c, 'cliente', 'Tengo un bar conedor');
+wabot_conv_transcript($c, 'bot', 'Para armar la demo necesito el nombre de tu negocio');
+wabot_conv_transcript($c, 'cliente', 'Ok ahí te paso');
+caso('12-dic: el rubro sale de lo que contestó a «a qué te dedicás»', mb_stripos(wabot_datos_demo_respuesta_rubro($c), 'bar') !== false, wabot_datos_demo_respuesta_rubro($c));
+$c = cv('5491100009332TEST');
+wabot_conv_transcript($c, 'bot', 'Para armar la demo necesito el nombre de tu negocio');
+wabot_conv_transcript($c, 'cliente', 'Ok ahí te paso');
+caso('12-dic: un «Ok, ahí te paso» que no contesta esa pregunta no es un rubro', wabot_datos_demo_respuesta_rubro($c) === '', wabot_datos_demo_respuesta_rubro($c));
+
+// 12-dic (El Taller de Hernán): «El taller de Hernán pizzas listas\n@eltallerdehernan» y la ficha quedó «Negocio: (no lo dijo)».
+foreach ([["El taller de Hernán pizzas listas \n@eltallerdehernan", '', 'El taller de Hernán'], ['Reino Natural - dietética', 'reino.natural', 'Reino Natural'],
+          ["Vendo pizzas\n@pizzeriajuan", '', ''], ['Amarte Estética', 'amarte.esteticapm', ''], ['Ok ahí te paso', 'eltallerdehernan', ''],
+          ["Cómo se llama el negocio? El taller\n@eltaller", '', '']] as [$t, $u, $esperado]) {
+    caso("12-dic: nombre por su Instagram «" . str_replace("\n", ' / ', $t) . "» → «{$esperado}»", wabot_datos_demo_nombre_por_instagram($t, $u) === $esperado, wabot_datos_demo_nombre_por_instagram($t, $u));
+}
+
 todo_ok();

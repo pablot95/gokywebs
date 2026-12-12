@@ -1645,8 +1645,8 @@ function wabot_comercial_elige_plan($texto, $conv) {
             $tf = (string)($fila['t'] ?? '');
             if (strpos($tf, '[Imagen: modalidades de pago') === 0) break;
             if (!wabot_comercial_texto_es_precio($tf)) continue;
-            // El bloque sin numerar: «Tu tienda online sale $30.000 por mes… o con un pago único de $330.000».
-            if (!preg_match('/(^|\n)\s*1[.)]/u', $tf) && preg_match('/\bsale \$\s*[\d.]+ por (mes|a[ñn]o)\b/u', $tf) && preg_match('/pago [uú]nico de \$/u', $tf)) return null;
+            // El bloque sin numerar: «Tu tienda online sale $30.000 por mes… o con un pago único de $330.000» (12-dic: «• Pago único: $330.000»).
+            if (!preg_match('/(^|\n)\s*1[.)]/u', $tf) && preg_match('/\bsale \$\s*[\d.]+ por (mes|a[ñn]o)\b/u', $tf) && preg_match('/pago [uú]nico(?: de|:) \$/iu', $tf)) return null;
             break;
         }
     }
@@ -1868,6 +1868,30 @@ function wabot_comercial_reoferta_corresponde($d, $texto, $conv, $cfg, array $ms
     return $mensajes >= 2;
 }
 
+/**
+ * ¿La oferta de la demo quedó sin salir detrás del precio? 12-dic: sale como mensaje aparte, un
+ * momento después del bloque de precios; si el cliente escribe en ese momento, se descarta
+ * (wabot_comercial_deshacer_no_enviados: «lo retoma el turno que viene») y el turno siguiente
+ * contestaba sin ofrecerla. Quedaba el precio solo: 5491158252813 («Arreglos de hogar y lugares que
+ * precisen algún servicio de limpieza»; la demo se la ofreció Pablo a mano) y Amarte. Va al final
+ * del turno, con lo mismo que la reoferta: sin otra pregunta nuestra, sin postergar ni rechazar.
+ */
+function wabot_comercial_oferta_quedo_colgada($d, $conv, $cfg, array $msgs) {
+    if (trim((string)($cfg['comercial']['oferta_demo'] ?? '')) === '' || !empty($d['respuesta_material'])) return false;
+    if (!empty($conv['no_contactar_ts']) || (int)($conv['retomar_ts'] ?? 0) > time()) return false;
+    if (($d['intencion'] ?? 'ninguna') !== 'ninguna') return false;
+    // Los dos precios (sin reservas / con reservas) esperan que elija: la oferta sale con lo que elige.
+    if (!empty($conv['comercial_dos_planes_ts']) || !empty($conv['link_form_enviado']) || !empty($conv['datos_pedidos_ts'])) return false;
+    if (wabot_comercial_estado($conv) !== 'atencion' || wabot_comercial_oferta_hecha($conv, $cfg)) return false;
+    if (wabot_comercial_cotizacion($conv, $cfg) === null || !wabot_comercial_ultimo_es_precio($conv)) return false;
+    foreach ($msgs as $m) {
+        $t = (string)($m['t'] ?? '');
+        if (function_exists('wabot_texto_sin_links')) $t = wabot_texto_sin_links($t);
+        if (strpos($t, '?') !== false) return false;
+    }
+    return true;
+}
+
 /* ───────────── Preguntas pendientes, quién carga y catálogo (Pablo, 9-oct a la noche) ───────────── */
 
 /** ¿Este mensaje nuestro le pregunta si quiere los turnos por WhatsApp o reservados desde la web? */
@@ -1914,6 +1938,21 @@ function wabot_comercial_ultimo_es_pregunta_turnos($conv) {
 function wabot_comercial_elige_las_dos($texto) {
     $t = wabot_normalizar_frase((string)$texto);
     return (bool)preg_match('/\b(ambas|ambos|las dos|los dos|las 2|los 2)\b/u', $t) && !preg_match('/\b(sin reserv\w*|solo|solamente|nada mas)\b/u', $t);
+}
+
+/**
+ * ¿Quiere las dos COSAS, el WhatsApp y las reservas? 12-dic (la psicóloga, 5491123669430): a «Querés
+ * que te contacten por WhatsApp o también que puedan reservar turnos desde la página?» contestó «Ambas
+ * cosas» y le salieron los dos precios, con «Es otro plan si incluye reservas» primero; preguntó «a
+ * qué te referís con reservas?» y le volvió a salir el bloque entero. Querer las dos es el plan con
+ * reservas, que ya trae el WhatsApp. «Ambas opciones son buenas» (le da igual, 19-oct) sigue con los
+ * dos precios.
+ */
+function wabot_comercial_quiere_las_dos_cosas($texto) {
+    if (!wabot_comercial_elige_las_dos($texto)) return false;
+    $t = wabot_normalizar_frase((string)$texto);
+    if (preg_match('/\b(opcion\w*|cualquiera|igual|lo mismo|bien|buen\w*)\b/u', $t)) return false;
+    return (bool)preg_match('/\b(ambas|ambos|las dos|los dos|las 2|los 2) cosas\b|^(si+ )?(ambas|ambos|las dos|los dos|las 2|los 2)$/u', $t);
 }
 
 /** ¿El cliente contesta (o despeja) esa pregunta? Ante la duda, sí: lo decide el modelo. */
@@ -2355,11 +2394,18 @@ function wabot_comercial_validar($d, $texto, $conv, $cfg) {
      * que pasar Pablo. Con "las dos" van los dos precios y elige. */
     if (!$yaCotizado && $d['accion'] === 'cotizar' && empty($d['dos_planes']) && in_array($sol, ['informativa', 'reservas'], true)
         && wabot_comercial_elige_las_dos($texto) && wabot_comercial_ultimo_es_pregunta_turnos($conv)) {
-        $d['solucion'] = $sol = 'informativa';
-        $d['dos_planes'] = true;
-        $d['mensajes'] = [];
+        if (wabot_comercial_quiere_las_dos_cosas($texto)) {
+            // «Ambas cosas» (12-dic): WhatsApp y reservas es el plan con reservas, con su propuesta.
+            if ($sol !== 'reservas') $d['mensajes'] = [];
+            $d['solucion'] = $sol = 'reservas';
+            $ajustes[] = 'turnos_las_dos_cosas';
+        } else {
+            $d['solucion'] = $sol = 'informativa';
+            $d['dos_planes'] = true;
+            $d['mensajes'] = [];
+            $ajustes[] = 'turnos_las_dos';
+        }
         $d['info_claves'] = array_values(array_diff($d['info_claves'], $sinMontosTurnos));
-        $ajustes[] = 'turnos_las_dos';
     }
     /* Después de los dos precios (sin reservas / con reservas), lo que elige se
      * cotiza: así sale la oferta de la demo, y si eligió reservas, el plan con
@@ -3190,6 +3236,8 @@ function wabot_comercial_construir($d, $texto, $conv, $cfg) {
             // Contestadas las dudas y la demo sigue sin aceptarse: se la volvemos a ofrecer una vez (26-oct).
             if (wabot_comercial_reoferta_corresponde($d, $texto, $c, $cfg, $msgs)) {
                 $msgs[] = ['t' => wabot_comercial_texto_confirmar_demo($cfg), 'efecto' => 'reoferta'];
+            } elseif (wabot_comercial_oferta_quedo_colgada($d, $c, $cfg, $msgs)) {
+                $msgs[] = ['t' => trim((string)$cfg['comercial']['oferta_demo']), 'efecto' => 'oferta'];
             }
             break;
 
@@ -3210,6 +3258,8 @@ function wabot_comercial_construir($d, $texto, $conv, $cfg) {
                     if ($intro !== '') $msgs[] = ['t' => $intro, 'efecto' => 'texto'];
                     $sin = trim((string)($cfg['comercial']['sin_reservas'] ?? ''));
                     if ($sin !== '' && preg_match('/^(Podés elegir|Tenemos (distintas|dos))/u', $planes)) $planes = wabot_comercial_pegar_confirmacion($sin, $planes);
+                    // 12-dic: el bloque del mensual («Tu sitio profesional sale…») no decía que era el de sin reservas.
+                    elseif ($sin !== '' && preg_match('/^Tu /u', $planes)) $planes = rtrim(trim($sin), ' ,.') . ', ' . mb_strtolower(mb_substr($planes, 0, 1)) . mb_substr($planes, 1);
                     $msgs[] = ['t' => $planes, 'efecto' => 'planes'];
                     $msgs[] = ['t' => strtr($con, ['{unico}' => $cotPanel['unico'], '{anual}' => $cotPanel['anual'], '{mensual}' => $cotPanel['mensual'], '{inicial}' => (string)($cotPanel['inicial'] ?? '')]), 'efecto' => 'alternativa'];
                     break;
@@ -3390,8 +3440,16 @@ function wabot_comercial_construir($d, $texto, $conv, $cfg) {
         /* "Qué trae el paquete?" con los planes en este mismo turno (Mary, 1-nov):
          * el bloque de planes ya dice qué incluye, y la respuesta oficial salía
          * antes, hablando del "plan mensual" sin haberlo presentado. */
+        /* El mantenimiento (12-dic, Roller Aura: «quisiera conocer los costos de desarrollo y
+         * mantenimiento»): salía antes del precio con «con el pago único es opcional, por $15.000 por
+         * mes», y al otro día: «Hay un precio que es 15mil mensuales y otro 30mil me explicas esto?».
+         * La respuesta oficial ya no trae ese monto (textos.php, a2). Si el modelo la suma sin que el
+         * cliente nombre el mantenimiento, no va: el bloque ya dice que está incluido y que con el pago
+         * único es opcional. */
         if (array_filter($msgs, function ($m) { return $m['efecto'] === 'planes'; })) {
-            $claves = array_values(array_diff($claves, ['que_incluye', 'que_incluye_sin_productos', 'que_incluye_sitio']));
+            $sacar = ['que_incluye', 'que_incluye_sin_productos', 'que_incluye_sitio'];
+            if (!preg_match('/\bmantenim/u', wabot_normalizar_frase((string)$texto))) $sacar[] = 'mantenimiento';
+            $claves = array_values(array_diff($claves, $sacar));
         }
         $infos = [];
         foreach (wabot_comercial_info_textos($claves, $paraInfo, $cfg, $cotInfo === null, $texto, true) as $t) {

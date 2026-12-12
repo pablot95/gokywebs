@@ -267,15 +267,16 @@ caso('sale la propuesta, UN bloque de precios y la oferta (tres mensajes, sin re
 caso('el bloque arranca por el mensual del alcance', str_starts_with($bloque, 'Tu tienda online sale $30.000 por mes'), $bloque);
 caso('dice qué incluye y que no hay cargo aparte ni permanencia', strpos($bloque, 'sin permanencia mínima') !== false && strpos($bloque, 'hosting, dominio, mantenimiento, soporte y un cambio por mes') !== false
     && strpos($bloque, 'No hay un cargo aparte por crearla') !== false && strpos($bloque, 'con el primer pago arrancamos') !== false);
-caso('y no esconde el anual ni el pago único, con sus montos de lista', strpos($bloque, '$190.000 por año') !== false && strpos($bloque, 'pago único de $330.000') !== false
-    && strpos($bloque, 'primer año de hosting y dominio') !== false && strpos($bloque, 'mantenimiento es opcional') !== false);
+caso('y no esconde el anual ni el pago único, con sus montos de lista', strpos($bloque, '$190.000 por año') !== false && strpos($bloque, 'Pago único: $330.000') !== false
+    && strpos($bloque, 'primer año de hosting y dominio') !== false && strpos($bloque, 'mantenimiento con nosotros es opcional') !== false
+    && strpos($bloque, 'no se suman') !== false && strpos($bloque, '$70.000') !== false);   // 12-dic: las otras dos en viñetas, «no se suman» y la renovación
 $m = wabot_comercial_montos_de_texto($bloque);
 caso('el sistema lee del bloque los mismos montos que congela', $m['mensual'] === '$30.000' && $m['anual'] === '$190.000' && $m['unico'] === '$330.000'
     && ($c['comercial_cotizacion']['mensual'] ?? '') === '$30.000' && ($c['comercial_cotizacion']['anual'] ?? '') === '$190.000' && ($c['comercial_cotizacion']['unico'] ?? '') === '$330.000', $J([$m, $c['comercial_cotizacion'] ?? null]));
 caso('no promete ventas ni puestos en Google', !preg_match('/garantiz|primer(os)? (puesto|lugar)|vas a vender/iu', $bloque));
 caso('sin panel: web profesional $20.000 / $140.000 / $240.000', (function () use ($cfg) {
     $t = wabot_comercial_planes_texto('informativa', wabot_comercial_cotizacion_nueva('informativa', $cfg), $cfg, false, 'mensual');
-    return str_starts_with($t, 'Tu sitio profesional sale $20.000 por mes') && strpos($t, '$140.000 por año') !== false && strpos($t, 'pago único de $240.000') !== false && strpos($t, 'panel') === false;
+    return str_starts_with($t, 'Tu sitio profesional sale $20.000 por mes') && strpos($t, '$140.000 por año') !== false && strpos($t, 'Pago único: $240.000') !== false && strpos($t, 'panel') === false;
 })());
 caso('si pregunta por el anual, el anual va primero', str_starts_with(wabot_comercial_planes_texto('tienda', wabot_comercial_cotizacion_nueva('panel', $cfg), $cfg, false, wabot_comercial_planes_primero(dc(), 'y el plan anual cuánto sale?', [])), 'Tu tienda online con el plan anual sale $190.000 por año'));
 caso('si pregunta por el pago único, va el bloque que lo trae primero (el del 14-nov)', (function () use ($cfg) {
@@ -460,6 +461,14 @@ caso('con tipo doble también lo lee', (array_column($cat, 'tipo', 'id')['esbelt
 $lenc = wabot_ejemplos_buscar('vendo lencería por mayor');
 caso('lencería: encuentra los dos trabajos publicados', array_column($lenc, 'id') === ['intimatebycelina', 'esbelt'], $J(array_column($lenc, 'id')));
 caso('una muestra propia (demo) no se pasa como web terminada', wabot_ejemplos_buscar('veterinaria') === [] && count(wabot_ejemplos_buscar('veterinaria', 2, true)) === 1);
+// 12-dic (5491158252813, «Donde puedo ver sus trabajos»): nombró bernalfleetconsulting.com.ar, en pausa desde el 1-dic (da 503).
+$GLOBALS['WABOT_TEST_BAJAS_ARCHIVO'] = $tmp . '/webs-bajas.json';
+file_put_contents($GLOBALS['WABOT_TEST_BAJAS_ARCHIVO'], json_encode(['bajas' => [['web' => 'Esbelt', 'dominio' => 'esbelt.com.ar', 'tipo' => 'pausa', 'fecha' => '2026-12-01'],
+    ['web' => 'Sparrow', 'dominio' => 'sparrow.com.ar', 'fecha' => '2026-11-01', 'reactivada' => '2026-11-20']]]));
+caso('12-dic: una web en pausa o de baja (Mantenimiento → Bajas) no sale como ejemplo; una reactivada sí', array_column(wabot_ejemplos_buscar('vendo lencería por mayor'), 'id') === ['intimatebycelina']
+    && array_column(wabot_ejemplos_buscar('zapatillas'), 'id') === ['sparrow'], $J([wabot_ejemplos_buscar('vendo lencería por mayor'), wabot_ejemplos_apagadas()]));
+unset($GLOBALS['WABOT_TEST_BAJAS_ARCHIVO']);
+caso('12-dic: sin la lista de bajas, todos los publicados', count(wabot_ejemplos_buscar('vendo lencería por mayor')) === 2);
 caso('«no veo de lencería» pide un ejemplo de su rubro; «tenés ejemplos?» no', wabot_ejemplos_pide_de_rubro('no veo de lenceria') && wabot_ejemplos_pide_de_rubro('Tenés algún ejemplo del mismo rubro?') && !wabot_ejemplos_pide_de_rubro('Tenés ejemplos?'));
 // Morena, 43: «no tengo confirmado que hayamos hecho una de lencería antes».
 $c = cv_cotizada([], 'tienda', 'Vendo lencería por mayor', ['rubro' => 'lencería mayorista', 'que_vende' => 'lencería']);

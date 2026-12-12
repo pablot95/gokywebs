@@ -498,6 +498,27 @@ function wabot_ejemplos_catalogo($archivo = null) {
     return $cache[$archivo] = $out;
 }
 
+/**
+ * Los dominios que hoy muestran la página de mantenimiento: las bajas y las pausas de Mantenimiento →
+ * Bajas que no se reactivaron. 12-dic: a «Dónde puedo ver sus trabajos» el bot nombró
+ * bernalfleetconsulting.com.ar, que está en pausa desde el 1-dic (una pausa no sale del portfolio,
+ * pero tampoco se muestra como ejemplo: hoy da 503).
+ */
+function wabot_ejemplos_apagadas() {
+    static $cache = [];
+    if (!function_exists('wabot_bajas_dominios_activos') && is_file(__DIR__ . '/webs-bajas.php')) require_once __DIR__ . '/webs-bajas.php';
+    if (!function_exists('wabot_bajas_dominios_activos') || !function_exists('wabot_bajas_archivo')) return [];
+    $archivo = (string)wabot_bajas_archivo();
+    if (!isset($cache[$archivo])) {
+        try {
+            $cache[$archivo] = (array)wabot_bajas_dominios_activos();
+        } catch (Throwable $e) {
+            $cache[$archivo] = [];
+        }
+    }
+    return $cache[$archivo];
+}
+
 /** Las palabras del rubro que sirven para buscar (sin lo genérico: «venta», «tienda», «productos»…). */
 function wabot_ejemplos_palabras($texto) {
     $vacias = ['para', 'como', 'pero', 'sobre', 'entre', 'tengo', 'tenes', 'tienen', 'quiero', 'quisiera', 'necesito', 'venta', 'ventas', 'vendo', 'vendemos',
@@ -527,8 +548,10 @@ function wabot_ejemplos_buscar($rubroTexto, $max = 2, $conDemos = false, $archiv
     $palabras = wabot_ejemplos_palabras($rubroTexto);
     if (!$palabras) return [];
     $hallados = [];
+    $apagadas = wabot_ejemplos_apagadas();
     foreach (wabot_ejemplos_catalogo($archivo) as $i => $e) {
         if ($e['estado'] !== 'online' && !($conDemos && $e['estado'] === 'demo')) continue;
+        if ($apagadas && function_exists('wabot_bajas_dominio') && isset($apagadas[wabot_bajas_dominio($e['url'])])) continue;
         $donde = ' ' . wabot_ctx_norm($e['que'] . ' ' . $e['tags'] . ' ' . $e['nombre']);
         $puntos = 0;
         foreach ($palabras as $p) if (mb_strpos($donde, ' ' . $p) !== false) $puntos += mb_strpos(' ' . wabot_ctx_norm($e['que']), ' ' . $p) !== false ? 2 : 1;

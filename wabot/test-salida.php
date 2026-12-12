@@ -471,4 +471,12 @@ caso('y lo de las reglas del post-precio, también', $rAp === ['Te sirve así?']
 @unlink(WABOT_DATA . '/conv/TESTSALIDA.json');
 unset($GLOBALS['WABOT_TEST_CLASIFICADOR']);
 
+
+// 12-dic: lo que se pega al copiar (U+2060 y U+FFFD detrás del link de /sitioweb a Amarte) y la negrita de Markdown del panel (Roller Aura).
+$GLOBALS['WABOT_TEST_ENVIADOS'] = [];
+wabot_wa_send_text('5491100009999', "Te dejo los planes: https://gokywebs.com/sitioweb\u{2060}\u{FFFD}\n• **$30.000 por mes:** incluye todo\n2 * 3 y 👨\u{200D}👩\u{200D}👧");
+$env = (string)($GLOBALS['WABOT_TEST_ENVIADOS'][0][1] ?? '');
+caso('12-dic: sale sin los caracteres invisibles ni rotos, con la negrita de WhatsApp y los emojis compuestos enteros',
+    $env === "Te dejo los planes: https://gokywebs.com/sitioweb\n• *$30.000 por mes:* incluye todo\n2 * 3 y 👨\u{200D}👩\u{200D}👧", json_encode($env, JSON_UNESCAPED_UNICODE));
+
 todo_ok();
