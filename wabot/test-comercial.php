@@ -939,6 +939,10 @@ oa([dc(['accion' => 'cotizar', 'solucion' => 'informativa', 'mensajes' => ['Perf
 $r = turno('Coordinar por WhatsApp conmigo', $cCab, $cfg);
 caso('«Coordinar por WhatsApp» en un alojamiento → igual $190.000 / $30.000 (Walter, 10-nov)', count($r) === 2 && $r[0] === $planesPanel
     && ($cCab['comercial_solucion'] ?? '') === 'informativa_panel', json_encode($r, JSON_UNESCAPED_UNICODE));
+// 11-dic 19:41, Gi (cabaña para turismo): le llegó «Tu sitio profesional sale $30.000», el mismo nombre que a otros les
+// sale $20.000. El plan con panel se nombra «sitio profesional con panel».
+caso('el plan con panel de un alojamiento no se llama solo «sitio profesional» (Gi, 11-dic)', mb_stripos(implode("\n", $r), 'sitio profesional sale $30.000') === false
+    && wabot_ab_nombre_web('informativa_panel') === 'sitio profesional con panel' && wabot_ab_nombre_web('informativa') === 'sitio profesional', json_encode($r, JSON_UNESCAPED_UNICODE));
 $cCab = cv_cabana();
 oa([dc(['accion' => 'cotizar', 'solucion' => 'reservas', 'mensajes' => ['Perfecto, entonces'], 'ficha' => ['rubro' => 'tu cabaña']])]);
 $r = turno('Que reserven desde la página', $cCab, $cfg);

@@ -137,7 +137,7 @@ function wabot_ab_rr_menciona_anual($texto) {
 
 /** Cómo se llama la web en el texto del modelo B ("Para tu tienda online, …"). */
 function wabot_ab_nombre_web($solucion) {
-    $nombres = ['informativa' => 'sitio profesional', 'informativa_panel' => 'sitio profesional', 'tienda' => 'tienda online',
+    $nombres = ['informativa' => 'sitio profesional', 'informativa_panel' => 'sitio profesional con panel', 'tienda' => 'tienda online',
                 'catalogo' => 'catálogo online', 'cursos' => 'web de cursos', 'inmobiliaria' => 'web inmobiliaria',
                 'reservas' => 'web con reservas de turnos'];
     return $nombres[(string)$solucion] ?? 'web';
