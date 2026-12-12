@@ -1,0 +1,86 @@
+{
+  "note": "Fotografías ilustrativas revisadas individualmente a tamaño real. No representan inventario real del negocio.",
+  "images": [
+    {
+      "file": "portada.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/9098766/",
+      "downloadUrl": "https://images.pexels.com/photos/9098766/pexels-photo-9098766.jpeg",
+      "usage": "Portada en ambos modelos; ficha jarra",
+      "description": "Jarra blanca, cuencos y utensilios sobre una superficie clara",
+      "reviewed": true
+    },
+    {
+      "file": "cocina.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/8251822/",
+      "downloadUrl": "https://images.pexels.com/photos/8251822/pexels-photo-8251822.jpeg",
+      "usage": "Categoría cocina y cuenco de madera",
+      "description": "Vajilla blanca y utensilios de madera junto a una ventana",
+      "reviewed": true
+    },
+    {
+      "file": "frascos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/36511424/",
+      "downloadUrl": "https://images.pexels.com/photos/36511424/pexels-photo-36511424.jpeg",
+      "usage": "Organización",
+      "description": "Frascos transparentes con tapas doradas",
+      "reviewed": true
+    },
+    {
+      "file": "vajilla.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/30859052/",
+      "downloadUrl": "https://images.pexels.com/photos/30859052/pexels-photo-30859052.jpeg",
+      "usage": "Mesa",
+      "description": "Platos blancos con taza y plato de café",
+      "reviewed": true
+    },
+    {
+      "file": "florero.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/7119222/",
+      "downloadUrl": "https://images.pexels.com/photos/7119222/pexels-photo-7119222.jpeg",
+      "usage": "Decoración",
+      "description": "Jarrones de cerámica con textura",
+      "reviewed": true
+    },
+    {
+      "file": "vaso.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/10482146/",
+      "downloadUrl": "https://images.pexels.com/photos/10482146/pexels-photo-10482146.jpeg",
+      "usage": "Vasos",
+      "description": "Vaso de vidrio transparente sobre una mesa",
+      "reviewed": true
+    },
+    {
+      "file": "utensilios.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/38848780/",
+      "downloadUrl": "https://images.pexels.com/photos/38848780/pexels-photo-38848780.jpeg",
+      "usage": "Cocina",
+      "description": "Utensilios negros sobre una tabla de madera",
+      "reviewed": true
+    },
+    {
+      "file": "cotidiano.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/14300321/",
+      "downloadUrl": "https://images.pexels.com/photos/14300321/pexels-photo-14300321.jpeg",
+      "usage": "Editorial en ambos modelos",
+      "description": "Copas, platos y una jarra junto a una ventana",
+      "reviewed": true
+    },
+    {
+      "file": "silicona.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/5430064/",
+      "downloadUrl": "https://images.pexels.com/photos/5430064/pexels-photo-5430064.jpeg",
+      "usage": "Cocina",
+      "description": "Utensilios de cocina de colores en un frasco",
+      "reviewed": true
+    }
+  ]
+}
