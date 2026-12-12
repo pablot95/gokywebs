@@ -4062,9 +4062,13 @@ function mantenimientoDeCliente(c) {
     const email = String(c.email || "").trim().toLowerCase();
     const tel = cleanArgPhone(c.telefono);
     const vigente = lista => lista.find(m => avisoMantDe(m)?.tipoEvento !== "baja") || lista[0] || null;
+    /* 12-dic: por mail o teléfono no se toma el suscriptor que salió de OTRA web (otro completado): NAT Training
+       y D.Sur son de la misma persona, el mantenimiento es de D.Sur y el «recibimos tu pago» salió con NAT TRAINING. */
+    const comp = String(c.completadoId || "").trim();
+    const deEsta = m => !comp || !String(m.completadoId || "").trim() || String(m.completadoId).trim() === comp;
     return (pre && mantenimiento.find(m => m.id === pre || String(m.preapprovalId || "").trim() === pre))
-        || (email && vigente(mantenimiento.filter(m => String(m.email || "").trim().toLowerCase() === email)))
-        || (tel.length >= 8 && vigente(mantenimiento.filter(m => cleanArgPhone(m.whatsapp) === tel)))
+        || (email && vigente(mantenimiento.filter(m => deEsta(m) && String(m.email || "").trim().toLowerCase() === email)))
+        || (tel.length >= 8 && vigente(mantenimiento.filter(m => deEsta(m) && cleanArgPhone(m.whatsapp) === tel)))
         || null;
 }
 
