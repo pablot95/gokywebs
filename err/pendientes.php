@@ -165,6 +165,7 @@ const ERR_REPOS = [
     'rilfindeobra.com.ar' => 'pablot95/rilfindeobra',
     'ancalakichy.com.ar' => 'pablot95/ancalakichy',
     'medicy.com.ar' => 'pablot95/medicy',
+    'amarteestetica.com.ar' => 'pablot95/amarteestetica',
 ];
 
 header('Content-Type: application/json; charset=utf-8');
