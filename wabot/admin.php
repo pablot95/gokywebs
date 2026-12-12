@@ -4012,10 +4012,9 @@ function burbujaCita(t, chat) {
                         <span class="conv-chips-sep" id="convCopiarSep" hidden aria-hidden="true"></span>
                         <button type="button" class="conv-accion-copiar" id="convCopiarSinLeer" hidden title="Copia los chats sin leer de la lista: los últimos 10 mensajes de cada uno">📋 Copiar</button>
                     </div>
-                    <?php /* Los pagos de MP sin dueño (4-nov): siempre a la vista arriba de la lista,
-                           no solo con el filtro Clientes. El número se actualiza con la lista. */ ?>
-                    <a class="conv-aviso-pagos" id="convClientesPagos" href="admin.php?tab=clientes"<?= $pagosSinAsignar > 0 ? '' : ' hidden' ?>
-                       title="Entraron en Mercado Pago y el bot no pudo decir de quién son: tocá para elegir de quién es cada uno">⚠ <span id="convClientesPagosTxt"><?= $pagosSinAsignar ?> pago<?= $pagosSinAsignar === 1 ? '' : 's' ?> de Mercado Pago sin asignar</span> → asignar</a>
+                    <?php /* El aviso «N pagos de Mercado Pago sin asignar» arriba de la lista de chats
+                           se sacó el 12-dic (Pablo: «esto molesta»). Los pagos sin dueño siguen
+                           arriba de la pestaña Clientes. */ ?>
                 </div>
                 <div class="conv-items" id="listaItems"></div>
             </aside>
