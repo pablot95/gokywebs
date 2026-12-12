@@ -337,6 +337,8 @@ function wabot_ctx_evaluacion_activa($conv, $cfg, $ahora) {
  * $tipo: 'texto' (un mensaje libre del bot antes de la demo), 'oferta' (el seguimiento de la oferta
  * que mandó Pablo), 'plantilla' (las de Meta de las 18 h) o 'datos_demo' (el recordatorio de los
  * datos que el cliente quedó en pasar). 'entrega' confirma material recibido o entrega una demo solicitada.
+ * 'datos_falta' es el pedido de lo que falta pasada la espera de los datos (12-dic): como 'datos_demo',
+ * pero sin el mínimo de horas.
  *
  *   pago       ya pagó (o avisó que pagó): deja de ser un prospecto;
  *   rechazo    dijo que no (plata, no le interesa): nada comercial hasta que vuelva a escribir;
@@ -378,7 +380,11 @@ function wabot_seguimiento_freno($cv, $cfg, $ahora = null, $tipo = 'texto') {
     }
     $espera = (int)($cv['pablo_espera_ts'] ?? 0);
     if ($espera > 0 && $ahora - $espera < wabot_seguimiento_evaluando_dias($cfg) * 86400) return 'pablo';
-    if ($tipo !== 'entrega' && $cliente > 0 && $ahora - $cliente < wabot_seguimiento_min_horas($cfg) * 3600) return 'min_horas';
+    /* 12-dic: el pedido de los datos que faltan ('datos_falta') no espera las 24 h. Su plazo es la espera de
+     * datos_demo_espera_min (Pablo, 2-dic: «pasada la hora, si el bot no tiene lo suficiente para armar
+     * el prospecto, que pida más datos»). Con las 24 h no salía nunca: a esa altura WhatsApp ya no deja
+     * escribir (2254 frenos «min_horas» del 1 al 12-dic, ni un recordatorio enviado; MAJO, Ale). */
+    if (!in_array($tipo, ['entrega', 'datos_falta'], true) && $cliente > 0 && $ahora - $cliente < wabot_seguimiento_min_horas($cfg) * 3600) return 'min_horas';
     return '';
 }
 

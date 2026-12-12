@@ -112,6 +112,7 @@ function ajustes($c) { return (array)($c['comercial_ultimo']['ajustes'] ?? []); 
 function pide_datos($r) { return strpos(implode("\n", (array)$r), 'Para armar la demo necesito') !== false || strpos(implode("\n", (array)$r), 'ya tengo lo necesario para armar la demo') !== false; }
 function enviados() { return array_column((array)($GLOBALS['WABOT_TEST_ENVIADOS'] ?? []), 1); }
 /** Corre el cron de la espera de los datos sobre una charla en memoria, $horas después; devuelve lo que salió. */
+$GLOBALS['WABOT_TEST_NOCHE'] = false;   // 12-dic: el pedido de lo que falta no sale de 23 a 8; acá, siempre «de día»
 function cron_datos(&$c, $cfg, $horas) {
     $GLOBALS['WABOT_TEST_ENVIADOS'] = [];
     $convs = [$c];
@@ -343,7 +344,9 @@ oa([dc(['accion' => 'esperar'])]);
 turno('Ok ya junto todo y te lo mando. Gracias', $c, $cfg);
 caso('hay un recordatorio de datos en cola', !empty($c['datos_demo_espera_ts']) && empty($c['retomar_ts']));
 $copia = $c;
-caso('aun sin pago, a las dos horas no se insiste', cron_datos($copia, $cfg, 2) === [], $J(enviados()));
+// 12-dic: el recordatorio de los datos sale pasada la espera (Pablo, 2-dic), salvo de 23 a 8.
+$r8 = cron_datos($copia, $cfg, 2);
+caso('sin pago, a las dos horas le pide lo que falta, una vez', count($r8) === 1 && str_contains($J($r8), 'Pudiste juntar los datos'), $J($r8));
 $c['pago_confirmado_ts'] = time();   // lo que deja wabot_pago_confirmar (pagos.php) o el botón del panel
 caso('con el pago confirmado, el recordatorio en cola no sale', cron_datos($c, $cfg, 2) === [] && empty($c['datos_demo_espera_ts']), $J(enviados()));
 caso('y queda anotado que se frenó por el pago', ($c['seguimiento_frenado']['motivo'] ?? '') === 'pago', $J($c['seguimiento_frenado'] ?? null));
@@ -396,7 +399,8 @@ $c3 = cv_con_pedido();
 oa([dc(['accion' => 'esperar'])]);
 turno('Ok ya junto todo y te lo mando. Gracias', $c3, $cfg);
 $copia = $c3;
-caso('el recordatorio de datos espera el mínimo', cron_datos($copia, $cfg, 1.1) === [], $J(enviados()));
+$r9 = cron_datos($copia, $cfg, 1.1);
+caso('el recordatorio de datos espera la hora de la espera, no las 24 h de los seguimientos', count($r9) === 1, $J($r9));
 wabot_conv_transcript($c3, 'humano', 'Tranqui, sin apuro, mandalo cuando puedas');
 caso('si Pablo le dijo «sin apuro, mandalo cuando puedas», el bot no le escribe encima a la hora', cron_datos($c3, $cfg, 1.1) === [] && ($c3['seguimiento_frenado']['motivo'] ?? '') === 'pablo', $J([enviados(), $c3['seguimiento_frenado'] ?? null]));
 $c4 = cv_cotizada();
@@ -581,7 +585,8 @@ foreach (['tienda', 'informativa_panel', 'informativa'] as $sol) {
 $c = cv_con_pedido(['nombre_negocio' => 'Pisada Urbana']);
 oa([dc(['accion' => 'esperar'])]);
 turno('Dale, después te paso fotos', $c, $cfg);
-caso('a la hora arma con los datos sabidos sin insistir ni escribir', cron_datos($c, $cfg, 1.1) === [] && !empty($c['lead_creado']));
+$r10 = cron_datos($c, $cfg, 1.1);
+caso('a la hora arma con los datos sabidos y lo confirma, sin pedir nada', !empty($c['lead_creado']) && count($r10) === 1 && str_starts_with((string)$r10[0], 'Perfecto'), $J($r10));
 $clave = 'TESTCOLADIC' . getmypid();
 $c = cv($clave);
 $lock = wabot_lock_tomar($clave);

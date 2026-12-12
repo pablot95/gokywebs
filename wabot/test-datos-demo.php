@@ -125,6 +125,9 @@ function espera_pasa(&$c, $min) {
     return $res['detalle'][wabot_conversation_key($c)] ?? null;
 }
 
+// 12-dic: el pedido de lo que falta no sale de 23 a 8; acá se fija «de día» (la sección 26 prueba la noche).
+$GLOBALS['WABOT_TEST_NOCHE'] = false;
+
 echo "— 1. El pedido de datos (textos.php) —\n";
 $c = cv();
 $pedido = wabot_datos_demo_texto($c, $cfg);
@@ -276,8 +279,9 @@ oa([], [dd(['nombre_negocio' => 'Pelu Mari'])]);
 $r = turno('Se llama Pelu Mari', $c, $cfg);
 caso('solo el nombre: en el turno no dice nada (puede estar buscando el resto)', $r === [] && empty($c['lead_creado']), implode(' | ', $r));
 $r = espera_pasa($c, 6);
-caso('a los minutos conserva el nombre sin reclamar el resumen', $r === [] && empty($c['datos_demo_faltan_n']) && $c['datos_demo_parcial']['nombre_negocio'] === 'Pelu Mari');
-caso('queda pendiente hasta recibir el resumen', empty($c['lead_creado']) && wabot_datos_demo_espera_sigue($c));
+// 12-dic: vuelve lo del 2-dic (el 3-dic el pedido de lo que falta había quedado frenado por las 24 h).
+caso('a los minutos de silencio pide lo que falta, una vez', is_array($r) && count($r) === 1 && str_contains((string)$r[0], 'Para arrancar me falta') && str_contains((string)$r[0], 'resumen'), implode(' | ', (array)$r));
+caso('sin ficha todavía, y ya no espera', empty($c['lead_creado']) && empty($c['form_completado_ts']) && !wabot_datos_demo_espera_sigue($c));
 oa([], [dd(['nombre_negocio' => 'Pelu Mari', 'resumen' => 'Peluquería en Lanús: cortes, color y peinados'])]);
 $r = turno('Hago cortes, color y peinados en Lanús', $c, $cfg);
 caso('la lectura lee los dos mensajes juntos', str_contains((string)(pedidos_datos()[0]['input'] ?? ''), 'Se llama Pelu Mari') && str_contains((string)(pedidos_datos()[0]['input'] ?? ''), 'Hago cortes'));
@@ -334,12 +338,12 @@ wabot_conv_transcript($c, 'bot', $pedido);
 oa([], [dd(['colores' => 'rojo y blanco'])]);
 turno('Los colores son rojo y blanco', $c, $cfg);
 $r = espera_pasa($c, 6);
-caso('solo colores: guarda el material sin preguntar a los minutos', $r === [] && $c['datos_demo_parcial']['colores'] === 'rojo y blanco');
+caso('solo colores: al vencer la espera pide nombre y resumen', str_contains((string)($r[0] ?? ''), 'nombre de tu negocio') && str_contains((string)($r[0] ?? ''), 'resumen'), implode(' | ', (array)$r));
 oa([], [dd(['colores' => 'rojo y blanco', 'referencia' => 'adidas.com'])]);
 $r = turno('Y me gusta adidas.com', $c, $cfg);
 caso('sigue sin lo esencial: vuelve a esperar', $r === [] && wabot_datos_demo_espera_sigue($c), implode(' | ', $r));
 $r = espera_pasa($c, 6);
-caso('la referencia se conserva sin contar un pedido que no salió', $r === [] && empty($c['datos_demo_faltan_n']) && !empty($c['datos_demo_parcial']['referencia']));
+caso('la segunda vez sin lo esencial: lo ve Pablo, en silencio', $r === [] && !empty($c['handoff_pendiente']) && empty($c['lead_creado']), implode(' | ', (array)$r));
 
 echo "\n— 7. Instagram: hace falta el WhatsApp —\n";
 $c = cv('IGTEST777', ['canal' => 'instagram', 'channel_user_id' => 'IGTEST777']);
@@ -348,7 +352,7 @@ oa([], [dd(['nombre_negocio' => 'Velas Luz', 'resumen' => 'Velas artesanales de 
 $r = turno('Velas Luz, velas artesanales de soja, colores beige y verde', $c, $cfg);
 caso('con los datos pero sin número: primero la espera', $r === [] && empty($c['lead_creado']), implode(' | ', $r));
 $r = espera_pasa($c, 6);
-caso('a los minutos espera el WhatsApp sin insistir', $r === [] && !empty($c['datos_demo_espera_wsp']) && empty($c['lead_creado']));
+caso('al vencer pide el WhatsApp', is_array($r) && count($r) === 1 && str_contains((string)$r[0], 'WhatsApp') && empty($c['lead_creado']), implode(' | ', (array)$r));
 $r = turno('Es 11 2506-8578', $c, $cfg);
 caso('con el número se completa', !empty($c['lead_creado']) && str_starts_with((string)($r[0] ?? ''), 'Perfecto'), implode(' | ', $r));
 caso('telefono_wsp guardado', !empty($c['telefono_wsp']), (string)($c['telefono_wsp'] ?? ''));
@@ -448,7 +452,7 @@ oa([dc(['accion' => 'responder', 'mensajes' => ['Sí, nos sirve, gracias!']])], 
 turno('Tengo un flayer puede ser', $c, $cfg);
 oa([], [dd(['es_datos' => false])]);
 $r = espera_pasa($c, 6);
-caso('si no escribe más, el nombre sigue pendiente sin un recordatorio', $r === [] && empty($c['lead_creado']) && empty($c['datos_demo_faltan_n']));
+caso('si no escribe más, a los minutos el cron le pide el nombre', is_array($r) && count($r) === 1 && str_contains((string)$r[0], 'el nombre de tu negocio') && empty($c['lead_creado']), implode(' | ', (array)$r));
 $c = cv_con_pedido(['nombre_negocio' => 'Zapas Lanús']);
 wabot_conv_transcript($c, 'cliente', '[foto] Mandó el logo.', ['clase' => 'imagen', 'mime' => 'image/jpeg', 'archivo' => 'logo.jpg']);
 oa([dc(['accion' => 'responder', 'mensajes' => ['Gracias, lo sumamos!']])]);
@@ -532,11 +536,11 @@ turno('Tengo un flayer puede ser', $c, $cfg);
 caso('el material lo lee el turno, una vez', count(pedidos_datos()) === 1 && wabot_datos_demo_espera_sigue($c));
 oa([], []);
 $r = espera_pasa($c, 6);
-caso('el cron conserva el material sin pagar otra lectura ni reclamar el nombre', count(pedidos_datos()) === 0 && $r === [] && !empty($c['datos_demo_parcial']['_material']));
+caso('el cron no vuelve a pagar la misma lectura y pide el nombre', count(pedidos_datos()) === 0 && is_array($r) && count($r) === 1 && str_contains((string)$r[0], 'el nombre de tu negocio'), implode(' | ', (array)$r));
 oa([dc(['accion' => 'responder', 'mensajes' => ['Lo usamos para el título de tu web.']])], [dd(['es_datos' => false])]);
 turno('Para qué necesitan el nombre?', $c, $cfg);
 // 2-dic: una pregunta sin datos hace correr la hora en blanco (sin otra lectura); si pasa sin nada, lo ve Pablo.
-caso('la pregunta no borra el material que ya había mandado', !empty($c['datos_demo_parcial']['_material']) && empty($c['handoff_pendiente']));
+caso('otro mensaje sin fotos nuevas no vuelve a leer el material: corre la hora en blanco', !empty($c['datos_demo_parcial']['_sin_datos']) && empty($c['handoff_pendiente']));
 wabot_conv_transcript($c, 'cliente', '[foto] Mandó otra foto.', ['clase' => 'imagen', 'mime' => 'image/jpeg', 'archivo' => 'otra.jpg']);
 oa([dc(['accion' => 'responder', 'mensajes' => ['Gracias, la sumamos!']])], [dd(['es_datos' => false])]);
 turno('Ahí va otra foto del frente', $c, $cfg);
@@ -976,19 +980,36 @@ $r = turno('Ok en un rato le envío todo. Gracias', $c, $cfgH);
 caso('«en un rato te envío todo»: no gasta lectura y la hora empieza a correr', $r === [] && count(pedidos_datos()) === 0 && wabot_datos_demo_espera_sigue($c)
     && !empty($c['datos_demo_parcial']['_sin_datos']), json_encode($r, JSON_UNESCAPED_UNICODE));
 caso('antes de la hora no pasa nada', espera_pasa($c, 30) === null);
+/* 12-dic: vuelve lo que pidió Pablo el 2-dic. El 3-dic el recordatorio había quedado frenado por las
+ * 24 h de los seguimientos y no salió nunca (2254 frenos «min_horas» en diciembre; MAJO, Ale). De 23
+ * a 8 espera a la mañana: el caso se fija según la hora en que corre la prueba. */
+$copiaNoche = $c;
+$GLOBALS['WABOT_TEST_NOCHE'] = true;
+$rN = espera_pasa($copiaNoche, 61);
+$GLOBALS['WABOT_TEST_NOCHE'] = false;
+caso('de noche (23 a 8) no le escribe: espera a la mañana', $rN === [] && wabot_datos_demo_espera_sigue($copiaNoche), json_encode($rN, JSON_UNESCAPED_UNICODE));
 $r = espera_pasa($c, 61);
-caso('pasada la hora sin datos, no sale un pedido', $r === [] && empty($c['lead_creado']) && empty($c['datos_demo_faltan_n']));
+caso('pasada la hora sin datos: le pide lo que falta, sin el «Dale, anotado»', is_array($r) && count($r) === 1 && str_starts_with((string)$r[0], 'Pudiste juntar los datos?')
+    && str_contains((string)$r[0], 'el nombre de tu negocio') && empty($c['lead_creado']), json_encode($r, JSON_UNESCAPED_UNICODE));
 oa([dc(['accion' => 'esperar'])]);
 turno('Ok', $c, $cfgH);
 $r = espera_pasa($c, 61);
-caso('otra hora sin datos tampoco genera un recordatorio', $r === [] && empty($c['lead_creado']));
+caso('si otra vez pasa la hora sin nada: lo ve Pablo, sin escribirle de nuevo', $r === [] && !empty($c['handoff_pendiente']) && empty($c['lead_creado']), json_encode($r, JSON_UNESCAPED_UNICODE));
+unset($GLOBALS['WABOT_TEST_NOCHE']);
+caso('de 23 a 8 (hora argentina) no sale el pedido de lo que falta', wabot_datos_demo_es_de_noche(strtotime('2026-12-12 02:30:00 UTC'))
+    && wabot_datos_demo_es_de_noche(strtotime('2026-12-12 10:59:00 UTC')) && !wabot_datos_demo_es_de_noche(strtotime('2026-12-12 11:00:00 UTC'))
+    && !wabot_datos_demo_es_de_noche(strtotime('2026-12-12 01:59:00 UTC')) && wabot_datos_demo_es_de_noche(strtotime('2026-12-12 02:00:00 UTC')));
+$GLOBALS['WABOT_TEST_NOCHE'] = false;
+caso('el recordatorio de los datos no espera las 24 h de los seguimientos', function_exists('wabot_seguimiento_freno')
+    && wabot_seguimiento_freno(['transcript' => [['q' => 'cliente', 't' => 'Ok ahí te paso', 'ts' => time() - 7200]]], $cfgH, time(), 'datos_falta') === ''
+    && wabot_seguimiento_freno(['transcript' => [['q' => 'cliente', 't' => 'Ok ahí te paso', 'ts' => time() - 7200]]], $cfgH, time(), 'texto') === 'min_horas');
 // «Aguardame que estoy en el laburo»: pide tiempo; igual a la hora se le pide.
 $c = cv_con_pedido();
 oa([dc(['accion' => 'esperar'])]);
 turno('Ahí te hablo aguardame que estoy en el laburo', $c, $cfgH);
 caso('«aguardame» pide tiempo', (int)($c['datos_demo_espera_hasta_ts'] ?? 0) > time());
 $r = espera_pasa($c, 61);
-caso('y a la hora no se le pide lo que falta', $r === [] && empty($c['datos_demo_faltan_n']));
+caso('y a la hora se le pide lo que falta', is_array($r) && str_starts_with((string)($r[0] ?? ''), 'Pudiste juntar los datos?'), json_encode($r, JSON_UNESCAPED_UNICODE));
 // Una pregunta en vez de los datos: la contesta el flujo y la hora corre igual.
 $c = cv_con_pedido();
 oa([dc(['accion' => 'responder', 'mensajes' => ['Sí, podés pasarnos webs de referencia.']])], [dd(['es_datos' => false])]);
@@ -999,7 +1020,7 @@ $c = cv_con_pedido(['nombre_negocio' => 'Zapas Lanús']);
 oa([dc(['accion' => 'esperar'])]);
 turno('Dale, después te paso fotos', $c, $cfgH);
 $r = espera_pasa($c, 61);
-caso('con nombre y rubro sabidos, a la hora se arma en silencio', !empty($c['lead_creado']) && $r === []);
+caso('con nombre y rubro sabidos, a la hora se arma la ficha y se confirma', !empty($c['lead_creado']) && str_starts_with((string)($r[0] ?? ''), 'Perfecto'), json_encode($r, JSON_UNESCAPED_UNICODE));
 // Si en la hora manda los datos, se arma como siempre.
 $c = cv_con_pedido();
 oa([dc(['accion' => 'esperar'])]);
@@ -1018,7 +1039,8 @@ oa([], [dd(['resumen' => 'Peluches, chocolates, box sorpresa y ramos'])]);
 caso('con Pablo en el chat se lee lo que manda', wabot_datos_demo_en_silencio($c, $cfgH) === true);
 $c['transcript'][count($c['transcript']) - 2]['ts'] -= 3600;   // el pedido de Pablo, hace más de una hora
 $r = espera_pasa($c, 61);
-caso('con la charla de Pablo no reclama el nombre al vencer la hora', $r === [] && !empty($c['datos_demo_parcial']['resumen']));
+caso('Pablo no escribió en la última hora: le pide el nombre igual', is_array($r) && count($r) === 1 && str_contains((string)$r[0], 'el nombre de tu negocio')
+    && count(array_filter($c['transcript'], fn($f) => ($f['q'] ?? '') === 'bot' && str_contains((string)($f['t'] ?? ''), 'el nombre de tu negocio'))) === 1, json_encode($r, JSON_UNESCAPED_UNICODE));
 $c = cv_cotizada();
 wabot_conv_transcript($c, 'humano', wabot_datos_demo_texto($c, $cfgH));
 wabot_conv_tomar_control($c);

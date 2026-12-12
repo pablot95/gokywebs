@@ -1179,8 +1179,13 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
     $faltan = wabot_datos_demo_faltan($cv, $d);
     $faltaContacto = $faltan || $faltaWsp;
     // Confirmar una ficha que se acaba de completar con datos recibidos es parte de esa entrega.
-    $tipoSalida = !$faltaContacto && empty($d['_sin_datos']) ? 'entrega' : 'datos_demo';
+    // 12-dic: 'datos_falta' = como 'datos_demo' pero sin las 24 h (ver wabot_seguimiento_freno).
+    $tipoSalida = !$faltaContacto && empty($d['_sin_datos']) ? 'entrega' : 'datos_falta';
     $frenoCtx = wabot_seguimiento_freno($cv, $cfg, $ahora, $tipoSalida);
+    /* 12-dic: el pedido de lo que falta ya no espera 24 h (ver wabot_seguimiento_freno), así que puede
+     * vencer de noche. De 23 a 8 (hora argentina) se espera a la mañana: la ventana de 24 h de WhatsApp
+     * sigue abierta a esa hora, porque el cliente escribió hace menos de un día. */
+    if ($faltaContacto && $frenoCtx === '' && wabot_datos_demo_es_de_noche($ahora)) return [];
     if ($faltaContacto && ($frenoCtx !== '' || wabot_ventana_restante($cv, $ahora) <= 0)) {
         // Un pedido que no salió no debe contar como enviado. Conservá el material para el próximo turno.
         $cv['datos_demo_parcial'] = $d;
@@ -1191,7 +1196,7 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
             $cv['handoff_pendiente'] = true;
             wabot_datos_demo_espera_quitar(wabot_conversation_key($cv));
         }
-        if ($frenoCtx !== '') wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
+        if ($frenoCtx !== '') wabot_seguimiento_validar_envio($cv, $cfg, $ahora, $tipoSalida, 'datos_demo');
         if (wabot_ventana_restante($cv, $ahora) <= 0) {
             unset($cv['datos_demo_espera_ts'], $cv['datos_demo_anotado_pend']);
             wabot_datos_demo_espera_quitar(wabot_conversation_key($cv));
@@ -1202,7 +1207,7 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
     $msgs = wabot_datos_demo_resolver($d, $cv, $cfg, $ahora);
     if ($frenoCtx !== '') {
         // Había mandado datos: la ficha queda armada, pero no se le escribe encima de lo que dijo.
-        wabot_seguimiento_validar_envio($cv, $cfg, $ahora, 'datos_demo', 'datos_demo');
+        wabot_seguimiento_validar_envio($cv, $cfg, $ahora, $tipoSalida, 'datos_demo');
         $msgs = [];
     }
     /* 2-dic (Pablo: «pasada la hora, si no tiene lo suficiente para armar el prospecto, que pida
@@ -1235,6 +1240,14 @@ function wabot_datos_demo_espera_atender(&$cv, $cfg, $ahora) {
                                     'releido' => $releido, 'mensajes' => count($enviados), 'ficha' => !empty($cv['lead_creado'])]);
     unset($cv['datos_demo_anotado_pend']);   // la confirmación (o el pedido de lo que falta) ya reemplaza el acuse
     return $enviados;
+}
+
+/** De 23 a 8, hora argentina: el pedido de lo que falta no sale (12-dic). */
+function wabot_datos_demo_es_de_noche($ahora) {
+    // Las pruebas fijan el resultado (si no, dependerían de la hora en que se corren).
+    if (isset($GLOBALS['WABOT_TEST_NOCHE'])) return (bool)$GLOBALS['WABOT_TEST_NOCHE'];
+    $h = wabot_hora_local((int)$ahora);
+    return $h >= 23 || $h < 8;
 }
 
 /** ¿Le toca el «Anotado!…»? Mandó datos, sigue la espera larga y ya lleva WABOT_DATOS_DEMO_ANOTADO_MIN sin escribir (2-dic). */
