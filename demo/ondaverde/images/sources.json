@@ -1,0 +1,99 @@
+{
+  "nota": "Fotografías ilustrativas de Pexels; no representan stock real. Originales del cliente conservados.",
+  "images": [
+    {
+      "file": "hero.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/grapes-and-nuts-on-bowls-5202097/",
+      "downloadUrl": "https://images.pexels.com/photos/5202097/pexels-photo-5202097.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "Mehrad Vosoughi",
+      "license": "Pexels License",
+      "usage": "Editorial de los dos modelos",
+      "reviewed": true
+    },
+    {
+      "file": "almendras.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/fallen-glass-with-crunchy-almonds-near-milk-4958153/",
+      "downloadUrl": "https://images.pexels.com/photos/4958153/pexels-photo-4958153.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "Pegah Sharifi",
+      "license": "Pexels License",
+      "usage": "Producto de muestra",
+      "reviewed": true
+    },
+    {
+      "file": "nueces.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/top-view-of-walnuts-in-a-white-bowl-34415723/",
+      "downloadUrl": "https://images.pexels.com/photos/34415723/pexels-photo-34415723.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "Zulfugar Karimov",
+      "license": "Pexels License",
+      "usage": "Producto de muestra",
+      "reviewed": true
+    },
+    {
+      "file": "caju.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/photo-of-cashew-nuts-4663476/",
+      "downloadUrl": "https://images.pexels.com/photos/4663476/pexels-photo-4663476.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "",
+      "license": "Pexels License",
+      "usage": "Producto de muestra",
+      "reviewed": true
+    },
+    {
+      "file": "pistachos.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-pistachios-in-a-white-bowl-35902114/",
+      "downloadUrl": "https://images.pexels.com/photos/35902114/pexels-photo-35902114.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "Irene Ästhetik",
+      "license": "Pexels License",
+      "usage": "Producto de muestra",
+      "reviewed": true
+    },
+    {
+      "file": "avellanas.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-shot-of-hazelnuts-6316685/",
+      "downloadUrl": "https://images.pexels.com/photos/6316685/pexels-photo-6316685.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "",
+      "license": "Pexels License",
+      "usage": "Producto de muestra",
+      "reviewed": true
+    },
+    {
+      "file": "mix.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/assorted-mixed-nuts-in-clear-bowl-on-white-background-38727565/",
+      "downloadUrl": "https://images.pexels.com/photos/38727565/pexels-photo-38727565.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "Ilona Jurtschenko-Roelofs",
+      "license": "Pexels License",
+      "usage": "Producto de muestra",
+      "reviewed": true
+    },
+    {
+      "file": "frasco.webp",
+      "source": "Pexels",
+      "sourceUrl": "https://www.pexels.com/photo/close-up-of-nuts-jar-and-flower-5507656/",
+      "downloadUrl": "https://images.pexels.com/photos/5507656/pexels-photo-5507656.jpeg?auto=compress&cs=tinysrgb&w=2200",
+      "author": "Jess Loiterton",
+      "license": "Pexels License",
+      "usage": "Portada de los dos modelos",
+      "reviewed": true
+    },
+    {
+      "file": "logo.webp",
+      "source": "Cliente por WhatsApp",
+      "usage": "Header, hero y footer",
+      "original": "01-logo.jpg",
+      "reviewed": true
+    },
+    {
+      "file": "promocional.webp",
+      "source": "Cliente por WhatsApp",
+      "usage": "Editorial de marca",
+      "original": "02-imagen.jpg",
+      "reviewed": true
+    }
+  ]
+}
