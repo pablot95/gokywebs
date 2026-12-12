@@ -918,6 +918,17 @@ $r = turno('Ambas opciones son buenas', $c, $cfg);
 caso('"Ambas opciones son buenas" a la pregunta de los turnos → los dos precios (sin y con reservas = el de la tienda), sin oferta todavía',
     count($r) === 3 && $r[0] === 'Es otro plan si incluye reservas' && $r[1] === 'Sin reservas t' . mb_substr(planes('informativa', '$140.000', '$20.000'), 1)
     && $r[2] === $conConReservas && !empty($c['comercial_dos_planes_ts']) && empty($c['comercial_oferta_ts']), json_encode($r, JSON_UNESCAPED_UNICODE));
+// 12-dic 09:02 (revisión, Olga, lubricentro): con los precios nuevos («Tu sitio profesional sale…») el primero salía
+// sin el «Sin reservas» y, después de «Es otro plan si incluye reservas», no se entendía de cuál era ese precio.
+$ordenAntes = $GLOBALS['WABOT_TEST_PLANES_ORDEN'] ?? null;
+$GLOBALS['WABOT_TEST_PLANES_ORDEN'] = 'mensual';
+$c = cv_turnos();
+oa([dc($propPelu + ['accion' => 'responder', 'mensajes' => ['Depende de cómo quieras los turnos']])]);
+$r = turno('Si tiene un costo', $c, $cfg);
+caso('dos precios con el formato mensual → el primero lleva «Sin reservas tu …»',
+    count($r) === 3 && $r[0] === 'Es otro plan si incluye reservas' && mb_strpos($r[1], 'Sin reservas tu ') === 0 && mb_strpos($r[1], '$20.000 por mes') !== false
+    && $r[2] === $conConReservas, json_encode($r, JSON_UNESCAPED_UNICODE));
+if ($ordenAntes === null) unset($GLOBALS['WABOT_TEST_PLANES_ORDEN']); else $GLOBALS['WABOT_TEST_PLANES_ORDEN'] = $ordenAntes;
 // 10-nov 17:51, una cabaña de Bariloche (Pablo, 11-nov: «ESTE PRECIO ESTA MAL»): a «Dame las 2 opciones» le llegó solo
 // el sitio de $140.000 / $20.000. Pablo: «Sí, siempre $190.000»: un alojamiento va con el plan con panel, sin los dos precios.
 function cv_cabana() {

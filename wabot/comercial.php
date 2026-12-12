@@ -3209,7 +3209,7 @@ function wabot_comercial_construir($d, $texto, $conv, $cfg) {
                     $intro = trim((string)($cfg['comercial']['dos_planes_intro'] ?? ''));
                     if ($intro !== '') $msgs[] = ['t' => $intro, 'efecto' => 'texto'];
                     $sin = trim((string)($cfg['comercial']['sin_reservas'] ?? ''));
-                    if ($sin !== '' && preg_match('/^(Podés elegir|Tenemos (distintas|dos))/u', $planes)) $planes = wabot_comercial_pegar_confirmacion($sin, $planes);
+                    if ($sin !== '' && preg_match('/^(Podés elegir|Tenemos (distintas|dos)|Tu )/u', $planes)) $planes = wabot_comercial_pegar_confirmacion($sin, $planes);
                     $msgs[] = ['t' => $planes, 'efecto' => 'planes'];
                     $msgs[] = ['t' => strtr($con, ['{unico}' => $cotPanel['unico'], '{anual}' => $cotPanel['anual'], '{mensual}' => $cotPanel['mensual'], '{inicial}' => (string)($cotPanel['inicial'] ?? '')]), 'efecto' => 'alternativa'];
                     break;
